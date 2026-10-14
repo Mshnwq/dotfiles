@@ -44,6 +44,11 @@ in
     };
     # overrides profiles
     config = {
+      # Images: mpv replaces qimgv as the image viewer. Default is 5s, after
+      # which mpv advances or quits; "inf" makes a still image stay up until
+      # closed, from every entry point (mpv.desktop, yazi, bare CLI). Applies
+      # only to images, so video playback is unaffected.
+      image-display-duration = "inf";
       osc = "no";
       osd-level = 0;
       # vaapi with i965 too hot

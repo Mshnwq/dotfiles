@@ -30,9 +30,13 @@
     ];
     open = [
       {
-        run = ''qimgv "$@"'';
+        # Mpv is the nixGL wrapper from programs/mpv/default.nix; bare `mpv`
+        # would not be GPU-wrapped on this non-NixOS host. Stays open because
+        # image-display-duration is "inf" there.
+        run = ''Mpv "$@"'';
+        desc = "mpv";
         for = "unix";
-        when = ''extension in ["jpeg", "png", "jpg"]'';
+        when = ''extension in ["jpeg", "jpg", "png", "gif", "webp", "bmp", "tiff", "tif", "avif", "jxl"]'';
       }
       {
         run = ''xdg-open "$@"'';
