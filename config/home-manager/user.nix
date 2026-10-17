@@ -18,9 +18,10 @@ let
   # but mpv is a `full`-only module and Hyprland cannot start without nixGL,
   # so it has to be here where every profile sees it.
   nixGLWrapper = "mesa";
-  hasNvidia =
-    builtins.pathExists /etc/bazzite/image_name
-    && lib.strings.hasInfix "nvidia" (builtins.readFile /etc/bazzite/image_name);
+  # Set ENABLE_NVIDIA=true on a machine with the proprietary driver. See
+  # flake.nix for why this is explicit rather than sniffed from
+  # /etc/bazzite/image_name, which outlives the OS that wrote it.
+  hasNvidia = inputs.hasNvidia;
 in
 {
   home.username = username;

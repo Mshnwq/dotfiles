@@ -73,6 +73,7 @@
     devenv = {
       # url = "github:cachix/devenv/v2.1.2";
       url = "github:ruslanSorokin/devenv/backport/v2.1.2/feat/add-status-line-visibility-option";
+      #   inputs.nixpkgs.follows = "nixpkgs";
     };
     yazi = {
       # TODO: url = "github:sxyazi/yazi/v26.9.1";
@@ -121,6 +122,19 @@
       inherit (self) lib;
       inputs' = inputs // {
         useSops = builtins.getEnv "ENABLE_SOPS" == "true";
+        # Whether this machine has a working proprietary NVIDIA driver.
+        #
+        # This was detected by reading /etc/bazzite/image_name, which is wrong
+        # twice over: it reads runtime state at evaluation time, and that file
+        # is a LOCAL /etc file, so it survives a `bootc switch`. On a machine
+        # rebased off Bazzite it still reads "bazzite-nvidia" while the driver
+        # is gone -- nixGL then installs nvidiaPrime/nixGLNvidia wrappers that
+        # cannot work, and the Hyprland session fails to start.
+        #
+        # Explicit opt-in instead, the same shape as ENABLE_SOPS. Default
+        # false, because a machine without the driver is the safe assumption:
+        # a missing wrapper is a much easier failure to read than a broken one.
+        hasNvidia = builtins.getEnv "ENABLE_NVIDIA" == "true";
         # Which module set user.nix imports: "full" (default) or "minimal".
         # Set with HM_PROFILE=minimal. Needs --impure
         hmProfile =
