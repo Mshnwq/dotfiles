@@ -7,6 +7,12 @@
 }:
 let
   builds = pkgs.callPackage ./builds.nix { inherit lib pkgs; };
+  # hadolint is broken and uncached in nixos-unstable (its Haskell dep `spdx` fails a
+  # Cabal-syntax constraint against GHC 9.12). Take it from nixpkgs-stable, where 2.14.0
+  # is cached. Drop this once unstable's haskellPackages are fixed.
+  pkgs-stable = import inputs.nixpkgs-stable {
+    inherit (pkgs.stdenv.hostPlatform) system;
+  };
   # add this patch to publicize codelens Provider
   patched-neovim =
     inputs.neovim.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
@@ -57,13 +63,16 @@ in
         kube-linter
         docker-compose-language-service
         dockerfile-language-server
-        hadolint
         yamllint
         # kics
+        # dockerfmt: was a local `go build` derivation in builds.nix, which needs network
+        # inside the build sandbox and therefore fails on a clean machine. nixpkgs now ships
+        # a properly vendored dockerfmt (1.0.0, cached), so use that instead.
+        dockerfmt
       ]
+      ++ [ pkgs-stable.hadolint ]
       ++ (with builds; [
         dclint
-        dockerfmt
       ]);
   };
   home.activation.copyNvchadStyleToml =
