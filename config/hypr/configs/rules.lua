@@ -14,7 +14,7 @@ for _, rule in ipairs({
 	{ match = { class = ".*" }, opacity = "1 override 1 override 1 override" },
 	{ match = { class = "firefox", title = "^Mozilla Firefox$" }, opacity = "0.8 override 0.9 override 1 override" },
 	{ match = { class = "org.pwmt.zathura" }, opacity = "0.9 override 0.95 override 1 override", float = true },
-	{ match = { class = "obsidian", title = ".*Obsidian.*" }, opacity = "0.93 override 0.91 override 1 override" },
+	{ match = { class = "md.obsidian.Obsidian", title = ".*Obsidian.*" }, opacity = "0.93 override 0.91 override 1 override" },
 	-- com.anthropic.Claude
 }) do
 	hl.window_rule(rule)
@@ -25,7 +25,7 @@ for _, rule in ipairs({
 	{ match = { class = "InitTerm" }, workspace = "2" },
 	{ match = { class = "discord" }, workspace = "4" },
 	{ match = { class = "anki" }, workspace = "5" },
-	{ match = { class = "obsidian", title = ".*Obsidian.*" }, workspace = "6" },
+	{ match = { class = "md.obsidian.Obsidian", title = ".*Obsidian.*" }, workspace = "6" },
 }) do
 	hl.window_rule(rule)
 end

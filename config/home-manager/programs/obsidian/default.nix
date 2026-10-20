@@ -256,7 +256,7 @@ in
       xdg.mimeApps = {
         # for advanced uri to work
         defaultApplications = {
-          "x-scheme-handler/obsidian" = "obsidian.desktop";
+          "x-scheme-handler/obsidian" = "md.obsidian.Obsidian.desktop"; # renamed upstream in 1.15
         };
       };
       # BUG: Does not work on empty .md file
@@ -309,7 +309,7 @@ in
           {
             key = "o";
             desc = "Obsidian";
-            cmd = "gtk-launch obsidian";
+            cmd = "gtk-launch md.obsidian.Obsidian";
           }
         ];
       };
