@@ -42,6 +42,7 @@ in
   config = {
     home.packages = with pkgs; [
       bat
+      fzf # needed by fzf-tab, Ctrl+R history widget and the Executer menus
       dfrs
       eza
       tldr
@@ -55,19 +56,30 @@ in
       FZF_PATH = "${config.xdg.configHome}/fzf";
     };
     home.file = {
-      "${config.xdg.configHome}/fzf/shell".source = pkgs.runCommand "fzf-shell" { } ''
+      # step 08: also zcompile fzf's key-bindings.zsh / completion.zsh (sourced via fzf.zsh)
+      "${config.xdg.configHome}/fzf/shell".source = pkgs.runCommand "fzf-shell" { nativeBuildInputs = [ pkgs.zsh ]; } ''
         cp -r ${
           builtins.fetchGit {
             url = "https://github.com/junegunn/fzf.git";
             rev = "978b6254c71a8b71d0ad0e58bee74c70a53c1345";
           }
         }/shell $out
+        chmod -R u+w $out
+        for f in $out/*.zsh; do zsh -fc 'zcompile -R -- "$1.zwc" "$1"' _ "$f" || echo "zcompile skipped: $f"; done
       '';
     };
 
     programs.zsh = {
       enable = true;
       dotDir = "${config.xdg.configHome}/zsh";
+      # PERF step 01: /etc/zshrc re-sources every /etc/profile.d/*.sh on each
+      # NON-login shell (~110 ms, ~47% of startup). A non-login shell inherits all
+      # of that environment from its parent already, so skip the system rc files
+      # there. Login shells (TTY, SSH) keep the full system init. The few
+      # shell-local things /etc/zshrc provided are replicated in config.nix.
+      envExtra = ''
+        [[ -o login ]] || setopt NO_GLOBAL_RCS
+      '';
       history.save = 20000;
       history.size = 20000;
       setOptions = [
@@ -79,41 +91,30 @@ in
         "AUTO_LIST" # Automatically list choices on ambiguous completion.
         "COMPLETE_IN_WORD" # Complete from both ends of a word.
       ];
+      # FIX + PERF step 06: the previous check was
+      #   [[ -n $ZDOTDIR/.zcompdump(#qN.mh+24) ]]
+      # but [[ ]] never performs globbing, so that is a literal non-empty string
+      # and `compinit -C` ran unconditionally: the dump was never refreshed (it
+      # dated from 2025-12-21) and never zcompiled. Now: regenerate when the dump
+      # is missing or older than 24h, and keep a .zwc next to it.
       completionInit = ''
-        # Optimized compinit with cache and bytecode
         autoload -Uz compinit
-        if [[ -n $ZDOTDIR/.zcompdump(#qN.mh+24) ]]; then
-          compinit -C        # use cache if < 24h old
-        else
-          compinit -u        # skip security checks
-          zcompile -R $ZDOTDIR/.zcompdump
-        fi
+        () {
+          setopt local_options extended_glob
+          local dump=$ZDOTDIR/.zcompdump
+          local -a fresh=($dump(N.mh-24))
+          if (( $#fresh )); then
+            compinit -C -d $dump   # dump < 24h old: trust it, skip the fpath scan
+          else
+            compinit -u -d $dump   # regenerate (skip insecure-dir checks)
+          fi
+          [[ $dump.zwc -nt $dump ]] || zcompile -R $dump
+        }
       '';
       initContent = (import ./config.nix { inherit config pkgs lib; }).config;
       plugins = enabledPlugins;
     };
-    # precompile p10k
-    home.file = {
-      ".cache/p10k/powerlevel10k.zsh-theme" = {
-        source = "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
-      };
-      ".cache/p10k/internal" = {
-        source = "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/internal";
-        recursive = true;
-      };
-      ".cache/p10k/gitstatus" = {
-        source = "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/gitstatus";
-        recursive = true;
-      };
-    };
-    home.activation.compileP10k = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      P10K_CACHE="${config.xdg.cacheHome}/p10k"
-      if [[ -f "$P10K_CACHE/powerlevel10k.zsh-theme" ]]; then
-        ${pkgs.zsh}/bin/zsh -c "zcompile -R  $P10K_CACHE/powerlevel10k.zsh-theme"
-        for file in "$P10K_CACHE"/internal/*.zsh; do
-          [[ -f "$file" ]] && ${pkgs.zsh}/bin/zsh -c "zcompile -R $file"
-        done
-      fi
-    '';
+    # (step 07) The ~/.cache/p10k copy + compileP10k activation that used to be
+    # here are gone: p10k is now pre-compiled at build time in config.nix.
   };
 }

@@ -11,6 +11,7 @@ devenv.local.nix
 **/*.lock
 **/*.swp
 **/.wall
+**/.claude/
 config/dots/rices/.wall
 .env
 

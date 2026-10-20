@@ -1,0 +1,44 @@
+--- a/fzf-zsh-plugin.plugin.zsh	2026-12-05 02:56:58.164832118 +0300
++++ b/fzf-zsh-plugin.plugin.zsh	2026-12-05 02:56:58.192723033 +0300
+@@ -19,7 +19,7 @@
+ fi
+ unset FZF_PLUGIN_BIN
+ 
+-local FZF_COMPLETIONS_D="$(dirname $0)/completions"
++local FZF_COMPLETIONS_D="${0:h}/completions"
+ if [[ -d "$FZF_COMPLETIONS_D" ]]; then
+   export fpath=($FZF_COMPLETIONS_D "${fpath[@]}" )
+ fi
+@@ -61,7 +61,7 @@
+ _fzf_debugOut "fzf_conf: $fzf_conf"
+ if [[ ! -f $fzf_conf ]]; then
+   echo "Can't find a fzf configuration file at $fzf_conf, creating a default one"
+-  cp "$(dirname $0)/fzf-settings.zsh" $fzf_conf
++  cp "${0:h}/fzf-settings.zsh" $fzf_conf
+ fi
+ 
+ # Source this before we start examining things so we can override the
+@@ -118,12 +118,12 @@
+   [[ "$FZF_PREVIEW_ADVANCED" == true ]] \
+     && preview="lessfilter-fzf {}" \
+     || preview="$foolproofPreview"
+-  echo "$preview"
++  REPLY="$preview"
+ }
+ 
+ # Don't step on user's defined variables. Export to potentially leverage them by other scripts.
+ [[ -z "$FZF_COLOR_SCHEME" ]]   && export FZF_COLOR_SCHEME="--color='hl:148,hl+:154,pointer:032,marker:010,bg+:237,gutter:008'"
+-[[ -z "$FZF_PREVIEW" ]]        && export FZF_PREVIEW="$(_fzf_preview)"
++[[ -z "$FZF_PREVIEW" ]]        && { _fzf_preview; export FZF_PREVIEW="$REPLY" }
+ [[ -z "$FZF_PREVIEW_WINDOW" ]] && export FZF_PREVIEW_WINDOW=':hidden'
+ if [[ -z "$FZF_DEFAULT_OPTS" ]]; then
+   fzf_default_opts+=(
+@@ -146,7 +146,7 @@
+     # On macOS, make ^Y yank the selection to the system clipboard. On Linux you can alias pbcopy to `xclip -selection clipboard` or corresponding tool.
+     fzf_default_opts+=("--bind 'ctrl-y:execute-silent(echo {+} | pbcopy)'")
+   fi
+-  export FZF_DEFAULT_OPTS=$(printf '%s\n' "${fzf_default_opts[@]}")
++  export FZF_DEFAULT_OPTS=${(F)fzf_default_opts}
+ fi
+ 
+ if _fzf_has tree; then

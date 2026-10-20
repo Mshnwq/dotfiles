@@ -7,6 +7,25 @@
 }:
 # https://nix-community.github.io/home-manager/options.xhtml#opt-programs.zsh.initContent
 let
+  # PERF step 07: p10k finds its internals via ${(%):-%x}:A:h, and :A resolves
+  # symlinks -- so with the old ~/.cache/p10k copy (store symlinks) it still
+  # sourced internal/p10k.zsh (347 KB) from the store, where no .zwc exists; the
+  # cache's .zwc files were never used. Compile at build time instead: Nix gives
+  # source and .zwc the same mtime, and zsh uses a .zwc that is not older than
+  # its source (verified). The file list is exactly what p10k itself compiles
+  # when its root dir is writable. Full tree, so `p10k configure` still works.
+  p10kCompiled = pkgs.runCommand "powerlevel10k-zcompiled-${pkgs.zsh-powerlevel10k.version}" {
+    nativeBuildInputs = [ pkgs.zsh ];
+  } ''
+    cp -rL ${pkgs.zsh-powerlevel10k}/share/zsh/themes/powerlevel10k $out
+    chmod -R u+w $out
+    cd $out
+    for f in powerlevel9k.zsh-theme powerlevel10k.zsh-theme \
+             internal/{p10k,icons,configure,worker,parser}.zsh \
+             gitstatus/gitstatus.plugin.zsh gitstatus/install; do
+      zsh -fc "zcompile -R -- $f.zwc $f"
+    done
+  '';
   zshConfigDebug = lib.mkBefore ''
     # https://kev.inburke.com/kevin/profiling-zsh-startup-time/
     # https://esham.io/2018/02/zsh-profiling
@@ -22,6 +41,15 @@ let
     fi
   '';
   # https://github.com/romkatv/zsh-bench?tab=readme-ov-file#instant-prompt
+  # PERF step 03: by default zsh-autosuggestions re-wraps EVERY zle widget on
+  # every prompt (~18 ms of command_lag). With manual rebind it binds once, at
+  # the first prompt. Safe here: every custom widget (zle -N ...) is defined in
+  # .zshrc, i.e. before that first prompt. If a widget is ever created later at
+  # runtime, call `_zsh_autosuggest_bind_widgets` after creating it.
+  # Must be set before the plugin is sourced (plugins load at order ~600-900).
+  zshConfigAutosuggest = lib.mkOrder 540 ''
+    typeset -g ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+  '';
   zshConfigBefore = lib.mkOrder 550 ''
     if [[ -r "${config.xdg.cacheHome}/p10k-instant-prompt-''${(%):-%n}.zsh" ]]; then
       source "${config.xdg.cacheHome}/p10k-instant-prompt-''${(%):-%n}.zsh"
@@ -29,21 +57,34 @@ let
   '';
   zshConfigAfter = lib.mkAfter ''
     export HISTORY_IGNORE="(ls|cd|pwd|exit|sudo reboot|history|cd -|cd ..)"
-    export PATH=$(echo "$PATH" | tr ':' '\n' | grep -v linuxbrew | paste -sd:)
+    # PERF step 05: was `$(echo "$PATH" | tr | grep -v linuxbrew | paste -sd:)`,
+    # 4 processes per shell. Same result (verified incl. empty components).
+    path=("''${(@)path:#*linuxbrew*}")
 
     for file in "$HOME/.config/zsh/source"/**/*.zsh(N); do
       source "$file"
     done
 
-    if [[ -f "${config.xdg.cacheHome}/p10k/powerlevel10k.zsh-theme" ]]; then
-      source "${config.xdg.cacheHome}/p10k/powerlevel10k.zsh-theme"
-    else
-      source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
-    fi
+    source ${p10kCompiled}/powerlevel10k.zsh-theme
     source $ZDOTDIR/.p10k.zsh
     [[ -f "${config.xdg.cacheHome}/wal/custom-fzf.sh" ]] && source ${config.xdg.cacheHome}/wal/custom-fzf.sh
 
+    # Replicates what /etc/zshrc gave non-login shells (skipped via NO_GLOBAL_RCS,
+    # see default.nix). Verified by diffing exports/aliases/functions/bindkeys
+    # with and without it: no exported env differed, only these.
+    if [[ ! -o login ]]; then
+      export GPG_TTY=$TTY                  # gnupg2.sh used $(tty): same value, no fork
+      alias egrep='grep -E --color=auto' fgrep='grep -F --color=auto'
+      alias zgrep='zgrep --color=auto' zegrep='zegrep --color=auto' zfgrep='zfgrep --color=auto'
+      alias xzgrep='xzgrep --color=auto' xzegrep='xzegrep --color=auto' xzfgrep='xzfgrep --color=auto'
+      alias l.='ls -d .* --color=auto'
+      [[ -r /etc/profile.d/gawk.sh ]] && emulate ksh -c '. /etc/profile.d/gawk.sh'  # gawkpath_* helpers
+      # deliberately NOT replicated: alias which='alias | /usr/bin/which ...' (a
+      # bash-ism that shadows zsh's own, better, `which` builtin)
+    fi
+
     # Keybindings
+    bindkey ' ' magic-space   # was set by /etc/zshrc
     bindkey '^A' beginning-of-line
     bindkey -r '^E'
     bindkey -r '^S'
@@ -78,15 +119,57 @@ let
     ${lib.optionalString (config.zsh.direnv.enable) ''
       # Devenv hook >=v2.1
       export DEVENV_STATUS_LINE=false # fork
-      eval "$(devenv hook zsh)"
-      # Silence the "run 'devenv allow'"
+      # PERF step 02a: `devenv hook zsh` prints a script baked into the binary at
+      # build time, so cache it keyed on the binary's resolved store path instead
+      # of forking devenv (~30 ms) on every shell start. Regenerates automatically
+      # when devenv is upgraded (store path changes).
+      () {
+        local dv=''${commands[devenv]:A}
+        [[ -n $dv ]] || return
+        local cache=${config.xdg.cacheHome}/zsh/devenv-hook.zsh
+        if [[ ! -r $cache || ! -r $cache.key || "$(<$cache.key)" != "$dv" ]]; then
+          mkdir -p ''${cache:h}
+          command devenv hook zsh >| $cache && print -r -- $dv >| $cache.key
+        fi
+        source $cache
+      }
       if (( ''${+functions[_devenv_hook]} )); then
-        eval "_devenv_hook_orig() { ''${functions[_devenv_hook]} }"
+        # Silence only the "<dir> is not allowed. Run 'devenv allow'" nag, and only
+        # for the hook's own trust probe. (The previous wrapper redirected stderr of
+        # the WHOLE hook -- including the interactive `devenv shell` it spawns --
+        # into a temp file, and ran grep + rm on every single prompt.)
+        devenv() {
+          if [[ $1 == hook-should-activate ]]; then
+            local err rc
+            { err=$(command devenv "$@" 2>&1 >&3 3>&-) } 3>&1
+            rc=$?
+            local -a lines=("''${(@f)err}")
+            lines=(''${lines:#*(is not allowed|devenv allow)*})
+            (( ''${#lines} )) && print -ru2 -- "''${(@F)lines}"
+            return $rc
+          fi
+          command devenv "$@"
+        }
+        # PERF step 02b: devenv only treats a directory as a project when it or an
+        # ancestor contains devenv.yaml (verified against devenv 2.1.2: devenv.nix,
+        # devenv.lock, .devenv/, flake.nix, .envrc alone are NOT projects). Outside
+        # a project, skip `devenv hook-should-activate` (~35 ms per cd) and record
+        # exactly the state the hook itself records for "no project".
+        functions[_devenv_hook_orig]=$functions[_devenv_hook]
         _devenv_hook() {
-          local errfile="''${TMPDIR:-/tmp}/devenv-hook.$$.err"
-          _devenv_hook_orig 2>| "$errfile"
-          grep -v -E "is not allowed|devenv allow" "$errfile" >&2 || true
-          rm -f "$errfile"
+          local rc=$?
+          if [[ $_DEVENV_HOOK_PWD != $PWD && -z ''${_DEVENV_HOOK_DIR:-} ]]; then
+            local d=$PWD
+            until [[ -e $d/devenv.yaml ]]; do
+              if [[ $d == / ]]; then
+                _DEVENV_HOOK_PWD=$PWD; _DEVENV_HOOK_UNTRUSTED=""
+                return $rc
+              fi
+              d=''${d:h}
+            done
+          fi
+          () { return $1 } $rc
+          _devenv_hook_orig
         }
       fi
     ''}
@@ -113,21 +196,8 @@ in
 {
   config = lib.mkMerge [
     (lib.mkIf (config.zsh.debug.enable) zshConfigDebug)
+    (lib.mkIf (config.zsh.pluginSettings.autosuggestions.enable or false) zshConfigAutosuggest)
     zshConfigBefore
     zshConfigAfter
   ];
 }
-# ${lib.optionalString (config.zsh.direnv.enable) ''
-#   # Devenv hook >=v2.1
-#   export DEVENV_STATUS_LINE=false # fork
-#   eval "$(devenv hook zsh)"
-# 
-#   # Silence the untrusted-directory nag from the prompt hook
-#   devenv() {
-#     if [[ "$1" == "hook-should-activate" ]]; then
-#       command devenv "$@" 2>/dev/null
-#     else
-#       command devenv "$@"
-#     fi
-#   }
-# ''}
