@@ -342,6 +342,48 @@ in
       jetbrains-mono
     ]);
 
+  # Arabic generic-family mapping.
+  #
+  # The OS image ships NO Arabic font at all -- /usr/share/fonts has zero
+  # Arabic-capable faces -- so all six come from noto-fonts above. What the
+  # image also stopped shipping is the fontconfig snippets that Fedora's
+  # google-noto-*-arabic-fonts RPMs install, and those are what decide WHICH
+  # face answers for a generic family. Without them fontconfig had no
+  # preference and resolved sans-serif:lang=ar to Noto Kufi Arabic, a
+  # geometric display face, which is why Arabic text changed appearance.
+  #
+  # Measured before / after:
+  #   sans-serif:lang=ar   Noto Kufi Arabic  ->  Noto Sans Arabic
+  #   serif:lang=ar        Noto Naskh Arabic (already correct, unchanged)
+  #   monospace:lang=ar    Adwaita Mono      ->  Noto Sans Arabic
+  #
+  # Adwaita Mono carries no Arabic glyphs, so monospace Arabic has to land on
+  # a proportional face either way; naming it beats letting fontconfig pick.
+  home.file."${config.xdg.configHome}/fontconfig/conf.d/65-arabic.conf" = {
+    force = true;
+    text = ''
+      <?xml version="1.0"?>
+      <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+      <fontconfig>
+        <match target="pattern">
+          <test name="lang" compare="contains"><string>ar</string></test>
+          <test name="family"><string>sans-serif</string></test>
+          <edit name="family" mode="prepend" binding="strong"><string>Noto Sans Arabic</string></edit>
+        </match>
+        <match target="pattern">
+          <test name="lang" compare="contains"><string>ar</string></test>
+          <test name="family"><string>serif</string></test>
+          <edit name="family" mode="prepend" binding="strong"><string>Noto Naskh Arabic</string></edit>
+        </match>
+        <match target="pattern">
+          <test name="lang" compare="contains"><string>ar</string></test>
+          <test name="family"><string>monospace</string></test>
+          <edit name="family" mode="append" binding="strong"><string>Noto Sans Arabic</string></edit>
+        </match>
+      </fontconfig>
+    '';
+  };
+
   # https://github.com/charmbracelet/glamour/blob/master/styles/gallery/README.md
   home.file."${config.xdg.configHome}/glow/glow.yml" = {
     force = true;
