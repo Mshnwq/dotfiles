@@ -19,6 +19,7 @@ args@{
       zathura
       cmatrix
       alacritty
+      nvtop # GPU monitor (all vendors)
       kitty
       dunst
       lm_sensors

@@ -57,6 +57,10 @@ in
     ]
     ++ lib.optionals hasNvidia [
       nixgl.auto.nixGLNvidia
+      # nvidia-smi (Executer's "nvidia" entry). Same version-matched driver nixGL
+      # already detects from /proc/driver/nvidia/version, so it never mismatches
+      # the loaded kernel module. `.bin` is the output holding nvidia-smi.
+      nixgl.auto.nvidiaDrivers.bin
     ];
 
   xdg.enable = true;
@@ -273,11 +277,3 @@ in
       ];
     };
 }
-
-# l | awk '{print $9}' | sed "s|nix/store/||" | sed "s|/bin/.*||" | cut -d "-" -f 2- | awk '!seen[$1]++' | sort | wc -l
-
-# l | awk '{print $9}' \
-# | sed 's|^/nix/store/||; s|/bin/.*||' \
-# | cut -d- -f2- \
-# | awk '{count[$0]++} END {for (p in count) printf "%3d %s\n", count[p], p}' \
-# | sort -nr | wc -l
