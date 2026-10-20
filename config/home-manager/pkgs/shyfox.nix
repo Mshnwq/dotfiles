@@ -13,4 +13,15 @@ stdenv.mkDerivation {
     mkdir $out
     cp -r $src -T $out
   '';
+  # Firefox >= 156 (verified on 161.0) no longer sets `chromehidden=""` on #main-window;
+  # the attribute is simply absent for a normal window. ShyFox gates its whole layout on
+  # [chromehidden=""], so --top-margin / --left-margin collapse to 0 and the navbar
+  # disappears. Rewrite the gate to "no chrome is hidden", which matches both the old
+  # empty-string form and the new absent form.
+  postFixup = ''
+    find $out -name '*.css' -exec sed -i \
+      's/\[chromehidden=""\]/:not([chromehidden]:not([chromehidden=""]))/g' {} +
+    echo "patched chromehidden gates:"
+    grep -rc 'not(\[chromehidden\]' $out --include='*.css' | grep -v ':0' || true
+  '';
 }
