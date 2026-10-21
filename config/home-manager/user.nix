@@ -170,6 +170,7 @@ in
         pass
         auto
         rust
+        virt
         # wine
         anki
         music
