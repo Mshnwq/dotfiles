@@ -6,21 +6,18 @@
       "https://hyprland.cachix.org"
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
-      "https://cache.thalheim.io"
       "https://nix-community.cachix.org"
     ];
     extra-trusted-substituters = [
       "https://hyprland.cachix.org"
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
-      "https://cache.thalheim.io"
       "https://nix-community.cachix.org"
     ];
     extra-trusted-public-keys = [
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
-      "cache.thalheim.io-1:R7msbosLEZKrxk/lKxf9BTjOOH7Ax3H0Qj0/6wiHOgc="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
     trusted-users = [
@@ -80,7 +77,6 @@
     yazi = {
       # TODO: url = "github:sxyazi/yazi/v26.9.1";
       url = "github:sxyazi/yazi/v26.1.4";
-      # url = "github:sxyazi/yazi/v26.1.22"; # BUG: broken icons colors
     };
     # dupes = {
     #   url = "git+ssh://git@github.com/mshnwq/dupes-dev.yazi.git?rev=f46e4a7114434be93183a0d37cee865b512a3b73";
