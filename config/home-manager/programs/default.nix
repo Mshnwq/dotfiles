@@ -111,20 +111,6 @@ args@{
         presets = "proc:1:default";
       };
     };
-
-    # home.activation.flatpakOptions =
-    #   inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
-    #     ''
-    #       ov_dir="${config.xdg.dataHome}/flatpak/overrides"
-    #       mkdir -p "$ov_dir"
-    #       winezgui_ov="$ov_dir/io.github.fastrizwaan.WineZGUI"
-    #       if [ ! -f "$winezgui_ov" ]; then
-    #         cat > "$winezgui_ov" <<EOF
-    #       [Context]
-    #       sockets=wayland
-    #       EOF
-    #       fi
-    #     '';
   };
 
   vim = {

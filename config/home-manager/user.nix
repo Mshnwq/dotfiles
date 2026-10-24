@@ -164,7 +164,7 @@ in
       # those three options, so the block cannot be hoisted into minimal.
       fullModules = with programs; [
         mpv
-        # daw
+        daw
         news
         pass
         auto

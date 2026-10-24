@@ -220,6 +220,7 @@ let
       ) (builtins.attrNames walLinks)
     )}
 
+    # TODO: should be if guitar pro is enabled
     mkdir -p "$HOME/Documents/GP8"
   '';
 
@@ -331,17 +332,12 @@ in
       # qimgv stupid building it, should be mpv
       xrandr
       pywal16
-      papirus-folders # cli tool
       highlight
+      papirus-folders # cli tool
       kdePackages.qtstyleplugin-kvantum
       noto-fonts # has the ancient texts
     ]
     ++ (with pkgs.nerd-fonts; [
-      noto
-      fira-code
-      fira-mono
-      roboto-mono
-      inconsolata
       symbols-only
       jetbrains-mono
     ]);

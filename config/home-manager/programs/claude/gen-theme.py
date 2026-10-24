@@ -66,7 +66,7 @@ def build_vars(palette):
     bg = palette["special"]["background"]
     fg = palette["special"]["foreground"]
     c = palette["colors"]
-    brand = c.get("color4") or c["color1"]   # primary accent (usually blue)
+    brand = c.get("color3", "#DE7356")
     pro = c.get("color5") or c["color2"]      # secondary accent (magenta)
     danger = c.get("color1", "#e06c75")
     warning = c.get("color3", "#e5c07b")
