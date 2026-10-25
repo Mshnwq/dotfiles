@@ -6,16 +6,22 @@
       "https://hyprland.cachix.org"
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
+      "https://cache.thalheim.io"
+      "https://nix-community.cachix.org"
     ];
     extra-trusted-substituters = [
       "https://hyprland.cachix.org"
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
+      "https://cache.thalheim.io"
+      "https://nix-community.cachix.org"
     ];
     extra-trusted-public-keys = [
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
+      "cache.thalheim.io-1:R7msbosLEZKrxk/lKxf9BTjOOH7Ax3H0Qj0/6wiHOgc="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
     trusted-users = [
       "root"
@@ -47,11 +53,14 @@
       # https://github.com/nix-community/nixGL/issues/220
       # https://github.com/nix-community/nixGL/commit/5a49a7b7e4263b621d001519187ce4d23462b72c
       # https://github.com/nix-community/nixGL/commit/894cbfcdfcb969a5ec18dea5dbe37df16fe93346
+      # guibou/nixGL passes `kernel` to nixpkgs' nvidia-x11 generic.nix, which no longer
+      # accepts it -> "unexpected argument 'kernel'". The fork below is the fix for that.
+      # url = "github:guibou/nixGL";
       url = "github:KeeTraxx/nixgl/fix-nvidia-kernel-param";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprland = {
-      url = "github:hyprwm/hyprland/v0.56.0";
+      # url = "github:hyprwm/hyprland/v0.57.2";
     };
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
@@ -69,6 +78,7 @@
       url = "github:ruslanSorokin/devenv/backport/v2.1.2/feat/add-status-line-visibility-option";
     };
     yazi = {
+      # TODO: url = "github:sxyazi/yazi/v26.9.1";
       url = "github:sxyazi/yazi/v26.1.4";
       # url = "github:sxyazi/yazi/v26.1.22"; # BUG: broken icons colors
     };
@@ -115,6 +125,22 @@
       inherit (self) lib;
       inputs' = inputs // {
         useSops = builtins.getEnv "ENABLE_SOPS" == "true";
+        # # Which module set user.nix imports: "full" (default) or "minimal".
+        # # Set with HM_PROFILE=minimal. Needs --impure
+        # hmProfile =
+        #   let
+        #     raw = builtins.getEnv "HM_PROFILE";
+        #     value = if raw == "" then "full" else raw;
+        #   in
+        #   if
+        #     builtins.elem value [
+        #       "minimal"
+        #       "full"
+        #     ]
+        #   then
+        #     value
+        #   else
+        #     throw "HM_PROFILE must be \"minimal\" or \"full\", got \"${value}\"";
       };
     in
     {
