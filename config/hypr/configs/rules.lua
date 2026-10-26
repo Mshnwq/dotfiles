@@ -104,7 +104,7 @@ end
 -- ── mpv ─────────────────────────────────────────────────────
 for _, rule in ipairs({
 	{ center = true, float = true },
-	{ name = "mpv-video", match = { title = ".*\\.(mkv|mp4|m4v|wmv|avi|mov)$" }, size = { 1080, 620 } },
+	{ name = "mpv-video", match = { title = ".*\\.(mkv|mp4|m4v|wmv|avi|mov|webm)$" }, size = { 1080, 620 } },
 	{ name = "mpv-audio", match = { title = ".*\\.(m4a|mp3|aac)$" }, size = { 480, 480 } },
 }) do
 	rule.match = rule.match or {}
@@ -189,4 +189,16 @@ hl.window_rule({
 	match = { class = "hyprland-run" },
 	move = { 20, "monitor_h-120" },
 	float = true,
+})
+
+-- WeChat (XWayland): the app declares tight X11 size hints -- the main window
+-- is min 729x651 / max 1280x696, and the login window is a fixed 420x570.
+-- Hyprland honours those, so the window cannot be tiled into any slot narrower
+-- than 729px (half of a 1280 logical desktop is 640) and fullscreen is capped
+-- at 696px tall. Drop both constraints so normal tiling/fullscreen works.
+hl.window_rule({
+	name = "wechat-unlock-size",
+	match = { class = "^(wechat)$" },
+	no_max_size = true,
+	min_size = { 200, 200 },
 })
