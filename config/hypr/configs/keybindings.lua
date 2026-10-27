@@ -5,6 +5,7 @@
 local home = os.getenv("HOME")
 local open = home .. "/.local/bin/OpenApps"
 local media = home .. "/.local/bin/MediaControl"
+local moon = home .. "/.local/bin/MoonWall"
 local waybar = home .. "/.config/waybar/scripts"
 local execute = home .. "/.local/bin/executer"
 local M = "SUPER"
@@ -52,6 +53,7 @@ hl.bind(M .. " + SHIFT + e", hl.dsp.exec_cmd(open .. " --files"))
 hl.bind(M .. " + w", hl.dsp.exec_cmd("wlr-which-key"))
 hl.bind(M .. " + ALT + a", hl.dsp.exec_cmd(open .. " --menu"))
 hl.bind(M .. " + ALT + w", hl.dsp.exec_cmd(open .. " --wall"))
+hl.bind(M .. " + ALT + n", hl.dsp.exec_cmd(moon .. " --force")) -- wallpaper for tonight's Moon
 hl.bind(M .. " + ALT + x", hl.dsp.exec_cmd(open .. " --execute"))
 hl.bind(M .. " + ALT + d", hl.dsp.exec_cmd(open .. " --android"))
 hl.bind(M .. " + v", hl.dsp.exec_cmd(open .. " --clipboard"))

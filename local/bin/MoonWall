@@ -1,0 +1,379 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$HOME/.local/bin/executer:$HOME/.local/bin:$PATH"
+
+# Wallpaper that follows the Moon.
+#
+# Reads the current rice's moon.conf, finds the first rule whose condition the
+# sky satisfies, and hands the wallpaper to wal.sh the same way WallSelect
+# does — by writing rices/.wall and running `wal.sh --all --wait`.
+#
+# It only acts on transitions.  Once a rule has been applied it is remembered,
+# so picking something else by hand with WallSelect survives until the Moon
+# actually moves into the next rule.
+
+# CONSTANTS
+CONFIG_DIR="$HOME/.config/dots"
+RICES_DIR="$CONFIG_DIR/rices"
+CACHE_BASE="$HOME/.cache/wallpapers"
+STATE_DIR="$HOME/.cache/moonwall"
+MOON="$HOME/.local/bin/MoonPhase"
+DEFAULT_INTERVAL=3600 # the disc gains at most half a percent an hour
+STARTUP_DELAY=15      # let the rest of the session come up first
+REQUIRED_APPS=(
+  python3
+  dunstify
+  wal.sh
+)
+
+for app in "${REQUIRED_APPS[@]}"; do
+  command -v "$app" >/dev/null 2>&1 || {
+    dunstify -u critical "Missing package" "Please install '$app' to continue"
+    exit 1
+  }
+done
+
+# VARS — set by _resolve, which re-reads .rice on every tick so switching
+# rices mid-session picks up the new walls and the new moon.conf.
+current_rice="" wall_dir="" conf="" state="" cache_dir=""
+rule_index=-1 rule_cond="" chosen=""
+
+say() { printf '%s\n' "$*"; }
+err() { printf 'MoonWall: %s\n' "$*" >&2; }
+tilde() { printf '%s' "${1/#$HOME/\~}"; }
+
+_trim() {
+  local s=$1
+  s="${s#"${s%%[![:space:]]*}"}"
+  printf '%s' "${s%"${s##*[![:space:]]}"}"
+}
+
+_resolve() {
+  [[ -f $CONFIG_DIR/.rice ]] || {
+    err "no rice selected ($(tilde "$CONFIG_DIR/.rice") is missing)"
+    return 1
+  }
+  current_rice=$(<"$CONFIG_DIR/.rice")
+  wall_dir="$RICES_DIR/$current_rice/walls"
+  conf="$RICES_DIR/$current_rice/moon.conf"
+  state="$STATE_DIR/$current_rice.state"
+  cache_dir="$CACHE_BASE/$current_rice"
+
+  [[ -d $wall_dir ]] || {
+    err "wallpaper directory not found: $(tilde "$wall_dir")"
+    return 1
+  }
+  return 0
+}
+
+# ── conditions ───────────────────────────────────────────────────────────────
+# Evaluated against the MOON_* variables that MoonPhase prints.
+
+_matches_one() {
+  local t=${1,,}
+  t=${t//_/-}
+
+  if [[ $t =~ ^(\>=|\<=|\>|\<|=)([0-9]+)$ ]]; then
+    local op=${BASH_REMATCH[1]} num=${BASH_REMATCH[2]}
+    case $op in
+    '>=') ((MOON_PERCENT >= num)) ;;
+    '<=') ((MOON_PERCENT <= num)) ;;
+    '>') ((MOON_PERCENT > num)) ;;
+    '<') ((MOON_PERCENT < num)) ;;
+    '=') ((MOON_PERCENT == num)) ;;
+    esac
+    return
+  fi
+
+  if [[ $t =~ ^([0-9]+)-([0-9]+)$ ]]; then
+    ((MOON_PERCENT >= BASH_REMATCH[1] && MOON_PERCENT <= BASH_REMATCH[2]))
+    return
+  fi
+
+  case $t in
+  '*' | any) return 0 ;;
+  waxing) ((MOON_WAXING)) ;;
+  waning) ((!MOON_WAXING)) ;;
+  new | full | first-quarter | last-quarter | waxing-crescent | \
+    waxing-gibbous | waning-crescent | waning-gibbous)
+    [[ $MOON_PHASE == "$t" ]]
+    ;;
+  *)
+    err "unknown condition '$1' in $(tilde "$conf")"
+    return 1
+    ;;
+  esac
+}
+
+# `waning+>=90` — every part has to hold.
+_matches() {
+  local tok
+  local -a toks
+  IFS='+' read -ra toks <<<"$1"
+  for tok in "${toks[@]}"; do
+    _matches_one "$(_trim "$tok")" || return 1
+  done
+  return 0
+}
+
+# ── the config file ──────────────────────────────────────────────────────────
+
+_directive() {
+  local key=$1 fallback=$2 line
+  if [[ -f $conf ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $(_trim "$line") == "@$key"[[:space:]=]* ]] || continue
+      _trim "${line#*=}"
+      return 0
+    done <"$conf"
+  fi
+  printf '%s' "$fallback"
+}
+
+# Finds the first matching rule, leaving it in rule_index / rule_cond / chosen.
+_evaluate() {
+  local line cond value w j n idx=0
+  local -a walls
+  rule_index=-1 rule_cond="" chosen=""
+
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=$(_trim "${line%% #*}") # a trailing comment, but `#` is legal in a filename
+    [[ -n $line && $line != '#'* && $line != '@'* ]] || continue
+    [[ $line == *'->'* ]] || {
+      err "ignoring '$line' — a rule reads 'condition -> wallpaper'"
+      continue
+    }
+
+    # `->`, not `=`, so that `>=90` keeps its own equals sign.
+    cond=$(_trim "${line%%->*}")
+    value=$(_trim "${line#*->}")
+    ((++idx))
+    _matches "$cond" || continue
+
+    # One wallpaper out of the set, rotated by lunation so a rule can vary
+    # month to month while holding still within a single phase.
+    IFS='|' read -ra walls <<<"$value"
+    n=${#walls[@]}
+    for ((j = 0; j < n; j++)); do
+      w=$(_trim "${walls[(MOON_LUNATION + idx + j) % n]}")
+      [[ -n $w ]] || continue
+      [[ $w == /* ]] || w="$wall_dir/$w"
+      [[ -f $w ]] && {
+        chosen=$w
+        break
+      }
+    done
+
+    [[ -n $chosen ]] && {
+      rule_index=$idx
+      rule_cond=$cond
+      return 0
+    }
+    err "rule '$cond' names nothing that exists in $(tilde "$wall_dir")"
+  done <"$conf"
+
+  return 1
+}
+
+# ── applying ─────────────────────────────────────────────────────────────────
+
+_apply() {
+  local target=$1 key=$2 note=$3
+  local current="" icon
+
+  [[ -d $STATE_DIR ]] || mkdir -p "$STATE_DIR"
+  printf 'key=%s\nwall=%s\n' "$key" "$target" >"$state"
+
+  [[ -f $RICES_DIR/.wall ]] && current=$(<"$RICES_DIR/.wall")
+  [[ $current == "$target" ]] && {
+    say "${target##*/} is already up"
+    return 0
+  }
+
+  printf '%s\n' "$target" >"$RICES_DIR/.wall"
+  say "$note -> ${target##*/}"
+
+  if [[ $(_directive notify yes) != no ]]; then
+    icon="$cache_dir/${target##*/}" # the thumbnail WallSelect cached, if any
+    if [[ -f $icon ]]; then
+      dunstify -i "$icon" "Moon Wall" "$note"
+    else
+      dunstify "Moon Wall" "$note"
+    fi
+  fi
+
+  wal.sh --all --wait
+}
+
+_summary() {
+  printf '%s · %s%% illuminated · %s · %.1f d old' \
+    "$MOON_NAME" "$MOON_PERCENT" \
+    "$([[ $MOON_WAXING == 1 ]] && printf waxing || printf waning)" \
+    "$MOON_AGE"
+}
+
+# ── commands ─────────────────────────────────────────────────────────────────
+
+# With no argument the sky is read for now; `_load 2026-08-28` reads it for
+# some other moment, which is how --show previews a rule before it fires.
+_load() {
+  local vars
+  _resolve || return 1
+  [[ -f $conf ]] || {
+    err "no $(tilde "$conf") — run 'MoonWall --init' to write a starting one"
+    return 1
+  }
+  vars=$("$MOON" "$@") || {
+    err "could not work out the phase (MoonPhase failed)"
+    return 1
+  }
+  eval "$vars"
+}
+
+_run() {
+  local force=${1:-0} key stored=""
+
+  _load || return 1
+  _evaluate || {
+    err "no rule in $(tilde "$conf") matches $(_summary)"
+    return 1
+  }
+
+  # The bucket, not the moment: as long as the same rule keeps matching within
+  # the same lunation there is nothing to do, which is also what lets a manual
+  # WallSelect pick stand until the Moon moves on.
+  key="$MOON_LUNATION:$rule_index"
+  [[ -f $state ]] && stored=$(sed -n 's/^key=//p' "$state")
+
+  if ((!force)) && [[ $stored == "$key" ]]; then
+    say "$(_summary) — '$rule_cond' still holds, nothing to change"
+    return 0
+  fi
+
+  _apply "$chosen" "$key" "$(_summary)"
+}
+
+_show() {
+  local stored=""
+  _load "$@" || return 1
+  say "rice        $current_rice"
+  say "moon        $(_summary)"
+  [[ $# -gt 0 ]] && say "when        $1"
+  if _evaluate; then
+    say "rule        $rule_cond  (rule $rule_index in $(tilde "$conf"))"
+    say "wallpaper   $(tilde "$chosen")"
+    [[ -f $state ]] && stored=$(sed -n 's/^key=//p' "$state")
+    if [[ $stored == "$MOON_LUNATION:$rule_index" ]]; then
+      say "state       applied already ($stored)"
+    else
+      say "state       would apply — stored '${stored:-none}', now '$MOON_LUNATION:$rule_index'"
+    fi
+  else
+    say "rule        none matched"
+    return 1
+  fi
+}
+
+_watch() {
+  local interval
+  [[ -d $STATE_DIR ]] || mkdir -p "$STATE_DIR"
+
+  # One watcher per session; a second `hyprctl reload` must not stack another.
+  exec 9>"$STATE_DIR/watch.lock"
+  flock -n 9 || {
+    err "another --watch is already running"
+    exit 0
+  }
+
+  sleep "$STARTUP_DELAY"
+  while :; do
+    _run || true
+    interval=$(_resolve >/dev/null 2>&1 && _directive interval "$DEFAULT_INTERVAL")
+    [[ $interval =~ ^[0-9]+$ ]] || interval=$DEFAULT_INTERVAL
+    sleep "$interval"
+  done
+}
+
+_init() {
+  _resolve || return 1
+  [[ -e $conf ]] && {
+    err "$(tilde "$conf") already exists; leaving it alone"
+    return 1
+  }
+  cat >"$conf" <<'EOF'
+# moon.conf — which wallpaper the Moon is wearing.
+#
+#     condition -> wallpaper.jpg | another.jpg
+#
+# The first rule whose condition holds wins, so put the narrow ones first and
+# a `*` catch-all last.  Names are files in this rice's walls/ directory; an
+# absolute path works too.  Several names joined by `|` are one set — one of
+# them is chosen per lunation, so a rule can vary month to month while still
+# holding still for the whole phase it covers.
+#
+# Conditions
+#   new  waxing-crescent  first-quarter  waxing-gibbous
+#   full waning-gibbous   last-quarter   waning-crescent
+#                     the named phase; the four principal ones hold for
+#                     roughly a day either side of the exact instant
+#   waxing / waning   which half of the cycle
+#   90-100  0-5       illuminated percentage, both ends included
+#   >=90 <=10 >50 =0  the same as a comparison
+#   *                 anything — the fallback
+#
+# Join conditions with `+` to require both, e.g. `waning+>=90`.
+#
+# Directives
+#   @interval = 3600  seconds between checks; the disc gains at most half a
+#                     percent an hour, so there is little point going lower
+#   @notify   = yes   raise a dunst notification when the wallpaper changes
+#
+# `MoonWall --show` prints what the rules say right now without touching
+# anything; `MoonWall --force` applies it immediately.
+
+@interval = 3600
+@notify   = yes
+
+# full  -> your-brightest.jpg
+# >=90  -> nearly-full.jpg
+# new   -> your-darkest.jpg
+# *     -> default.png
+EOF
+  say "wrote $(tilde "$conf") — the rules are commented out, fill them in"
+}
+
+_help() {
+  cat <<'EOF'
+MoonWall — set the wallpaper from the phase of the Moon.
+
+  MoonWall            apply the matching rule, if it changed since last time
+  MoonWall --force    apply it regardless
+  MoonWall --show     print what the rules say now; change nothing
+  MoonWall --show D   ... or what they will say on a date, 2026-08-28
+  MoonWall --watch    stay up and re-check on the configured interval
+  MoonWall --init     write a starting moon.conf for the current rice
+  MoonWall --check    verify the ephemeris against known eclipses
+
+Rules live in ~/.config/dots/rices/<rice>/moon.conf, next to the walls/ the
+rice already uses.  Wallpapers are handed to wal.sh exactly as WallSelect
+hands them over, so the whole pywal theme follows along.
+EOF
+}
+
+cmd=${1:---apply}
+(($# > 0)) && shift
+
+case $cmd in
+--apply | -a) _run 0 ;;
+--force | -f) _run 1 ;;
+--show | -s) _show "$@" ;;
+--watch | -w) _watch ;;
+--init | -i) _init ;;
+--check) "$MOON" --check ;;
+--help | -h) _help ;;
+*)
+  err "unknown option '$cmd'"
+  _help >&2
+  exit 2
+  ;;
+esac

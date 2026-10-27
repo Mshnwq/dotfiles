@@ -1,5 +1,6 @@
 -- https://wiki.hypr.land/Configuring/Basics/Autostart/
-local exec = os.getenv("HOME") .. "/.local/bin/executer/"
+local home = os.getenv("HOME")
+local exec = home .. "/.local/bin/executer/"
 hl.on("hyprland.start", function()
 	hl.exec_cmd("cliphist wipe; wl-paste --watch cliphist store")
 	for _, daemon in ipairs({
@@ -16,4 +17,8 @@ hl.on("hyprland.start", function()
 	}) do
 		hl.exec_cmd(exec .. cmd)
 	end
+	-- Wallpaper follows the Moon: re-reads the sky hourly and only touches
+	-- anything when the phase crosses into a different rule.  Rules live in
+	-- ~/.config/dots/rices/<rice>/moon.conf; see `MoonWall --help`.
+	hl.exec_cmd(home .. "/.local/bin/MoonWall --watch")
 end)
