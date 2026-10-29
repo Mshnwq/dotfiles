@@ -55,6 +55,17 @@ args@{
       })
     ];
 
+    # dunst is installed as a package below, but the package alone is not
+    # enough: its D-Bus service file declares SystemdService=dunst.service,
+    # so D-Bus refuses to activate it unless that unit exists. Without this,
+    # notify-send and dunstify fail with
+    #   GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown
+    #
+    # `settings` is deliberately left unset. The module only writes
+    # ~/.config/dunst/dunstrc when settings != {}, so leaving it empty lets
+    # the pywal-generated dunstrc in programs/pywal.nix stay the owner.
+    # services.dunst.enable = true; TODO:
+
     # https://wiki.archlinux.org/title/NetworkManager#Set_up_PolicyKit_permissions
     home.file.".config/networkmanager-dmenu/config.ini".source =
       pkgs.runCommand "NetManagerDM.ini" { }
