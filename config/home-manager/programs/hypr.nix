@@ -43,7 +43,16 @@ in
   wayland.windowManager.hyprland = {
     enable = true;
     package = config.lib.nixGL.wrap hyprPkgs.hyprland;
-    portalPackage = hyprPkgs.xdg-desktop-portal-hyprland;
+    # xdph 1.5.0 (hyprland 0.57.2) dropped its `hyprland` argument -- it is no longer in
+    # buildInputs -- but home-manager's module still calls
+    #   portalPackage.override { hyprland = finalPackage; }
+    # unconditionally, which fails with "unexpected argument 'hyprland'".
+    # Neutralise that override until home-manager makes it conditional.
+    portalPackage =
+      let
+        p = hyprPkgs.xdg-desktop-portal-hyprland;
+      in
+      p // { override = _: p; };
     configType = "lua";
     extraConfig =
       let
