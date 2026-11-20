@@ -60,7 +60,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprland = {
-      # url = "github:hyprwm/hyprland/v0.57.2";
+      url = "github:hyprwm/hyprland/v0.57.2";
     };
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
@@ -125,22 +125,22 @@
       inherit (self) lib;
       inputs' = inputs // {
         useSops = builtins.getEnv "ENABLE_SOPS" == "true";
-        # # Which module set user.nix imports: "full" (default) or "minimal".
-        # # Set with HM_PROFILE=minimal. Needs --impure
-        # hmProfile =
-        #   let
-        #     raw = builtins.getEnv "HM_PROFILE";
-        #     value = if raw == "" then "full" else raw;
-        #   in
-        #   if
-        #     builtins.elem value [
-        #       "minimal"
-        #       "full"
-        #     ]
-        #   then
-        #     value
-        #   else
-        #     throw "HM_PROFILE must be \"minimal\" or \"full\", got \"${value}\"";
+        # Which module set user.nix imports: "full" (default) or "minimal".
+        # Set with HM_PROFILE=minimal. Needs --impure
+        hmProfile =
+          let
+            raw = builtins.getEnv "HM_PROFILE";
+            value = if raw == "" then "full" else raw;
+          in
+          if
+            builtins.elem value [
+              "minimal"
+              "full"
+            ]
+          then
+            value
+          else
+            throw "HM_PROFILE must be \"minimal\" or \"full\", got \"${value}\"";
       };
     in
     {
