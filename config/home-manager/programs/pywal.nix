@@ -46,6 +46,156 @@ let
     "alacritty/colors-alacritty.toml" = "${walCache}/colors-alacritty.toml";
   };
 
+  # --- first-run rice setup -----------------------------------------------
+  # Replaces `ujust install-rice` (setup/theme.sh). ~/.config/dots is stowed
+  # from the dotfiles repo and ships rices/<name>/walls/; the themes repo
+  # supplies everything else that lives beside it.
+  dotsDir = "${cfg}/dots";
+  riceName = "default";
+  riceWall = "${dotsDir}/rices/${riceName}/walls/glacier.png";
+  themesMarker = "${dotsDir}/rices/.themes-installed";
+
+  setupRice = pkgs.writeShellScript "pywal-setup-rice" ''
+    # Every step is guarded by the artefact it produces, so later switches are
+    # a no-op and an interrupted first run is resumed rather than skipped.
+    #
+    # Nothing here aborts the activation. A step that fails leaves its guard
+    # unsatisfied and is retried on the next switch, which matters because two
+    # of them touch the network. Warnings go to stderr; the script always
+    # exits 0.
+
+    if [ ! -d "${dotsDir}/rices/${riceName}" ]; then
+      echo "pywal: ${dotsDir}/rices/${riceName} is missing -" \
+           "run install-dotfiles (stow) first; skipping rice setup" >&2
+      exit 0
+    fi
+
+    # 1. which rice is active
+    if [ ! -f "${dotsDir}/.rice" ]; then
+      echo "${riceName}" > "${dotsDir}/.rice"
+    fi
+
+    # 2. which wallpaper within it
+    if [ ! -f "${dotsDir}/rices/.wall" ]; then
+      echo "${riceWall}" > "${dotsDir}/rices/.wall"
+    fi
+
+    # 3. the themes repo, flattened into rices/ the way theme.sh did. Cloned
+    #    to a scratch path first so a half-finished clone can never be
+    #    mistaken for a finished install.
+    # On an established machine the themes are already in rices/ (installed by
+    # an earlier run, by hand, or by stow). Record that and never clone: this
+    # step is first-run/VM setup only, and activation should not touch the
+    # network on a live system. "Already set up" = rices/ holds any theme
+    # directory other than the stow-provided ${riceName}.
+    if [ ! -f "${themesMarker}" ]; then
+      for _d in "${dotsDir}/rices"/*/; do
+        [ -d "$_d" ] || continue
+        case "$(basename "$_d")" in
+          ${riceName}) ;;
+          *)
+            echo "pywal: rices/ already populated ($(basename "$_d")); marking" \
+                 "themes installed without cloning" >&2
+            touch "${themesMarker}"
+            break
+            ;;
+        esac
+      done
+    fi
+
+    if [ ! -f "${themesMarker}" ]; then
+      scratch="${dotsDir}/rices/.themes-clone"
+      rm -rf "$scratch"
+      cloned=0
+      for _attempt in 1 2 3; do
+        if ${pkgs.git}/bin/git clone --depth 1 \
+             https://github.com/mshnwq/themes.git "$scratch"; then
+          cloned=1
+          break
+        fi
+        rm -rf "$scratch"
+        sleep 3
+      done
+      if [ "$cloned" = 1 ]; then
+        rm -rf "$scratch/.git"
+        moved_ok=1
+        for entry in "$scratch"/* "$scratch"/.[!.]*; do
+          [ -e "$entry" ] || continue
+          mv "$entry" "${dotsDir}/rices/" \
+            || {
+              moved_ok=0
+              echo "pywal: could not move $(basename "$entry") into rices/" >&2
+            }
+        done
+        rm -rf "$scratch"
+        # Only claim success if everything actually landed, so a partial
+        # install is retried instead of being marked done.
+        [ "$moved_ok" = 1 ] && touch "${themesMarker}"
+      else
+        echo "pywal: could not clone the themes repo; retrying on next switch" >&2
+      fi
+    fi
+
+    # 4. generate the colour cache. This is the step that makes every walLinks
+    #    symlink above resolve - until wal has run once they all dangle.
+    if [ ! -f "${walCache}/colors" ]; then
+      wall=$(cat "${dotsDir}/rices/.wall")
+      if [ -f "$wall" ]; then
+        # Same flags theme.sh used: -s skip terminals, -t skip tty, -i image.
+        # The wal wrapper already carries imagemagick, so no PATH work needed.
+        ${pkgs.pywal16}/bin/wal -sti "$wall" \
+          || echo "pywal: wal failed; retrying on next switch" >&2
+      else
+        echo "pywal: wallpaper $wall does not exist; skipping wal" >&2
+      fi
+    fi
+
+    # install-rice also did this. rmdir only removes them when empty.
+    rmdir "$HOME/Templates" "$HOME/Public" 2>/dev/null || true
+
+    exit 0
+  '';
+
+  # pywalfox: theme.sh ran `pywalfox install` to write the browser's
+  # native-messaging manifest. Not repeated here - programs/firefox/shyfox.nix
+  # already installs that manifest declaratively, and thunderbird.nix sets
+  # nativeMessagingHosts, so doing it imperatively would fight them.
+
+  # The wallpaper can only be set from inside a running session. At
+  # home-manager activation time we are in a TTY, where pywal refuses with
+  # "Wallpaper setting not supported for 'tty' session type" -- which is why
+  # setupRice above passes -n and generates colours only.
+  #
+  # hypr.nix runs `dbus-update-activation-environment --systemd --all`, so
+  # WAYLAND_DISPLAY reaches the systemd user environment and a unit bound to
+  # graphical-session.target can talk to the compositor. Doing it as a unit
+  # rather than a hyprland `exec-once` keeps it in the journal, where a
+  # failure is visible instead of silent.
+  setWallpaper = pkgs.writeShellScript "pywal-set-wallpaper" ''
+    set -eu
+    ptr="${cfg}/dots/rices/.wall"
+    if [ ! -f "$ptr" ]; then
+      echo "no $ptr yet; nothing to set"
+      exit 0
+    fi
+    wall=$(cat "$ptr")
+    if [ ! -f "$wall" ]; then
+      echo "wallpaper $wall does not exist"
+      exit 0
+    fi
+    # awww-daemon is started by hyprland's own autostart, not by systemd, so
+    # it may not be accepting clients yet when this unit runs.
+    for _ in $(${pkgs.coreutils}/bin/seq 1 15); do
+      if ${pkgs.awww}/bin/awww img "$wall"; then
+        echo "wallpaper set: $wall"
+        exit 0
+      fi
+      sleep 1
+    done
+    echo "awww-daemon did not accept a client within 15s" >&2
+    exit 1
+  '';
+
   # Shared by the cursor/qbittorrent setup scripts below.
   cloneIfMissingFn = ''
     clone_if_missing() {
@@ -205,6 +355,20 @@ in
     '';
   };
 
+  systemd.user.services.pywal-wallpaper = {
+    Unit = {
+      Description = "Set the pywal rice wallpaper for this session";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${setWallpaper}";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   home.activation = {
     linkWalTheme = entryAfter "$DRY_RUN_CMD ${linkWalTheme}";
     setupKvantumTheme = entryAfter "$DRY_RUN_CMD ${setupKvantumTheme}";
@@ -214,6 +378,7 @@ in
     setupQbittorrentTheme = entryAfter "$DRY_RUN_CMD ${setupQbittorrentTheme}";
     installPapirusIcons = entryAfter "$DRY_RUN_CMD ${installPapirusIcons}";
     linkFonts = entryAfter "$DRY_RUN_CMD ${linkFonts}";
+    setupRice = entryAfter "$DRY_RUN_CMD ${setupRice}";
   };
 }
 # https://nix.catppuccin.com/getting-started/flakes/
