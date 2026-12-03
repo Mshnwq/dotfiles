@@ -10,6 +10,21 @@ let
   addons = pkgs.callPackage ./addons.nix {
     inherit lib pkgs;
   };
+  # outlook-{real,address} are sops secrets, so the files are absent until sops has
+  # decrypted them: a first switch, a VM without the age key, or ENABLE_SOPS unset on
+  # a machine that has never activated. An unguarded readFile aborts the whole
+  # evaluation, so fall back to a harmless placeholder instead.
+  #
+  # removeSuffix strips the trailing newline: outlook-real ends in one, which would
+  # otherwise be carried into Thunderbird's identity as part of the display name.
+  readSecret =
+    name: fallback:
+    if
+      config.sops.secrets ? "${name}" && builtins.pathExists config.sops.secrets."${name}".path
+    then
+      lib.removeSuffix "\n" (builtins.readFile config.sops.secrets."${name}".path)
+    else
+      fallback;
 in
 {
   sops.secrets = {
@@ -21,8 +36,8 @@ in
     };
   };
   accounts.email.accounts.outlook = {
-    realName = builtins.readFile config.sops.secrets."outlook-real".path;
-    address = builtins.readFile config.sops.secrets."outlook-address".path;
+    realName = readSecret "outlook-real" "Foo Bar";
+    address = readSecret "outlook-address" "example@outlook.com";
     flavor = "outlook.office365.com";
     primary = true; # only ONE account across accounts.email may set this
     thunderbird = {

@@ -167,9 +167,19 @@ in
       };
     };
     # ensure it matches in sops.secrets.notebook-navigator.path
-    settings = builtins.fromJSON (
-      builtins.readFile "${config.xdg.configHome}/obsidian-notebook-navigator.json"
-    );
+    #
+    # This is a sops secret, so the file is absent whenever sops has not decrypted
+    # it yet: a first switch on a new machine, a VM without the age key, or the
+    # dummy-secrets path (ENABLE_SOPS unset). Reading it unguarded aborts the whole
+    # evaluation, so fall back to {} and let the plugin use its own defaults.
+    settings =
+      let
+        settingsFile = "${config.xdg.configHome}/obsidian-notebook-navigator.json";
+      in
+      if builtins.pathExists settingsFile then
+        builtins.fromJSON (builtins.readFile settingsFile)
+      else
+        { };
   };
 
   styleSettings = {

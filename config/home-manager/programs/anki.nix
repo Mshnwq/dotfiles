@@ -277,7 +277,7 @@ in
   home.packages = with pkgs; [
     (writeShellScriptBin "gtt" ''
       export ALSA_PLUGIN_DIR=${alsa-plugins}/lib/alsa-lib
-      exec ${gtt}/bin/gtt "$@"
+      exec ${pkgs.gtt}/bin/gtt "$@"
     '')
     ankiPkg
   ];
