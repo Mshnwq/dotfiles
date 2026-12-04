@@ -1,0 +1,215 @@
+{
+  "advancedUri": {
+    "repo": "Vinzent03/obsidian-advanced-uri",
+    "version": "2.2.1",
+    "pname": "obsidian-advanced-uri",
+    "versionPrefix": "v",
+    "hashes": {
+      "manifest": "sha256-BVeVeUdzzMlSaIywGyS/nDKczyNzHC/47Jg1Uz4Ms4s=",
+      "main": "sha256-hVXZpU3g1VNABwR6weWN7nRvOU+eI/5XQMpYV4Ukd/M=",
+      "styles": "sha256-8wKoLxNavlC8u1ZSPL6Xq0BSkKQ1hYIbjlLfTt5PRBc="
+    }
+  },
+  "excalidraw": {
+    "repo": "zsviczian/obsidian-excalidraw-plugin",
+    "version": "2.29.4",
+    "pname": "obsidian-excalidraw-plugin",
+    "versionPrefix": "v",
+    "hashes": {
+      "manifest": "sha256-6jVScaYkIGYw4RYKqUc2X9ELB8+wMGC6OHUvOiPlQWE=",
+      "main": "sha256-3MA82YfQOLQI4ofDh8ASh0AGyJ8ZTPgiEYhCpz+qDdU=",
+      "styles": "sha256-UBPtRTUMwDYHY1Jl8TNelvKKc87Jn70Ye9Gn2fe/Yho="
+    }
+  },
+  "nodeFactor": {
+    "repo": "CalfMoon/node-factor",
+    "version": "3.0.1",
+    "pname": "node-factor",
+    "versionPrefix": "v",
+    "hashes": {
+      "manifest": "sha256-WE5q36rFxKbvCNzpwl3gXRorPPIXGn9V3VwmNSS+M1c=",
+      "main": "sha256-KRXEuAGFtI4WEnfbSYybtZm62iyk6U8rHXdqJPtSmTA="
+    }
+  },
+  "dataView": {
+    "repo": "blacksmithgu/obsidian-dataview",
+    "version": "0.5.70",
+    "pname": "obsidian-dataview",
+    "versionPrefix": "v",
+    "hashes": {
+      "manifest": "sha256-kjXbRxEtqBuFWRx57LmuJXTl5yIHBW6XZHL5BhYoYYU=",
+      "main": "sha256-a7HPcBCvrYMOc1dfyg4r+9MnnFYuPZ0k8tL0UWHrfQA=",
+      "styles": "sha256-MwbdkDLgD5ibpyM6N/0lW8TT9DQM7mYXYulS8/aqHek="
+    }
+  },
+  "notebookNavigator": {
+    "repo": "johansan/notebook-navigator",
+    "version": "3.6.1",
+    "pname": "notebook-navigator",
+    "hashes": {
+      "manifest": "sha256-MHlCrVQogzbMXLaUgcLCwK+lYbHRZEiPUVKH39UYznY=",
+      "main": "sha256-JrpyhHV5ZMWqoVdJRnScXp+ZSsxo450VUy8HkpzpUBo=",
+      "styles": "sha256-yeRqTwnTySBEaJaV3A7lKyro64PaUHWjZkTD00++jcw="
+    }
+  },
+  "styleSettings": {
+    "repo": "obsidian-community/obsidian-style-settings",
+    "version": "1.0.9",
+    "pname": "obsidian-style-settings",
+    "hashes": {
+      "manifest": "sha256-nP/cIM8qoTVIIOAFC2lLD5tXZEbj1dRKNq6LAYflv7g=",
+      "main": "sha256-GCirqs2rTFV4twWmJcWFswUS+O+tTHz8WhjnDMNVdGg=",
+      "styles": "sha256-7nk30r5QZTqJzLMK5fBXKyNQfVt/EyjQBScaNjB1v9g="
+    }
+  },
+  "lovelyBases": {
+    "repo": "aitorllj93/obsidian-lovely-bases",
+    "version": "0.2.2",
+    "pname": "obsidian-lovely-bases",
+    "versionPrefix": "v",
+    "hashes": {
+      "manifest": "sha256:1c39e53a9e01f2c4fa8da250b592b8569de24ccec47bfcc6964b361fff1e4a2d",
+      "main": "sha256:f512b3279ad1344d90956380a287e546bd22cdd2a7c386e26a7dd53805b578ec",
+      "styles": "sha256:b5075812a991be0816f773c37f049943b08296a08ffadf43afc090b4d9f6dcdb"
+    }
+  },
+  "omnisearch": {
+    "repo": "scambier/obsidian-omnisearch",
+    "version": "1.32.0",
+    "pname": "obsidian-omnisearch",
+    "hashes": {
+      "manifest": "sha256-Dkj4envOImw5h4J2D1LAuJKqo5bNWnYvSKIAx+d5Ah8=",
+      "main": "sha256-JzTWTU5IN3P3kh/QcQBzUZVF9yyJ9yyqnpaz6useleo=",
+      "styles": "sha256-xqVrGhj/hn8S67s6E5BgoklwQoHhtEkAP/SHlpYhouY="
+    }
+  },
+  "calendar": {
+    "repo": "liamcain/obsidian-calendar-plugin",
+    "version": "1.5.10",
+    "pname": "obsidian-calendar-plugin",
+    "hashes": {
+      "manifest": "sha256-8+lYEzhkhRK6oS1bRYSQ9/02eRj3vba9hhcc5Xvn0Is=",
+      "main": "sha256-f7M56c+f2+WoAforirhbNmtbN3f70ZPLyHKLwncR0SU="
+    },
+    "hold": "GitHub's latest release is 2.0.0-beta.2 from 2021; 1.5.10 is the stable one"
+  },
+  "metaBind": {
+    "repo": "mProjectsCode/obsidian-meta-bind-plugin",
+    "version": "1.5.1",
+    "pname": "obsidian-meta-bind-plugin",
+    "hashes": {
+      "manifest": "sha256-PB3/HjaheBGFHzx0Rrh1z5ASiLcyYcrqYbwNRA08QyU=",
+      "main": "sha256-0yi/qk0fSCWQdLKPJJqfkR6jQyfn4RI9ih8q/D6XhLM=",
+      "styles": "sha256-lwaeGDIkxVQo/guYPUJDWqLNSsFND1AYYTi0dRrVXWE="
+    }
+  },
+  "jsEngine": {
+    "repo": "mProjectsCode/obsidian-js-engine-plugin",
+    "version": "0.4.0",
+    "pname": "obsidian-js-engine-plugin",
+    "hashes": {
+      "manifest": "sha256-zv73crfieg8wO3LuOFjbhM6IevEPZHte9bTiyQ7Vu8E=",
+      "main": "sha256-NU2p/pHqillUvuvXS+pvPaw+eJfhyLHROlG1xpHCnQw=",
+      "styles": "sha256-kjuI4gNAMTiDUUF/gEw5d4T2FkhOVSr6WoYWMfsK+bY="
+    }
+  },
+  "shikiHighlighter": {
+    "repo": "mProjectsCode/obsidian-shiki-plugin",
+    "version": "0.8.1",
+    "pname": "obsidian-shiki-plugin",
+    "hashes": {
+      "manifest": "sha256-AxbZQOVv7iAhSiUiGBtddrRC/1CRdOl0RPDyVcC6mWk=",
+      "main": "sha256-mttG2+8JBTxXVjxl3YYl9Mle6BoO4GGCon9toBmkpo0=",
+      "styles": "sha256-cbImit/ItIRmrx9YfzyeQWs5c5ABkr4LmpS3HUpUk84="
+    }
+  },
+  "collapsibleCodeBlocks": {
+    "repo": "bwya77/collapsible-code-blocks",
+    "version": "1.0.8",
+    "pname": "collapsible-code-blocks",
+    "hashes": {
+      "manifest": "sha256-+dRKB3kpD43bE67ARzbKbCzQ2GIkXhXY1uSxIHWNKhA=",
+      "main": "sha256-GkDIZutwcKxyvkiY27797OGWGpSfkKTbDWr6VrAuQ18=",
+      "styles": "sha256-2dSzfIO5cwYmtoEr5nUbKybIuM86msKm6pMKyXzvQeg="
+    }
+  },
+  "metadataHider": {
+    "repo": "Benature/obsidian-metadata-hider",
+    "version": "1.2.1",
+    "pname": "obsidian-metadata-hider",
+    "hashes": {
+      "manifest": "sha256-DDxl9JV0z6gcy1Vxbs04NKbCTeUVOyZ4VCQRTcfDK74=",
+      "main": "sha256-OUQpONa+XMp7idPU6t2kxV8zHfqc4NtxKVNKW1BHdj0=",
+      "styles": "sha256-OnG0jvpFygT/GwEL4NgLT+v9WuCwcuaKB34UC++8CRg="
+    }
+  },
+  "frontmatterViewmode": {
+    "repo": "yunidev-uk/obsidian-frontmatter-viewmode",
+    "version": "1.0.3",
+    "pname": "obsidian-frontmatter-viewmode",
+    "hashes": {
+      "manifest": "sha256-bzBc2K13Cg4vlkkFRzX8FFiMKtdi9blRvpdv5NPsTxM=",
+      "main": "sha256-jW8uiXOVs2t48Vhd1VVBT1g7p0tpvkhPn8czZci8ROo="
+    }
+  },
+  "jupymd": {
+    "repo": "d-eniz/jupymd",
+    "version": "2.0.2",
+    "pname": "jupymd",
+    "hashes": {
+      "manifest": "sha256-TtLHeOxPsWk5koBQq7WrafDjH1W612+EmoBGxBUDJa0=",
+      "main": "sha256-oldDgv/eadeNZ3XwXE4UV7U0G0GTSlGPlLfALVook/4=",
+      "styles": "sha256-rpI7k71UqTbe2ojZEqRRPA9vWknZsBjuH14/oE9xb8w="
+    }
+  },
+  "templater": {
+    "repo": "SilentVoid13/Templater",
+    "version": "2.27.0",
+    "pname": "templater-obsidian",
+    "hashes": {
+      "manifest": "sha256-qdEN9Ee5zmDnLfd1zqZvJG2sqsHy5QiwI1hVUvCL6QA=",
+      "main": "sha256-C0oi56OHH5KeGGVtnzx979hYjJ3FhFYguaFuCtt8mi8=",
+      "styles": "sha256-Z6bdLR1t7coSh8M0yohOxBlkM/ccpHOIoL0+rBTPi18="
+    }
+  },
+  "tasks": {
+    "repo": "obsidian-tasks-group/obsidian-tasks",
+    "version": "8.7.0",
+    "pname": "obsidian-tasks-plugin",
+    "hashes": {
+      "manifest": "sha256-zWd18l4kk+0p87rofNau9ihfvBkbfkVALYQURsVWXpU=",
+      "main": "sha256-BemHOh6fXhX7csJnrKznioQuhVE6lbD9e2bUaMWOy38=",
+      "styles": "sha256-huKXQCc3pk0dLxzQPdKlxBFHImjLRNX8UzL+zRt96vM="
+    }
+  },
+  "tasknotes": {
+    "repo": "callumalpass/tasknotes",
+    "version": "5.2.0",
+    "pname": "tasknotes",
+    "hashes": {
+      "manifest": "sha256-kTnWhiC7i2n2LypMQdfuezU6CqASXBgEczDjgIDwwGI=",
+      "main": "sha256-to9ajy2t9FrPK9Q4iChwa0oC1DxM7RyEMkyrwOQZetk=",
+      "styles": "sha256-PIP1/4svenctdOxwnpw0bXR+eZp+qmaD+405lQCXPN8="
+    }
+  },
+  "liveSync": {
+    "repo": "vrtmrz/obsidian-livesync",
+    "version": "1.0.54",
+    "pname": "obsidian-livesync",
+    "hashes": {
+      "manifest": "sha256-9RcFE5IPHGPUNUC77tpD101ghCfjGPwBJjaxWGssYBM=",
+      "main": "sha256-RPk8L4f5A8Hl+e1t4kAY/QWbdzKTiePIrpbFI2ySJhQ=",
+      "styles": "sha256-6Pm1iBxPAEinMkW6hnnVxP2X67GCyr40XXWwbjP2jtQ="
+    }
+  },
+  "git": {
+    "repo": "Vinzent03/obsidian-git",
+    "version": "2.44.0",
+    "pname": "obsidian-git",
+    "hashes": {
+      "manifest": "sha256-XgCpaTu41bjU+PFvhhkv3/gst5+GLbNGFeWdH+K8sGk=",
+      "main": "sha256-lVE0LFn66uO5uZEifly89sPjvI3bj2V2+1TJYDr1fXQ=",
+      "styles": "sha256-DP0tJQzpeyibxXzVjevO70qqjdaacayabWv5sFNi6B0="
+    }
+  }
+}
