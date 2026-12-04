@@ -11,7 +11,7 @@ let
     uosc = {
       # https://github.com/tomasklaen/uosc/blob/main/src/uosc.conf
       opts = ''
-        controls=menu,items,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,space,<video,audio>speed,loop-file
+        controls=menu,items,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,space,${onDemandButtons}<video,audio>speed,loop-file
         timeline_style=bar
         timeline_size=20
         #color=
@@ -74,6 +74,12 @@ let
 
     # https://github.com/Ajatt-Tools/mpvacious
     subs2srs = {
+      # Off until asked for (ondemand.lua): `a`, then `a` again for its menu.
+      onDemand = {
+        package = pkgs.mpvScripts.mpvacious;
+        key = "a";
+        icon = "school";
+      };
       # https://github.com/Ajatt-Tools/mpvacious/blob/master/mpvacious/config/default_config.conf
       opts = ''
         ankiconnect_url=127.0.0.1:8765
@@ -93,6 +99,12 @@ let
 
     # https://github.com/Ajatt-Tools/videoclip
     videoclip = {
+      # Off until asked for (ondemand.lua): `c`, then `c` again for its menu.
+      onDemand = {
+        package = pkgs.mpvScripts.videoclip;
+        key = "c";
+        icon = "content_cut";
+      };
       opts = ''
         audio_format=aac
         audio_bitrate=128k
@@ -164,6 +176,28 @@ let
           ) scriptList
         )
     ) { } (builtins.attrNames plugins);
+  # Scripts NOT passed to mpv at startup (keep them out of programs.mpv.scripts):
+  # ondemand.lua loads one into the running window when its key or uosc button
+  # is pressed. Keyed by the script's own name, which is what mpv calls it.
+  onDemand = lib.mapAttrs' (
+    _: plugin:
+    let
+      inherit (plugin.onDemand) package key icon;
+    in
+    lib.nameValuePair package.scriptName {
+      path = "${package}/share/mpv/scripts/${package.scriptName}";
+      inherit key icon;
+    }
+  ) (lib.filterAttrs (_: plugin: plugin ? onDemand) plugins);
+
+  # One uosc toggle per script, shown for video and audio (not images). It lights
+  # up once the script is on; ondemand.lua owns the `ondemand-<name>` state.
+  onDemandButtons = lib.concatStrings (
+    lib.mapAttrsToList (
+      name: s: "<video,audio>toggle:${s.icon}:ondemand-${name}@ondemand?${name} (${s.key}),"
+    ) onDemand
+  );
+
   mkScriptOpts =
     plugins:
     lib.mapAttrs' (
@@ -175,5 +209,11 @@ in
   files = lib.mkMerge [
     (mkScriptFiles plugins)
     (mkScriptOpts plugins)
+    {
+      ".config/mpv/scripts/ondemand.lua".source = ./ondemand.lua;
+      ".config/mpv/script-opts/ondemand.json".text = builtins.toJSON (
+        lib.mapAttrs (_: s: { inherit (s) path key; }) onDemand
+      );
+    }
   ];
 }
