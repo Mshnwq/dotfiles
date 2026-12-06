@@ -371,7 +371,7 @@
           "c"
           "d"
         ];
-        run = "copy dirname";
+        run = "copy dirpath";
         desc = "Copy the directory path";
       }
       {
@@ -546,6 +546,22 @@
         on = "<A-t>";
         run = "tab_create --current";
         desc = "Create a new tab with CWD";
+      }
+      {
+        on = [
+          "t"
+          "t"
+        ];
+        run = "tab_create --current";
+        desc = "Create a new tab in CWD";
+      }
+      {
+        on = [
+          "t"
+          "r"
+        ];
+        run = "tab_rename --interactive";
+        desc = "Rename current tab";
       }
       {
         on = "[";
@@ -1057,46 +1073,6 @@
     ];
   };
 
-  completion = {
-    keymap = [
-      {
-        on = "<C-c>";
-        run = "close";
-        desc = "Cancel completion";
-      }
-      {
-        on = "<Tab>";
-        run = "close --submit";
-        desc = "Submit the completion";
-      }
-      {
-        on = "<Enter>";
-        run = "close_input --submit";
-        desc = "Submit the completion and input";
-      }
-      {
-        on = "<Up>";
-        run = "arrow -1";
-        desc = "Move cursor up";
-      }
-      {
-        on = "<Down>";
-        run = "arrow 1";
-        desc = "Move cursor down";
-      }
-      {
-        on = "~";
-        run = "help";
-        desc = "Open help";
-      }
-      {
-        on = "<F1>";
-        run = "help";
-        desc = "Open help";
-      }
-    ];
-  };
-
   help = {
     keymap = [
       {
@@ -1129,12 +1105,6 @@
         on = "<Down>";
         run = "arrow 1";
         desc = "Move cursor down";
-      }
-      # Filtering
-      {
-        on = "f";
-        run = "filter";
-        desc = "Apply a filter for the help items";
       }
     ];
   };

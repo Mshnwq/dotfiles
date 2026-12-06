@@ -21,14 +21,14 @@ Header:children_add(function()
 		if i == cx.tabs.idx then
 			if i == #cx.tabs then
 				lines[#lines + 1] = ui.Line({
-					ui.Span(th.tabs.sep_inner.open):style(th.help.footer),
+					ui.Span(th.tabs.sep_inner.open):style(th.header.footer),
 					ui.Span(" " .. i .. " " .. name .. " "):style(th.mode.normal_main),
 				})
 			else
 				lines[#lines + 1] = ui.Line({
-					ui.Span(th.tabs.sep_inner.open):style(th.help.footer),
+					ui.Span(th.tabs.sep_inner.open):style(th.header.footer),
 					ui.Span(" " .. i .. " " .. name .. " "):style(th.mode.normal_main),
-					ui.Span(th.tabs.sep_inner.close):style(th.help.footer),
+					ui.Span(th.tabs.sep_inner.close):style(th.header.footer),
 				})
 			end
 		else
@@ -58,12 +58,12 @@ Header:children_add(function()
 		-- Home directory
 		add_span(opener, th.tabs.active)
 		add_span("   ", th.mode.normal_main)
-		add_span(closer, th.help.footer)
+		add_span(closer, th.header.footer)
 	elseif cwd == "/" then
 		-- Root directory
 		add_span(opener, th.tabs.active)
 		add_span(" ", th.mode.normal_main)
-		add_span(closer, th.help.footer)
+		add_span(closer, th.header.footer)
 	else
 		-- Normal path
 		cwd = " " .. cwd:gsub("/+$", "")
@@ -72,14 +72,14 @@ Header:children_add(function()
 			-- Path like `/usr` → no parent
 			add_span(opener, th.tabs.active)
 			add_span(" /" .. leaf, th.mode.normal_main)
-			add_span(closer, th.help.footer)
+			add_span(closer, th.header.footer)
 		else
 			-- Path like `/home/user/dev` or `~/Desktop`
 			add_span(opener, th.mode.normal_main)
 			add_span(parent, th.mode.normal_alt)
-			add_span(closer, th.help.desc)
+			add_span(closer, th.header.desc)
 			add_span("/" .. leaf, th.mode.normal_main)
-			add_span(closer, th.help.footer)
+			add_span(closer, th.header.footer)
 		end
 	end
 

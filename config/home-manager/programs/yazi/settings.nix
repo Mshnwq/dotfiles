@@ -16,13 +16,13 @@
   opener = {
     edit = [
       {
-        run = ''$EDITOR "$@"'';
+        run = ''$EDITOR %s'';
         desc = "$EDITOR";
         block = true;
         for = "unix";
       }
       {
-        run = ''nvim "$@"'';
+        run = ''nvim %s'';
         desc = "neovim";
         block = true;
         for = "unix";
@@ -33,25 +33,25 @@
         # Mpv is the nixGL wrapper from programs/mpv/default.nix; bare `mpv`
         # would not be GPU-wrapped on this non-NixOS host. Stays open because
         # image-display-duration is "inf" there.
-        run = ''Mpv "$@"'';
+        run = ''Mpv %s'';
         desc = "mpv";
         for = "unix";
         when = ''extension in ["jpeg", "jpg", "png", "gif", "webp", "bmp", "tiff", "tif", "avif", "jxl"]'';
       }
       {
-        run = ''xdg-open "$@"'';
+        run = ''xdg-open %s1'';
         desc = "Open";
         for = "linux";
       }
     ];
     reveal = [
       {
-        run = ''xdg-open $(dirname "$1")'';
+        run = ''xdg-open %d1'';
         desc = "Reveal";
         for = "linux";
       }
       {
-        run = ''exiftool "$1"; echo "Press enter to exit"; read _'';
+        run = ''exiftool %s1; echo "Press enter to exit"; read _'';
         block = true;
         desc = "Show EXIF";
         for = "unix";
@@ -59,14 +59,14 @@
     ];
     extract = [
       {
-        run = ''ya pub extract --list "$@"'';
+        run = ''ya pub extract --list %s'';
         desc = "Extract here";
         for = "unix";
       }
     ];
     play = [
       {
-        run = ''xdg-open "$@"'';
+        run = ''xdg-open %s1'';
         desc = "Open";
         for = "linux";
       }

@@ -5,11 +5,6 @@
   ...
 }:
 let
-  system = pkgs.system;
-  pkgs-old = import inputs.nixpkgs-old {
-    inherit system;
-  };
-
   yazi-plugins = pkgs.fetchFromGitHub {
     owner = "yazi-rs";
     repo = "plugins";
@@ -25,6 +20,19 @@ let
 in
 {
   plugins = {
+    # `_`: relative symlink that also resolves the source's folder (Yazi's own
+    # `link --relative` gives ../../../../home/... paths when /home is a symlink)
+    relative-link = {
+      source = ./relative-link.yazi;
+      defaultEnable = true;
+      keymap = [
+        {
+          on = "_";
+          run = "plugin relative-link";
+          desc = "Symlink the relative path of yanked files";
+        }
+      ];
+    };
     preview-epub = {
       source = "${yazi-plugins-aa}/preview-epub.yazi";
       defaultEnable = false;
@@ -46,7 +54,7 @@ in
       };
     };
     mediainfo = {
-      source = pkgs-old.yaziPlugins.mediainfo;
+      source = pkgs.yaziPlugins.mediainfo; # supports Yazi 26.5.6 to 26.9.1
       defaultEnable = false;
       settings = {
         plugin = {
@@ -66,7 +74,7 @@ in
         opener = {
           play = [
             {
-              run = ''mediainfo "$1"; echo "Press enter to exit"; read _'';
+              run = ''mediainfo %s1; echo "Press enter to exit"; read _'';
               block = true;
               desc = "Show media info";
               for = "unix";
@@ -92,19 +100,18 @@ in
       ];
     };
     dupes = {
-      source = pkgs.yaziPlugins.dupes;
-      # source = inputs.dupes.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      # source = pkgs.fetchFromGitHub {
-      #   owner = "mshnwq";
-      #   repo = "dupes.yazi";
-      #   rev = "1edf7a406410d5d18b4fbda7b3540e35ab3ad5d6";
-      #   hash = "sha256-7x8N1heASHlYaLzzzdO4jm6IrTgqFbybp+I9EdF7c3M=";
-      # };
+      # source = pkgs.yaziPlugins.dupes;
+      source = pkgs.fetchFromGitHub {
+        owner = "mshnwq";
+        repo = "dupes.yazi";
+        rev = "";
+        hash = "";
+      };
       defaultEnable = false;
       initLua = ''
         th.dupes = th.dupes or {}
         th.dupes.mark_style = ui.Style():fg("blue")
-        th.dupes.mark_sign = "D"
+        th.dupes.mark_sign = "X"
         require("dupes"):setup({
         	save_op = false,
         	profiles = {
@@ -151,6 +158,22 @@ in
           run = "plugin dupes apply";
           desc = "Run dupes apply";
         }
+        {
+          on = [
+            ","
+            "j"
+          ];
+          run = "plugin dupes order";
+          desc = "Dupes: jdupes order";
+        }
+        {
+          on = [
+            ","
+            "J"
+          ];
+          run = "plugin dupes 'order --reverse'";
+          desc = "Dupes: jdupes order, sets reversed";
+        }
       ];
     };
     jump-to-char = {
@@ -165,11 +188,16 @@ in
       ];
     };
     relative-motions = {
-      source = pkgs.fetchFromGitHub {
-        owner = "dedukun";
-        repo = "relative-motions.yazi";
-        rev = "a603d9ea924dfc0610bcf9d3129e7cba605d4501";
-        hash = "sha256-9i6x/VxGOA3bB3FPieB7mQ1zGaMK5wnMhYqsq4CvaM4=";
+      # Upstream (latest commit, 2025-07) still calls ya.mgr_emit, which Yazi 26.9.1 removed
+      source = pkgs.applyPatches {
+        name = "relative-motions.yazi";
+        src = pkgs.fetchFromGitHub {
+          owner = "dedukun";
+          repo = "relative-motions.yazi";
+          rev = "a603d9ea924dfc0610bcf9d3129e7cba605d4501";
+          hash = "sha256-9i6x/VxGOA3bB3FPieB7mQ1zGaMK5wnMhYqsq4CvaM4=";
+        };
+        postPatch = "substituteInPlace main.lua --replace-fail 'ya.mgr_emit(' 'ya.emit('";
       };
       initLua = ''
         require("relative-motions"):setup({ show_numbers = "none", show_motion = true })
@@ -178,47 +206,47 @@ in
       keymap = [
         {
           on = [ "1" ];
-          run = "plugin relative-motions --args=1";
+          run = "plugin relative-motions 1";
           desc = "Move in relative steps";
         }
         {
           on = [ "2" ];
-          run = "plugin relative-motions --args=2";
+          run = "plugin relative-motions 2";
           desc = "Move in relative steps";
         }
         {
           on = [ "3" ];
-          run = "plugin relative-motions --args=3";
+          run = "plugin relative-motions 3";
           desc = "Move in relative steps";
         }
         {
           on = [ "4" ];
-          run = "plugin relative-motions --args=4";
+          run = "plugin relative-motions 4";
           desc = "Move in relative steps";
         }
         {
           on = [ "5" ];
-          run = "plugin relative-motions --args=5";
+          run = "plugin relative-motions 5";
           desc = "Move in relative steps";
         }
         {
           on = [ "6" ];
-          run = "plugin relative-motions --args=6";
+          run = "plugin relative-motions 6";
           desc = "Move in relative steps";
         }
         {
           on = [ "7" ];
-          run = "plugin relative-motions --args=7";
+          run = "plugin relative-motions 7";
           desc = "Move in relative steps";
         }
         {
           on = [ "8" ];
-          run = "plugin relative-motions --args=8";
+          run = "plugin relative-motions 8";
           desc = "Move in relative steps";
         }
         {
           on = [ "9" ];
-          run = "plugin relative-motions --args=9";
+          run = "plugin relative-motions 9";
           desc = "Move in relative steps";
         }
       ];
@@ -315,15 +343,15 @@ in
       source = pkgs.fetchFromGitHub {
         owner = "h-hg";
         repo = "yamb.yazi";
-        rev = "5f2e22e784dd5fc830cd85885a6d1d6690b52298";
-        hash = "sha256-3Cp3+v0laSVsDdTyG26EOh2xt18ER8P9Nla9vtRuj9k=";
+        rev = "971b85862a1a2c5b8133da88b0dd4569adff296e";
+        hash = "sha256-pbwKj4NuIiBMyuRVtbOYWBREZbyg1mKLoCWIAkxrygc=";
       };
       initLua = ''
         require("yamb"):setup({
         	jump_notify = true,
         	cli = "fzf",
         	keys = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        	path = (os.getenv("HOME") .. "/.config/yazi/bookmark"),
+        	path = ((os.getenv("YAZI_CONFIG_HOME") or (os.getenv("HOME") .. "/.config/yazi")) .. "/bookmark"),
         })
       '';
       defaultEnable = false;
