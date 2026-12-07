@@ -93,6 +93,9 @@ let
   tun = "vpnbox0";
   sock = "/var/lib/tailscale/tailscaled.sock";
 
+  # zsh/distrobox.nix: the prompt indicator and the box's own zshrc.
+  indicator = config.zsh.distroboxIndicator.enable or false;
+
   boxPackages = cfg.packages ++ lib.optional cfg.killSwitch "nftables" ++ cfg.extraPackages;
 
   # Runs as root INSIDE the box (via sudo), every time `vpnbox` starts it.
@@ -114,6 +117,11 @@ let
       touch /run/systemd/resolve/.${cfg.name}
     fi
     sed -i 's/^hosts:.*/hosts: files myhostname dns/' /etc/nsswitch.conf
+    ${lib.optionalString indicator ''
+      # distrobox forwards your ZDOTDIR, so the box's own zsh would read your
+      # host zshrc instead of ~/.zshrc. /etc/zsh/zshenv is read before ZDOTDIR is used.
+      grep -qs ZDOTDIR /etc/zsh/zshenv || echo 'ZDOTDIR=$HOME' >> /etc/zsh/zshenv
+    ''}
 
     ${lib.optionalString cfg.killSwitch ''
       # Kill switch: if tailscaled dies the route falls back to the real
@@ -233,8 +241,13 @@ let
         say "creating the box (first run installs packages: a few minutes)"
         create || return 1
       fi
-      distrobox enter "$name" -- true || return 1
-      distrobox enter "$name" -- sudo ${setup} \
+      ${lib.optionalString indicator ''
+        # The box has its own $HOME, so zsh would run its first-run wizard and
+        # your zshrc does not work there: link the minimal one (zsh/distrobox.nix).
+        ln -sfn ${config.zsh.distroboxIndicator.boxRc} "$box_home/.zshrc"
+      ''}
+      distrobox enter --no-workdir "$name" -- true || return 1
+      distrobox enter --no-workdir "$name" -- sudo ${setup} \
         "$(real ${config.sops.secrets.${cfg.authKeySecret}.path})" \
         "$(real ${exitFile})" || return 1
     }
@@ -244,17 +257,24 @@ let
     case $cmd in
       firefox)
         up || { say "could not bring the VPN up, not starting Firefox"; exit 1; }
-        exec distrobox enter "$name" -- env MOZ_ENABLE_WAYLAND=1 firefox "$@"
+        exec distrobox enter --no-workdir "$name" -- env MOZ_ENABLE_WAYLAND=1 firefox "$@"
         ;;
       up) up ;;
       down) podman stop "$name" ;;
       status)
         podman ps -a --filter "name=^$name\$" --format '{{.Names}}: {{.Status}}'
-        distrobox enter "$name" -- sh -c 'sudo tailscale --socket=${sock} status 2>&1 | head -4; echo "public IPv4: $(curl -4 -s --max-time 10 https://ifconfig.me)"'
+        distrobox enter --no-workdir "$name" -- sh -c 'sudo tailscale --socket=${sock} status 2>&1 | head -4; echo "public IPv4: $(curl -4 -s --max-time 10 https://ifconfig.me)"'
         ;;
       shell)
         up
-        exec distrobox enter "$name"
+        ${
+          if indicator then
+            # The box's own zsh with ZDOTDIR unset: a plain `enter` runs the
+            # `zsh` on PATH (your Nix one) with your forwarded ZDOTDIR.
+            ''exec distrobox enter --no-workdir "$name" -- env -u ZDOTDIR /usr/sbin/zsh -l''
+          else
+            ''exec distrobox enter --no-workdir "$name"''
+        }
         ;;
       rm) podman rm -f "$name" ;;
       *)

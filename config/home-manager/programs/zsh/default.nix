@@ -10,12 +10,12 @@ let
   pluginDefs = import ./plugins.nix { inherit pkgs; };
   availablePlugins = pluginDefs.plugins;
   enabledPlugins = lib.attrValues (
-    lib.filterAttrs (
-      name: plugin: cfg.pluginSettings.${name}.enable or false
-    ) availablePlugins
+    lib.filterAttrs (name: plugin: cfg.pluginSettings.${name}.enable or false) availablePlugins
   );
 in
 {
+  imports = [ ./distrobox.nix ];
+
   options.zsh.pluginSettings = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {
@@ -57,16 +57,18 @@ in
     };
     home.file = {
       # step 08: also zcompile fzf's key-bindings.zsh / completion.zsh (sourced via fzf.zsh)
-      "${config.xdg.configHome}/fzf/shell".source = pkgs.runCommand "fzf-shell" { nativeBuildInputs = [ pkgs.zsh ]; } ''
-        cp -r ${
-          builtins.fetchGit {
-            url = "https://github.com/junegunn/fzf.git";
-            rev = "978b6254c71a8b71d0ad0e58bee74c70a53c1345";
-          }
-        }/shell $out
-        chmod -R u+w $out
-        for f in $out/*.zsh; do zsh -fc 'zcompile -R -- "$1.zwc" "$1"' _ "$f" || echo "zcompile skipped: $f"; done
-      '';
+      "${config.xdg.configHome}/fzf/shell".source =
+        pkgs.runCommand "fzf-shell" { nativeBuildInputs = [ pkgs.zsh ]; }
+          ''
+            cp -r ${
+              builtins.fetchGit {
+                url = "https://github.com/junegunn/fzf.git";
+                rev = "978b6254c71a8b71d0ad0e58bee74c70a53c1345";
+              }
+            }/shell $out
+            chmod -R u+w $out
+            for f in $out/*.zsh; do zsh -fc 'zcompile -R -- "$1.zwc" "$1"' _ "$f" || echo "zcompile skipped: $f"; done
+          '';
     };
 
     programs.zsh = {
