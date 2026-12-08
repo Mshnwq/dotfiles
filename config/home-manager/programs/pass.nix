@@ -6,17 +6,9 @@
   ...
 }:
 {
-  xdg.desktopEntries.keepassxc = {
-    name = "KeePassXC";
-    exec = "env QT_SCALE_FACTOR=0.75 /usr/bin/keepassxc";
-    icon = "keepassxc";
-    categories = [ "Utility" ];
-    type = "Application";
-    startupNotify = true;
-  };
-
   home.packages = with pkgs; [
     pass
+    keepassxc
     pinentry-all
     kdePackages.kleopatra
     (pkgs.symlinkJoin {
@@ -29,6 +21,16 @@
       '';
     })
   ];
+
+  programs.which-key = {
+    entries = [
+      {
+        key = "k";
+        desc = "KeePass";
+        cmd = "gtk-launch org.keepassxc.KeePassXC";
+      }
+    ];
+  };
 
   # https://wiki.archlinux.org/title/XDG_Base_Directory
   home.sessionVariables = {
