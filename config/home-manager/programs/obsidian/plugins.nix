@@ -3,6 +3,7 @@
   lib,
   pkgs,
   config,
+  jupyterPython,
   ...
 }:
 let
@@ -230,10 +231,22 @@ in
     pkg = mkPlugin "jsEngine";
   };
 
+  # Local: command "Toggle editor transparency" (see ./editor-transparency).
+  # No settings here on purpose, so it can save its on/off state per vault.
+  editorTransparency = {
+    pkg = pkgs.runCommandLocal "editor-transparency" { } ''
+      cp -r ${./editor-transparency} $out
+    '';
+  };
+
   shikiHighlighter = {
     pkg = mkPlugin "shikiHighlighter";
     settings = {
-      "disabledLanguages" = [ ];
+      "disabledLanguages" = [
+        # jupymd renders (and runs) these
+        "python"
+        "py"
+      ];
       "customThemeFolder" = "";
       "customLanguageFolder" = "";
       "darkTheme" = "obsidian-theme";
@@ -285,62 +298,56 @@ in
   };
 
   jupymd = {
-    pkg = mkPlugin "jupymd";
+    # 2.0 claims python/bash/js/ts/rust/julia/r fences; shiki already owns
+    # them and Obsidian 1.15 refuses duplicates, failing the whole plugin.
+    # Keep jupymd to python/py (its 1.7 behaviour); shiki skips those two.
+    # Minified code: on a jupymd bump --replace-fail breaks the build.
+    pkg = (mkPlugin "jupymd").overrideAttrs (old: {
+      postInstall = (old.postInstall or "") + ''
+        chmod u+w $out/main.js
+        substituteInPlace $out/main.js --replace-fail \
+          'registerNotebookCodeBlockProcessor(n){let r=n.trim().toLowerCase();' \
+          'registerNotebookCodeBlockProcessor(n){let r=n.trim().toLowerCase();if(r!=="python"&&r!=="py")return;'
+      '';
+    });
     settings = {
       "autoSync" = false;
       "bidirectionalSync" = false;
       "autoConvertToNotebookOnRun" = true;
-      "pythonInterpreter" =
-        "/home/${config.home.username}/Documents/Obsidian/jupython";
+      # 2.0 renamed pythonInterpreter. Env with jupytext, jupyter_client,
+      # ipykernel and jlib: see default.nix.
+      "toolingPython" = jupyterPython;
       "notebookEditorCommand" = "jupyter-lab";
-      "enableCodeBlocks" = true; # uses prismjs instead expressive-code
+      "enableCodeBlocks" = true; # python/py only, see pkg above
     };
   };
 
   templater = {
     pkg = mkPlugin "templater";
+    # Schema v2 (Templater 2.27). Without data_version it re-migrates on every
+    # start (read-only data.json) and shows the "device-local" notice.
+    # trigger_on_file_creation, enable_startup_templates and
+    # enable_system_commands are device-local now (Obsidian localStorage):
+    # toggle them once per vault in Templater's settings.
     settings = {
+      "data_version" = 2;
       "command_timeout" = 5;
       "templates_folder" = "_templates/templater";
-      "templates_pairs" = [
-        [
-          ""
-          ""
-        ]
-      ];
-      "trigger_on_file_creation" = false;
+      "templates_pairs" = [ ];
+      "trigger_on_file_creation_mode" = "folder"; # was enable_folder_templates
+      "only_trigger_for_matching_files" = false;
       "auto_jump_to_cursor" = false;
-      "enable_system_commands" = true;
+      "jump_to_cursor_after_file_name" = false;
       "shell_path" = "";
       "user_scripts_folder" = "";
-      "enable_folder_templates" = true;
-      "folder_templates" = [
-        {
-          "folder" = "";
-          "template" = "";
-        }
-      ];
-      "enable_file_templates" = false;
-      "file_templates" = [
-        {
-          "regex" = ".*";
-          "template" = "";
-        }
-      ];
+      "folder_templates" = [ ];
+      "file_templates" = [ ];
       "syntax_highlighting" = true;
       "syntax_highlighting_mobile" = false;
-      "enabled_templates_hotkeys" = [
-        ""
-      ];
-      "startup_templates" = [
-        ""
-      ];
-      "intellisense_render" = 1;
-      "ignore_folders_on_creation" = [
-        {
-          "folder" = "";
-        }
-      ];
+      "enabled_templates_hotkeys" = [ ];
+      "startup_templates" = [ ];
+      "intellisense_render" = "1";
+      "ignore_folders_on_creation" = [ ];
     };
   };
 

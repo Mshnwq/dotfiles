@@ -7,7 +7,61 @@
   ...
 }:
 let
-  plugins = pkgs.callPackage ./plugins.nix { inherit pkgs config; };
+  # Python for jupymd: its tooling (jupytext, jupyter_client) and the kernel
+  # (ipykernel) share one env, with jlib installed as top-level modules so
+  # notes keep doing `from track_time import ...`. Edits to ./jlib need a switch.
+  python = pkgs.python3;
+  jlib = python.pkgs.toPythonModule (
+    pkgs.runCommand "jlib" { } ''
+      site=$out/${python.sitePackages}
+      mkdir -p $site
+      cp ${./jlib}/*.py $site/
+      ${python.interpreter} -m compileall -q $site
+    ''
+  );
+  jupyterEnv = python.buildEnv.override {
+    extraLibs = with python.pkgs; [
+      jupytext
+      jupyter-client
+      ipykernel
+      matplotlib
+      jlib
+    ];
+    # ipykernel's kernel.json says argv[0] = "python". jupyter_client swaps
+    # that for its own interpreter at launch, but jupymd's status bar runs it
+    # from PATH and shows the system Python's version. Make it absolute.
+    postBuild = ''
+      for d in share share/jupyter share/jupyter/kernels share/jupyter/kernels/python3; do
+        if [ -L "$out/$d" ]; then
+          t=$(readlink -f "$out/$d"); rm "$out/$d"; mkdir "$out/$d"; ln -s "$t"/* "$out/$d"/
+        fi
+      done
+      spec=$out/share/jupyter/kernels/python3/kernel.json
+      src=$(readlink -f "$spec"); rm "$spec"
+      ${python.interpreter} -c 'import json,sys; s=json.load(open(sys.argv[1])); s["argv"][0]=sys.argv[2]; json.dump(s,open(sys.argv[3],"w"),indent=1)' \
+        "$src" "$out/bin/python3" "$spec"
+    '';
+  };
+  # Electron gives a window per-pixel alpha only when it is created
+  # transparent, which Obsidian never does on Linux; it also repaints the
+  # window with the theme's opaque background at startup. Patch both, so the
+  # transparent-editor snippet decides what shows the desktop. The names are
+  # minified: on an Obsidian bump --replace-fail breaks the build, not the look.
+  obsidian = pkgs.obsidian.overrideAttrs (old: {
+    preInstall = (old.preInstall or "") + ''
+      asar extract resources/obsidian.asar obsidian-src
+      substituteInPlace obsidian-src/main.js \
+        --replace-fail 'minHeight:150,backgroundColor:F||"#00000000",' \
+                       'minHeight:150,transparent:!0,backgroundColor:"#00000000",' \
+        --replace-fail 'y.setBackgroundColor(/^#[0-9a-f]{6}$/i.test(He)?He:"#00000000")' \
+                       'y.setBackgroundColor("#00000000")'
+      asar pack obsidian-src resources/obsidian.asar
+    '';
+  });
+  plugins = pkgs.callPackage ./plugins.nix {
+    inherit pkgs config;
+    jupyterPython = lib.getExe' jupyterEnv "python3";
+  };
   obsidian-dir = "Documents/Obsidian";
   inbox-dir = "0_Inbox";
   daily-dir = "1_Notes/Daily";
@@ -56,10 +110,12 @@ in
       # https://home-manager.dev/manual/unstable/options.xhtml#opt-programs.obsidian
       programs.obsidian = {
         enable = true;
+        package = obsidian;
         vaults = vaults;
         # global settings
         defaultSettings = {
           communityPlugins = with plugins; [
+            editorTransparency
             collapsibleCodeBlocks
             frontmatterViewmode
             notebookNavigator
@@ -165,15 +221,15 @@ in
           ''
             for vault in ${lib.concatStringsSep " " vaultDirs}; do
               theme_dir="${obsidian-dir}/$vault/.obsidian/themes/pywal-theme"
-              if [ ! -f "$theme_dir/manifest.json" ]; then
-                mkdir -p "$theme_dir"
-                ln -sf \
-                  "${config.xdg.cacheHome}/wal/custom-obsidian.css" \
-                  "$theme_dir/theme.css"
-                ${lib.getExe pkgs.jq} -n \
-                  '{ name: "Pywal", version: "1.0.0", author: "Mshnwq" }' \
-                  > "$theme_dir/manifest.json"
-              fi
+              # Obsidian (1.15+) ignores a theme whose manifest name differs from
+              # its folder name, so always rewrite it to match.
+              mkdir -p "$theme_dir"
+              ln -sf \
+                "${config.xdg.cacheHome}/wal/custom-obsidian.css" \
+                "$theme_dir/theme.css"
+              ${lib.getExe pkgs.jq} -n \
+                '{ name: "pywal-theme", version: "1.0.0", author: "Mshnwq" }' \
+                > "$theme_dir/manifest.json"
               style_dir="${obsidian-dir}/$vault/.obsidian/plugins/obsidian-style-settings"
               if [ -d "$style_dir" ]; then
                 ln -sf \
