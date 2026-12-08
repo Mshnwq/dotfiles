@@ -8,29 +8,31 @@
 }:
 let
   cfg = config.yazi;
-  # https://github.com/sxyazi/yazi/issues/694
-  # https://forum.obsidian.md/t/enable-use-access-to-hidden-files-and-folders-starting-with-a-dot-dotfiles-dotfolders-within-obsidian/26908
-  patched-yazi =
-    let
-      yazi-unwrapped-patched =
-        inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi-unwrapped.overrideAttrs
-          (old: {
-            postPatch = (old.postPatch or "") + ''
-              awk '
-                /starts_with\("\."\)/ {
-                  print "\t\t\tif _name.as_strand().starts_with(\".\") || (_meta.is_dir() && (_name.as_strand().starts_with(\"_templates\") || _name.as_strand().starts_with(\"_attachments\"))) {"
-                  next
-                }
-                { print }
-              ' yazi-fs/src/cha/kind.rs > kind.rs.tmp && mv kind.rs.tmp yazi-fs/src/cha/kind.rs
-              echo "=== PATCHED kind.rs ===" >&2
-              cat yazi-fs/src/cha/kind.rs >&2
-            '';
-          });
-    in
-    inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi.override {
-      yazi-unwrapped = yazi-unwrapped-patched;
-    };
+  # Patched build (hide _templates/_attachments dirs) disabled: it compiled Yazi from source.
+  # Using the prebuilt pkgs.yazi instead (cache.nixos.org).
+  # # https://github.com/sxyazi/yazi/issues/694
+  # # https://forum.obsidian.md/t/enable-use-access-to-hidden-files-and-folders-starting-with-a-dot-dotfiles-dotfolders-within-obsidian/26908
+  # patched-yazi =
+  #   let
+  #     yazi-unwrapped-patched =
+  #       inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi-unwrapped.overrideAttrs
+  #         (old: {
+  #           postPatch = (old.postPatch or "") + ''
+  #             awk '
+  #               /starts_with\("\."\)/ {
+  #                 print "\t\t\tif _name.as_strand().starts_with(\".\") || (_meta.is_dir() && (_name.as_strand().starts_with(\"_templates\") || _name.as_strand().starts_with(\"_attachments\"))) {"
+  #                 next
+  #               }
+  #               { print }
+  #             ' yazi-fs/src/cha/kind.rs > kind.rs.tmp && mv kind.rs.tmp yazi-fs/src/cha/kind.rs
+  #             echo "=== PATCHED kind.rs ===" >&2
+  #             cat yazi-fs/src/cha/kind.rs >&2
+  #           '';
+  #         });
+  #   in
+  #   inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi.override {
+  #     yazi-unwrapped = yazi-unwrapped-patched;
+  #   };
 
   # Import plugin definitions
   pluginDefs = import ./plugins.nix { inherit pkgs inputs; };
@@ -129,8 +131,11 @@ in
 
     programs.yazi = {
       enable = true;
+      # Not the yazi flake package: it is built against an older glibc than our nixpkgs, so its
+      # ffmpeg/ffprobe fail to start under nixGL's LD_LIBRARY_PATH (no audio/video previews).
       # package = inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      package = patched-yazi;
+      # package = patched-yazi;
+      package = pkgs.yazi;
       enableZshIntegration = false;
       enableBashIntegration = false;
       plugins = pluginsConfig;

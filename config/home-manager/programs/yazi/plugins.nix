@@ -104,8 +104,8 @@ in
       source = pkgs.fetchFromGitHub {
         owner = "mshnwq";
         repo = "dupes.yazi";
-        rev = "";
-        hash = "";
+        rev = "588cea4";
+        hash = "sha256-0XJUQ3O68vQIWauRctlnbhM3YEbY1fyih6WYDCk8rjw=";
       };
       defaultEnable = false;
       initLua = ''
