@@ -71,6 +71,9 @@ in
       # --------------------#
       #       Options       #
       # --------------------#
+      # tmux 3.8 underlines the current window by default; the theme already
+      # marks it with the powerline tab.
+      set -g window-status-current-style default
       bind-key ! break-pane
       bind-key '1' select-window -t 1
       bind-key '2' select-window -t 2

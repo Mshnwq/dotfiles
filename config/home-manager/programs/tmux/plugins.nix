@@ -6,26 +6,23 @@
   ...
 }:
 let
-  tmux-dracula = pkgs.tmuxPlugins.mkTmuxPlugin {
-    pluginName = "dracula";
-    version = "main";
-    src = pkgs.fetchFromGitHub {
-      owner = "mshnwq";
-      repo = "tmux-dracula";
-      rev = "07b904c6e4be23d75dc33c6bc5bbd1273a9d5338";
-      hash = "sha256-d8Yv/FC8SQZY+Aha4VSaSmEiaF8KGRGlGBgD9xucJSU=";
-    };
-  };
-  tmux-floax = pkgs.tmuxPlugins.mkTmuxPlugin {
-    pluginName = "floax";
-    version = "main";
-    src = pkgs.fetchFromGitHub {
-      owner = "mshnwq";
-      repo = "tmux-floax";
-      rev = "1b23c5758ac8ba439fe3e70bb65a65247c32a3eb";
-      hash = "sha256-s1jUx6HFgtVwTjdiAtMLw42//yfLsCEjqgdyQNF+P7c=";
-    };
-  };
+  # Upstream plugins from nixpkgs plus local patches, replacing the old
+  # mshnwq/tmux-dracula and mshnwq/tmux-floax forks. They follow nixpkgs
+  # bumps; if a bump makes a patch fail, the build fails loudly: rebase the
+  # patch in ./patches against the new src.
+  #
+  # dracula: kitty status segment (@dracula-plugins "kitty"),
+  #   @dracula-invert-select-window-fg, public IP via dig/OpenDNS.
+  tmux-dracula = pkgs.tmuxPlugins.dracula.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./patches/dracula-kitty-invert-dig.patch ];
+    postPatch = (old.postPatch or "") + ''
+      install -m755 ${./patches/dracula-kitty.sh} scripts/kitty.sh
+    '';
+  });
+  # floax: @floax-x / @floax-y popup position, lock/unlock in the menu.
+  tmux-floax = pkgs.tmuxPlugins.tmux-floax.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./patches/floax-position-lock-menu.patch ];
+  });
 in
 {
   plugins = {
@@ -50,6 +47,8 @@ in
               set -g @dracula-show-right-sep \ue0ba
               set -g @dracula-inverse-divider \ue0be
               set -g @dracula-plugins "network-public-ip"
+              # upstream defaults this label to "IP"; the fork showed none
+              set -g @dracula-network-public-ip-label ""
               set -g @dracula-network-public-ip-colors "mpc_bg mpc_fg"
             ''
           else

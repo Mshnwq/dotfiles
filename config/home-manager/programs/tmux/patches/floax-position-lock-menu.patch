@@ -1,0 +1,49 @@
+diff --git a/floax.tmux b/floax.tmux
+index 9ff47b6..08280d4 100755
+--- a/floax.tmux
++++ b/floax.tmux
+@@ -8,6 +8,8 @@ tmux bind-key "$(tmux_option_or_fallback "@floax-bind-menu" "P")" run-shell "$CU
+ 
+ tmux setenv -g FLOAX_WIDTH "$(tmux_option_or_fallback '@floax-width' '80%')" 
+ tmux setenv -g FLOAX_HEIGHT "$(tmux_option_or_fallback '@floax-height' '80%')" 
++tmux setenv -g FLOAX_X "$(tmux_option_or_fallback '@floax-x' 'C')"
++tmux setenv -g FLOAX_Y "$(tmux_option_or_fallback '@floax-y' 'C')"
+ 
+ # Options: black, red, green, yellow, blue, magenta, cyan, white
+ tmux setenv -g FLOAX_BORDER_COLOR "$(tmux_option_or_fallback '@floax-border-color' 'magenta')" 
+diff --git a/scripts/menu.sh b/scripts/menu.sh
+index 5194e50..23830c0 100755
+--- a/scripts/menu.sh
++++ b/scripts/menu.sh
+@@ -23,6 +23,8 @@ tmux menu \
+     "size up" + "run \"$CURRENT_DIR/zoom-options.sh out\"" \
+     "full screen" f "run \"$CURRENT_DIR/zoom-options.sh full\"" \
+     "reset size" r "run \"$CURRENT_DIR/zoom-options.sh reset\"" \
+-    "embed in session" e "run \"$CURRENT_DIR/embed.sh embed\"" 
++    "embed in session" e "run \"$CURRENT_DIR/embed.sh embed\"" \
++    "lock pane" u "run \"$CURRENT_DIR/zoom-options.sh lock\"" \
++    "unlock pane" U "run \"$CURRENT_DIR/zoom-options.sh unlock\""
+     # "move up" u "run \"$CURRENT_DIR/move.sh up\"" \
+     # "move left" l "run \"$CURRENT_DIR/move.sh left\"" \
+diff --git a/scripts/utils.sh b/scripts/utils.sh
+index f22800d..c37cf15 100755
+--- a/scripts/utils.sh
++++ b/scripts/utils.sh
+@@ -92,6 +92,8 @@ tmux_popup() {
+ pop() {
+     FLOAX_WIDTH=$(envvar_value FLOAX_WIDTH)
+     FLOAX_HEIGHT=$(envvar_value FLOAX_HEIGHT)
++    FLOAX_X=$(envvar_value FLOAX_X)
++    FLOAX_Y=$(envvar_value FLOAX_Y)
+ 
+     FLOAX_TITLE=$(envvar_value FLOAX_TITLE)
+     if [ -z "$FLOAX_TITLE" ]; then
+@@ -107,6 +109,8 @@ pop() {
+     tmux popup \
+         -S fg="$FLOAX_BORDER_COLOR" \
+         -s fg="$FLOAX_TEXT_COLOR" \
++        -x "${FLOAX_X:-C}" \
++        -y "${FLOAX_Y:-C}" \
+         -T "$FLOAX_TITLE" \
+         -w "$FLOAX_WIDTH" \
+         -h "$FLOAX_HEIGHT" \
