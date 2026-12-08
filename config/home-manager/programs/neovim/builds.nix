@@ -4,34 +4,6 @@
   ...
 }:
 {
-  dockerfmt = pkgs.stdenv.mkDerivation rec {
-    pname = "dockerfmt";
-    version = "0.3.7";
-    src = pkgs.fetchFromGitHub {
-      owner = "reteps";
-      repo = "dockerfmt";
-      rev = "v${version}";
-      hash = "sha256-cNxPe0LOZyUxyw43fmTQeoxvXcT9K+not/3SvChBSx4=";
-    };
-    nativeBuildInputs = [ pkgs.go ];
-    buildPhase = ''
-      echo "Building dockerfmt..."
-      cd $src
-      mkdir -p $out/bin
-      export CGO_ENABLED=0
-      export GOCACHE=$TMPDIR/go-cache
-      mkdir -p $GOCACHE
-      export GOPATH=$TMPDIR/go
-      mkdir -p $GOPATH
-      go build -ldflags="-s -w" -o $out/bin/dockerfmt
-    '';
-    meta = with lib; {
-      description = "Dockerfile formatter";
-      homepage = "https://github.com/reteps/dockerfmt";
-      license = licenses.mit;
-      platforms = platforms.all;
-    };
-  };
   dclint = pkgs.buildNpmPackage rec {
     pname = "dclint";
     version = "3.1.0";

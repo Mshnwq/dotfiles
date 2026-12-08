@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   pkgs,
   lib,
@@ -7,33 +6,58 @@
 }:
 let
   builds = pkgs.callPackage ./builds.nix { inherit lib pkgs; };
-  # hadolint is broken and uncached in nixos-unstable (its Haskell dep `spdx` fails a
-  # Cabal-syntax constraint against GHC 9.12). Take it from nixpkgs-stable, where 2.14.0
-  # is cached. Drop this once unstable's haskellPackages are fixed.
-  pkgs-stable = import inputs.nixpkgs-stable {
-    inherit (pkgs.stdenv.hostPlatform) system;
+  # Official prebuilt Neovim release: downloaded + unpacked, never compiled.
+  # (neovim-nightly-overlay's packages.default is not what its CI caches, so
+  # it always compiled locally.) Bump: `version` + `hash` (the sha256 digest of
+  # the asset on https://github.com/neovim/neovim/releases, as SRI).
+  # Links against the host glibc: fine on Fedora, NixOS needs autoPatchelfHook.
+  neovim-bin = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "neovim-bin";
+    version = "0.13.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/neovim/neovim/releases/download/v${version}/nvim-linux-x86_64.tar.gz";
+      hash = "sha256-xXKfcvThkotamGI39rngdRRxckc0OJw9YRDauFeoBaA=";
+    };
+    dontConfigure = true;
+    dontBuild = true;
+    dontFixup = true; # keep the upstream binary byte-for-byte
+    installPhase = ''
+      cp -r . $out
+    '';
   };
-  # add this patch to publicize codelens Provider
-  patched-neovim =
-    inputs.neovim.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-      (oa: {
-        preConfigure = oa.preConfigure + ''
-          substituteInPlace runtime/lua/vim/lsp/codelens.lua \
-            --replace-fail 'return M' $'M._Provider = Provider\nreturn M'
-        '';
-      });
+  # nvchad-starter minus repo-only files (devenv sandbox, Claude skills, docs):
+  # they matter for developing the config, not in ~/.config/nvim.
+  starterRepo = inputs.nixpkgs.lib.cleanSourceWith {
+    src = inputs.nvchad-starter;
+    filter =
+      path: _:
+      let
+        name = baseNameOf path;
+        inherit (inputs.nixpkgs.lib) hasPrefix hasSuffix;
+      in
+      !(hasPrefix "devenv" name || name == ".claude" || hasSuffix ".md" name);
+  };
 in
 {
-  imports = [ inputs.nix4nvchad.homeManagerModules.nvchad ];
+  # nix4nvchad's module, imported directly so it gets the filtered starterRepo
+  # (homeManagerModules.nvchad hard-wires the unfiltered input)
+  imports = [
+    (import "${inputs.nix4nvchad}/nix/module.nix" { inherit starterRepo; })
+  ];
   programs.nvchad = {
     enable = true;
-    neovim = patched-neovim;
-    # neovim = inputs.neovim.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    neovim = neovim-bin;
     hm-activation = true;
     backup = false;
+    # nix4nvchad always writes this option to ~/.config/nvim/lazy-lock.json and
+    # it defaults to "", which silently dropped the repo's plugin pins
+    lazy-lock = builtins.readFile "${inputs.nvchad-starter}/lazy-lock.json";
     extraPackages =
       with pkgs;
       [
+        # build tools for plugin build steps (LuaSnip: make install_jsregexp);
+        # nix4nvchad already adds gcc, tree-sitter, nodejs, luarocks
+        gnumake
         # Lua
         stylua
         luajitPackages.luacheck
@@ -69,19 +93,12 @@ in
         # inside the build sandbox and therefore fails on a clean machine. nixpkgs now ships
         # a properly vendored dockerfmt (1.0.0, cached), so use that instead.
         dockerfmt
+        # unstable's hadolint is cached again (2.15.1, checked 2026-12-11), so
+        # the nixpkgs-stable workaround is gone
+        hadolint
       ]
-      ++ [ pkgs-stable.hadolint ]
       ++ (with builds; [
         dclint
       ]);
   };
-  home.activation.copyNvchadStyleToml =
-    let
-      stylua = ".stylua.toml";
-      stylelua = "${config.xdg.configHome}/nvim/${stylua}";
-    in
-    inputs.home-manager.lib.hm.dag.entryAfter [ "copyNvChad" ] ''
-      ${pkgs.coreutils}/bin/cp ${inputs.nvchad-starter}/${stylua} "${stylelua}"
-      chmod 664 "${stylelua}"
-    '';
 }
