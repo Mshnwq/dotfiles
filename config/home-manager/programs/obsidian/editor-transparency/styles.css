@@ -1,0 +1,10 @@
+/* Only the editor column shows the desktop; side docks and status bar stay
+   solid. Popout windows are not transparent and are left alone. */
+body.transparent-editor.theme-dark,
+body.transparent-editor.theme-light {
+  background-color: transparent;
+}
+body.transparent-editor .workspace-split.mod-root {
+  --background-primary: transparent;
+  background-color: color-mix(in srgb, var(--color-base-00) 88%, transparent);
+}

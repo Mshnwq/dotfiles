@@ -1,0 +1,9 @@
+{
+  "id": "editor-transparency",
+  "name": "Editor Transparency",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Command to toggle a see-through editor pane; side docks stay solid.",
+  "author": "Mshnwq",
+  "isDesktopOnly": true
+}
