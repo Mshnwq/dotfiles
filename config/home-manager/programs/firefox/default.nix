@@ -62,6 +62,16 @@ let
     "gfx.webrender.all" = true;
     ### from Bazzite Repo ###
     "media.ffmpeg.vaapi.enabled" = true;
+
+    # AV1 off, deliberately, and not as a workaround. This GPU is Gen9.5
+    # (Comet Lake, UHD 620) and Intel AV1 hardware decode only starts at
+    # Gen12, so an AV1 stream is decoded on the CPU however well VA-API is
+    # set up. YouTube prefers AV1 when the browser accepts it; refusing it
+    # makes YouTube serve VP9, which iHD decodes in hardware.
+    #
+    # Revisit on a Gen12-or-newer machine, where AV1 is the better codec and
+    # this line becomes a pessimisation.
+    "media.av1.enabled" = false;
     # not hw but bazzite still
     "media.webspeech.synth.enabled" = false;
     "reader.parse-on-load.enabled" = false;
@@ -176,7 +186,7 @@ in
         name = "Firefox";
         command = "firefox";
         nixGLVariant = "nixGLIntel";
-        envVars = "LIBVA_DRIVER_NAME=\"i965\" DISPLAY=\"\" MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1";
+        envVars = "LIBVA_DRIVER_NAME=\"iHD\" DISPLAY=\"\" MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1";
       })
     ];
 

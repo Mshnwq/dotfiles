@@ -38,10 +38,10 @@ in
 
   # https://home-manager.dev/manual/24.11/index.xhtml#sec-usage-gpu-non-nixos
   targets.genericLinux.nixGL = {
-    # Must be the OVERLAID nixgl (pkgs.nixgl), not inputs.nixgl.packages: the flake output
-    # imports nixpkgs itself, so overlays/pcre-compat.nix never reaches it and nixGL fails
-    # with "'pcre' has been removed" against nixpkgs newer than ~2026-10. The `// .auto`
-    # merge is needed because home-manager looks up nixGLNvidia at the top level.
+    # The overlaid nixgl (pkgs.nixgl) builds against our own pkgs. It was required while
+    # nixGL still used pcre1 (overlays/pcre-compat.nix, removed 2026-12 once upstream moved
+    # to pcre2). The `// .auto` merge is still needed: home-manager looks up nixGLNvidia at
+    # the top level, while nixGL exposes it under `auto`.
     packages = {
       ${pkgs.stdenv.hostPlatform.system} = pkgs.nixgl // pkgs.nixgl.auto;
     };
@@ -54,6 +54,21 @@ in
     [
       nixgl.auto.nixGLDefault
       nixgl.nixGLIntel
+      # HARDWARE VIDEO DECODE. Firefox is a Nix build and asks for VA-API
+      # (media.ffmpeg.vaapi.enabled = true, set in programs/firefox), but there
+      # was no driver anywhere on the machine -- none in the OS image, none in
+      # this profile -- so it silently fell back to CPU decoding. On a 15 W
+      # i7-10510U that put the whole package budget into software decode
+      #
+      # A Nix Firefox looks for drivers in its own closure and in LIBVA_DRIVERS_PATH,
+      # not in /usr/lib64/dri, so a dnf-installed intel-media-driver would not have been loaded.
+      #
+      # iHD is the right driver for Gen9.5 (Comet Lake, UHD 620). It gives
+      # hardware H.264, VP9 and HEVC. It does NOT give AV1 -- Intel AV1 decode
+      # starts at Gen12 -- which is why programs/firefox also disables AV1, so
+      # YouTube serves VP9 that this GPU can actually decode.
+      intel-media-driver
+      libva-utils # vainfo, to check it is actually being used
     ]
     ++ lib.optionals hasNvidia [
       nixgl.auto.nixGLNvidia
@@ -65,6 +80,8 @@ in
 
   xdg.enable = true;
   home.sessionVariables = {
+    LIBVA_DRIVER_NAME = "iHD";
+    LIBVA_DRIVERS_PATH = "${pkgs.intel-media-driver}/lib/dri";
     EDITOR = "vim";
     VISUAL = "vim";
     LANG = "en_US.UTF-8";
@@ -109,8 +126,8 @@ in
       #   git     - needed to update these dotfiles from the machine
       minimalModules = with programs; [
         default
-        hypr
         pywal
+        hypr
         mime
         vim
         git
@@ -174,7 +191,7 @@ in
         pass
         auto
         rust
-        virt
+        # virt
         # wine
         anki
         music
@@ -184,11 +201,22 @@ in
         neovim
         devenv
         firefox
+        flatpak
+        # waydroid
+        distrobox
+        {
+          # Firefox behind its own Tailscale exit node; see programs/distrobox.nix
+          distrobox.vpnbox = {
+            enable = true;
+            whichKey = "b";
+          };
+        }
+        # omarchy-vm
         # email.aerc
-        email.thunderbird
-        keyboard.vial
-        keyboard.kmonad
-        discord.stable
+        # email.thunderbird
+        # keyboard.vial
+        # keyboard.kmonad
+        # discord.stable
         obsidian
         {
           nvim.enable = true;
@@ -207,16 +235,6 @@ in
   programs.which-key = {
     enable = true;
     entries = [
-      {
-        key = "k";
-        desc = "Keepass";
-        cmd = "gtk-launch keepassxc";
-      }
-      {
-        key = "t";
-        desc = "Telegram";
-        cmd = " flatpak run org.telegram.desktop";
-      }
       {
         key = "x";
         desc = "Executer";
