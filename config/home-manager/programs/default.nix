@@ -65,7 +65,7 @@ args@{
     # `settings` is deliberately left unset. The module only writes
     # ~/.config/dunst/dunstrc when settings != {}, so leaving it empty lets
     # the pywal-generated dunstrc in programs/pywal.nix stay the owner.
-    # services.dunst.enable = true; TODO:
+    # services.dunst.enable = true;
 
     # https://wiki.archlinux.org/title/NetworkManager#Set_up_PolicyKit_permissions
     home.file.".config/networkmanager-dmenu/config.ini".source =
@@ -141,9 +141,20 @@ args@{
   };
 
   devenv = {
-    home.packages = [
-      inputs.devenv.packages.x86_64-linux.devenv
-    ];
+    programs.devenv = {
+      enable = true;
+      package = inputs.devenv.packages.x86_64-linux.devenv;
+      settings = {
+        shell = {
+          prompt_prefix = false;
+        };
+        tui = {
+          statusline = {
+            enabled = false;
+          };
+        };
+      };
+    };
     # commenting this out fixed devenv $XDG bug in node (npm & bun)
     # home.file."${config.xdg.configHome}/npm/npmrc" = {
     #   force = true;
@@ -159,13 +170,14 @@ args@{
   # automation tools
   auto = {
     home.packages = with pkgs; [
+      rsync
       rclone
       jdupes
       # aria2
       # wireshark # TODO: try on other device it brok my wi-fi
       nmap
       buku # --import bookmarks.db
-      # These are quite some glorious garbage I aught to stick them in some python venv and be done
+      # These are garbage, I aught to stick them in some python venv and be done
       yt-dlp
       gallery-dl
     ];
@@ -175,6 +187,7 @@ args@{
   git = {
     home.packages = with pkgs; [
       difftastic
+      # gh # Github CLI
     ];
     # https://home-manager.dev/manual/unstable/options.xhtml#opt-programs.git.enable
     programs.git = {
@@ -224,11 +237,10 @@ args@{
   # rust tools
   rust = {
     home.packages = with pkgs; [
-      cargo
-      rustc
+      gpg-tui
+      # git visualize
       serie # crashes on nixpkgs
       # guitar # from /pkgs/; doest crash baut laggy
-      gpg-tui
       # termscp
     ];
   };
