@@ -15,21 +15,24 @@ hl.config({
 -- gestures {
 --     workspace_swipe_use_r = true
 -- }
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({
-	fingers = 4,
-	direction = "up",
-	action = function()
-		hl.dispatch(hl.dsp.window.fullscreen({ action = "toggle" }))
-	end,
-})
-hl.gesture({
-	fingers = 4,
-	direction = "down",
-	action = function()
-		hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
-	end,
-})
+local function register_gestures()
+  -- stylua: ignore start
+	local gestures = {
+		{ 3, "horizontal", "workspace" },
+    -- 3-finger up/down: niflveil restore / minimise. These used to come from the
+    -- libinput-gestures daemon (a Python process + a raw libinput reader, ~13 MB);
+    -- Hyprland's native gestures do the same with no extra process.
+		{ 3, "up", function() hl.dispatch(hl.dsp.exec_cmd("niflveil restore-last")) end },
+		{ 3, "down", function() hl.dispatch(hl.dsp.exec_cmd("niflveil minimize")) end },
+		{ 4, "up", function() hl.dispatch(hl.dsp.window.fullscreen({ action = "toggle" })) end },
+		{ 4, "down", function() hl.dispatch(hl.dsp.window.float({ action = "toggle" })) end },
+	}
+	-- stylua: ignore end
+	for _, g in ipairs(gestures) do
+		hl.gesture({ fingers = g[1], direction = g[2], action = g[3] })
+	end
+end
+register_gestures()
 
 -- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/
 hl.device({

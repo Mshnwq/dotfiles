@@ -2,7 +2,7 @@
 hl.config({
 	dwindle = {
 		-- pseudotile = true, deprecated https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/#dispatchers
-		preserve_split = true, -- You probably want this
+		preserve_split = true,
 		force_split = 2, -- right
 		-- default_split_ratio = 1.5
 		split_bias = 1,

@@ -14,8 +14,6 @@ for _, rule in ipairs({
 	{ match = { class = ".*" }, opacity = "1 override 1 override 1 override" },
 	{ match = { class = "firefox", title = "^Mozilla Firefox$" }, opacity = "0.8 override 0.9 override 1 override" },
 	{ match = { class = "org.pwmt.zathura" }, opacity = "0.9 override 0.95 override 1 override", float = true },
-	{ match = { class = "md.obsidian.Obsidian", title = ".*Obsidian.*" }, opacity = "0.93 override 0.91 override 1 override" },
-	-- com.anthropic.Claude
 }) do
 	hl.window_rule(rule)
 end
@@ -90,6 +88,14 @@ for _, rule in ipairs({
 		size = { 640, 570 },
 		float = true,
 	},
+	-- Obsidian settings window ("Settings - <vault> - Obsidian 1.15.1")
+	{
+		name = "obsidian-settings",
+		match = { class = "^md\\.obsidian\\.Obsidian$", title = "^Settings - .+ - Obsidian [0-9.]+$" },
+		size = { 1080, 620 },
+		center = true,
+		float = true,
+	},
 	-- ZapZap Download
 	{
 		name = "zapzap",
@@ -106,11 +112,12 @@ for _, rule in ipairs({
 	{ center = true, float = true },
 	{ name = "mpv-video", match = { title = ".*\\.(mkv|mp4|m4v|wmv|avi|mov|webm)$" }, size = { 1080, 620 } },
 	{ name = "mpv-audio", match = { title = ".*\\.(m4a|mp3|aac)$" }, size = { 480, 480 } },
-	-- mpv replaced qimgv as the image viewer; images should tile, not float.
 	-- Overrides the catch-all { float = true } above for image titles only.
 	{
 		name = "mpv-image",
-		match = { title = ".*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[gG][iI][fF]|[wW][eE][bB][pP]|[bB][mM][pP]|[tT][iI][fF][fF]?|[aA][vV][iI][fF]|[jJ][xX][lL])$" },
+		match = {
+			title = ".*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[gG][iI][fF]|[wW][eE][bB][pP]|[bB][mM][pP]|[tT][iI][fF][fF]?|[aA][vV][iI][fF]|[jJ][xX][lL])$",
+		},
 		float = false,
 		tile = true,
 		center = false,
@@ -205,9 +212,9 @@ hl.window_rule({
 -- Hyprland honours those, so the window cannot be tiled into any slot narrower
 -- than 729px (half of a 1280 logical desktop is 640) and fullscreen is capped
 -- at 696px tall. Drop both constraints so normal tiling/fullscreen works.
-hl.window_rule({
-	name = "wechat-unlock-size",
-	match = { class = "^(wechat)$" },
-	no_max_size = true,
-	min_size = { 200, 200 },
-})
+-- hl.window_rule({
+-- 	name = "wechat-unlock-size",
+-- 	match = { class = "^(wechat)$" },
+-- 	no_max_size = true,
+-- 	min_size = { 200, 200 },
+-- })

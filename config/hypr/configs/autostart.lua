@@ -20,5 +20,5 @@ hl.on("hyprland.start", function()
 	-- Wallpaper follows the Moon: re-reads the sky hourly and only touches
 	-- anything when the phase crosses into a different rule.  Rules live in
 	-- ~/.config/dots/rices/<rice>/moon.conf; see `MoonWall --help`.
-	hl.exec_cmd(home .. "/.local/bin/MoonWall --watch")
+	-- hl.exec_cmd(home .. "/.local/bin/MoonWall --watch")
 end)

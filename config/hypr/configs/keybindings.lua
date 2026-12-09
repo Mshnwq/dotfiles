@@ -40,7 +40,7 @@ hl.bind(M .. " + ALT + semicolon", hl.dsp.exec_cmd(open .. " --hm"))
 hl.bind(M .. " + b", hl.dsp.exec_cmd(open .. " --firefox"))
 hl.bind(M .. " + ALT + y", hl.dsp.exec_cmd(open .. " --firefox 'https://www.youtube.com/'"))
 hl.bind(M .. " + ALT + g", hl.dsp.exec_cmd(open .. " --github"))
-hl.bind(M .. " + ALT + c", hl.dsp.exec_cmd(open .. " --caishen"))
+-- hl.bind(M .. " + ALT + c", hl.dsp.exec_cmd(open .. " --caishen"))
 
 -- ─────────────────────────────────────────────
 -- Desktop Apps
@@ -63,6 +63,7 @@ hl.bind(M .. " + ALT + slash", hl.dsp.exec_cmd(execute .. "/.mnts.sh"))
 hl.bind(M .. " + ALT + m", hl.dsp.exec_cmd(execute .. "/.mpd.sh"))
 hl.bind(M .. " + ALT + t", hl.dsp.exec_cmd(execute .. "/.gtt.sh --select"))
 hl.bind(M .. " + ALT + b", hl.dsp.exec_cmd(open .. " --buku"))
+hl.bind(M .. " + ALT + c", hl.dsp.exec_cmd(open .. " --cpu"))
 hl.bind(M .. " + ALT + k", hl.dsp.exec_cmd(open .. " --keyboard"))
 hl.bind(M .. " + ALT + p", hl.dsp.exec_cmd(open .. " --powermenu"))
 hl.bind(M .. " + ALT + s", hl.dsp.exec_cmd(open .. " --screenshot"))
