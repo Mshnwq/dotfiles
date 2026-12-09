@@ -23,14 +23,6 @@ case $1 in
       -config "$CONF" &>/dev/null &
   }
   ;;
---gesture)
-  app="libinput-gestures"
-  { "_$action" "$app"; }
-  [[ $action == "${actions[1]}" ]] && {
-    CONF="$HOME/.config/libinput-gestures.conf"
-    [[ -s $CONF ]] && "$app" --conffile "$CONF" &>/dev/null &
-  }
-  ;;
 --ydotoold)
   { "_$action" "$app"; }
   [[ $action == "${actions[1]}" ]] && {

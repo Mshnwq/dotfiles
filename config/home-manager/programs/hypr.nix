@@ -25,20 +25,33 @@ in
     hyprsunset
     hyprpicker
     hyprshutdown
-    libinput-gestures
-    # TODO: quickshell
+    # Moved from OS
+    ydotool
+    cliphist
+    brightnessctl
   ];
 
-  home.file.".config/libinput-gestures.conf".text =
-    let
-      gswipe =
-        action: fingers: cmd:
-        "gesture swipe ${action}\t${toString fingers} ${cmd}";
-    in
-    ''
-      ${gswipe "up" 3 "niflveil restore-last"}
-      ${gswipe "down" 3 "niflveil minimize"}
-    '';
+  # ydotoold, supervised, as the user. Replaces the sudo launch in
+  # Requires /dev/uinput to be writable by the `input` group, which comes from
+  # the OS image (system_files/usr/lib/udev/rules.d/60-uinput.rules).
+  # Without that rule this unit fails with a permission error on /dev/uinput
+  systemd.user.services.ydotoold = {
+    Unit = {
+      Description = "ydotoold, the ydotool input daemon";
+      Documentation = "man:ydotoold(8)";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "simple";
+      # YDOTOOL_SOCKET in user.nix points at this same path,
+      # so `ydotool` finds the socket with no argument.
+      ExecStart = "${pkgs.ydotool}/bin/ydotoold --socket-path=%t/ydotool_socket";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   wayland.windowManager.hyprland = {
     enable = true;
@@ -56,9 +69,6 @@ in
     configType = "lua";
     extraConfig =
       let
-        # layoutConfigContent =
-        #   builtins.readFile
-        #     config.sops.secrets."keyboard-conf".path;
         layoutConfigContent =
           if
             config.sops.secrets ? "keyboard-conf"
