@@ -1,0 +1,104 @@
+--- a/visualizer.lua
++++ b/visualizer.lua
+@@ -27,6 +27,15 @@
+     -- [4 .. 12]
+ 
+     forcewindow = true,
++
++    overlay = false,
++    -- false (no)       the visualizer replaces the album art
++    -- true (yes)       the visualizer is blended over the album art
++}
++
++-- quality -> width, the same table get_visualizer uses
++local quality_width = {
++    verylow = 640, low = 960, medium = 1280, high = 1920, veryhigh = 2560,
+     -- true (yes)       always run visualizer regardless of force-window settings
+     -- false (no)       does not run visualizer when force-window is no
+ }
+@@ -34,6 +43,8 @@
+ -- key bindings
+ -- cycle visualizer
+ local cycle_key = "V"
++-- toggle drawing over the album art
++local overlay_key = "Ctrl+V"
+ 
+ if not (mp.get_property("options/lavfi-complex", "") == "") then
+     return
+@@ -288,19 +299,64 @@
+     return ""
+ end
+ 
++-- Blend the visualizer over the album art (screen mode: its black background
++-- lets the art through). The canvas takes the art's aspect ratio.
++local function over_albumart(lavfi, vtrack)
++    local w = quality_width[opts.quality]
++    if lavfi == "" or w == nil then
++        return lavfi
++    end
++    local dw, dh = vtrack["demux-w"], vtrack["demux-h"]
++    local h = (dw and dh and dw > 0) and math.floor(w * dh / dw / 2) * 2 or w * 9 / 16
++    local size = w .. ":" .. h
++    return (lavfi:gsub("%[vo%]%s*$", "[viz]")) .. ";" ..
++        "[viz] scale=" .. size .. ":force_original_aspect_ratio=decrease," ..
++            "pad=" .. size .. ":(ow-iw)/2:(oh-ih)/2, format=gbrp [vz];" ..
++        "[vid1] scale=" .. size .. ", format=gbrp [art];" ..
++        "[vz][art] blend=all_mode=screen [vo]"
++end
++
++-- Once lavfi-complex owns the tracks, current-tracks/video is nil: find the
++-- album art in track-list instead.
++local function albumart_track(vtrack)
++    if vtrack ~= nil then
++        return vtrack.albumart and vtrack or nil
++    end
++    for _, track in ipairs(mp.get_property_native("track-list", {})) do
++        if track.type == "video" and track.albumart then
++            return track
++        end
++    end
++end
++
++-- Key the visualizer's black background out to alpha. A transparent window
++-- (background=none) then shows only the drawing; an opaque one blends it with
++-- background-color, which needs background=color (the default, tiles, would
++-- draw a checkerboard).
++local function with_alpha(lavfi)
++    if lavfi == "" or opts.name == "off" then
++        return lavfi
++    end
++    return (lavfi:gsub("%s*%[vo%]%s*$", ", format=rgba, colorkey=black:0.05:0.3 [vo]"))
++end
++
+ local function select_visualizer(vtrack, atrack)
++    local art = opts.overlay and atrack ~= nil and opts.mode ~= "off" and albumart_track(vtrack)
++    if art then
++        return over_albumart(get_visualizer(opts.name, opts.quality, art), art)
++    end
+     if atrack == nil or opts.mode == "off" then
+         return ""
+     elseif opts.mode == "force" then
+-        return get_visualizer(opts.name, opts.quality, vtrack)
++        return with_alpha(get_visualizer(opts.name, opts.quality, vtrack))
+     elseif opts.mode == "noalbumart" then
+         if vtrack == nil then
+-            return get_visualizer(opts.name, opts.quality, vtrack)
++            return with_alpha(get_visualizer(opts.name, opts.quality, vtrack))
+         end
+         return ""
+     elseif opts.mode == "novideo" then
+         if vtrack == nil or vtrack.albumart then
+-            return get_visualizer(opts.name, opts.quality, vtrack)
++            return with_alpha(get_visualizer(opts.name, opts.quality, vtrack))
+         end
+         return ""
+     end
+@@ -364,3 +420,8 @@
+ end
+ 
+ mp.add_key_binding(cycle_key, "cycle-visualizer", cycle_visualizer)
++
++mp.add_key_binding(overlay_key, "toggle-overlay", function()
++    opts.overlay = not opts.overlay
++    visualizer_hook()
++end)

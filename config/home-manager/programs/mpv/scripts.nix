@@ -57,13 +57,18 @@ let
         {
           url = "https://raw.githubusercontent.com/mfcc64/mpv-scripts/master/visualizer.lua";
           hash = "sha256-l4gyed5seiXDOFp8UhGNpwUowmSpU6HXGqwRBwtJFG0=";
+          # visualizer-overlay.patch: `overlay` option + Ctrl+V (shift+ctrl+v) to
+          # blend the visualizer over the album art instead of replacing it; and
+          # without the art, black keyed out to alpha (see `background` in default.nix).
           postPatch = ''
             substituteInPlace visualizer.lua \
               --replace 'local cycle_key = "c"' 'local cycle_key = "V"'
+            patch -p1 < ${./visualizer-overlay.patch}
           '';
         }
       ];
       opts = ''
+        overlay=no
         name=avectorscope
         #mode=noalbumart
         mode=novideo
@@ -211,6 +216,7 @@ in
     (mkScriptOpts plugins)
     {
       ".config/mpv/scripts/ondemand.lua".source = ./ondemand.lua;
+      ".config/mpv/scripts/transparency.lua".source = ./transparency.lua;
       ".config/mpv/script-opts/ondemand.json".text = builtins.toJSON (
         lib.mapAttrs (_: s: { inherit (s) path key; }) onDemand
       );

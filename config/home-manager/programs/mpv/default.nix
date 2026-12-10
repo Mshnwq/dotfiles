@@ -28,9 +28,8 @@ in
       # mpv-image-viewer.minimap
       # mpv-image-viewer.ruler
     ];
-    includes = [
-      "~~/themes/pywal.conf"
-    ];
+    # No `includes = [ ... ]`: home-manager appends those after the last profile,
+    # which put the pywal theme inside [transparent], so it only loaded on `P`.
     extraInput = ''
       alt+c script-message-to crop start-crop soft
     '';
@@ -43,8 +42,11 @@ in
       "alt+q" =
         ''script-message cycle-commands/osd "apply-profile high-quality" "apply-profile fast"'';
       "|" = "vf toggle vflip";
+      # Transparency toggle, live. Audio and images open transparent (transparency.lua),
+      # so the first press makes them opaque. Videos open opaque without alpha, so
+      # nothing changes there.
       "P" =
-        ''script-message cycle-commands/osd "apply-profile transparent" "apply-profile default"'';
+        ''script-message cycle-commands/osd "apply-profile transparent restore" "apply-profile transparent"'';
     };
     # overrides profiles
     config = {
@@ -55,7 +57,12 @@ in
       image-display-duration = "inf";
       osc = "no";
       osd-level = 0;
-      # Zero-copy VA-API (iHD from intel-media-driver, programs/hypr.nix).
+      # pywal theme (uosc, OSD, stats colours), top level so it applies to everything.
+      include = "~~/themes/pywal.conf";
+      # Frames with alpha (the visualizer, see visualizer-overlay.patch) blend with
+      # the theme's background-color. The default, tiles, draws a checkerboard.
+      background = "color";
+      # Zero-copy VA-API (iHD from intel-media-driver, user.nix).
       # Was vaapi-copy, from the i965 days: it copies every decoded frame
       # GPU -> RAM -> GPU. Measured 2026-12-06 on a 4K60 H.264 clip: vaapi-copy
       # 115% CPU and 313 dropped frames in 23 s; vaapi 22% CPU.
@@ -70,33 +77,20 @@ in
     # https://github.com/mpv-player/mpv/issues/13257
     profiles = {
       # https://github.com/mpv-player/mpv/issues/6590
+      # Applied before the window exists by transparency.lua (audio and images
+      # only); `P` restores or re-applies it. profile-restore makes `restore` work.
       transparent = {
         background-color = "0/0";
         background = "none";
+        profile-restore = "copy";
       };
-      # PERFORMANCE (measured 2026-12-06, 3 videos at once incl. a 4K60 clip):
-      #   before (vaapi-copy, default HQ renderer, transparent): 174% CPU,
-      #          GPU 98% busy @1148 MHz (its max), 341 dropped frames, 88 C
-      #   after  (vaapi, `fast`, opaque):                          45% CPU,
-      #          GPU 81% busy @ 718 MHz, 0 dropped frames, 77 C
-      # Two things matter, and both must be decided at STARTUP:
-      #  1. mpv's default high-quality scalers are more than the UHD 620 can do
-      #     for 4K60 or several videos -> `fast` in defaultProfiles.
-      #  2. A transparent window (background=none) makes mpv create an alpha
-      #     surface that Hyprland must blend every frame. Switching to opaque
-      #     later (auto-profile) does not undo it: measured ~1130 vs ~720 MHz.
-      #     So the window is opaque by default and only images go transparent.
-      # Images: high quality + transparent (drawn once, cost does not matter).
-      # Audio-only files are opaque now; `P` still toggles `transparent`.
+      # Opaque + `fast` by default for GPU cost; rationale and numbers: .claude/MPV.md.
+      # Images: high quality (drawn once, cost does not matter).
       # alt+q toggles high-quality for the current video by hand.
-      # Profile names sort BEFORE `transparent`: home-manager appends `include=`
-      # after the last profile, and the pywal theme include must stay under it.
       hq-image = {
         profile-cond = ''get("current-tracks/video/image", false) == true'';
         profile-restore = "copy";
         profile = "high-quality";
-        background = "none";
-        background-color = "0/0";
       };
       # Loading mpvacious from a profile (input-commands=load-script ...) did not
       # work (https://github.com/mpv-player/mpv/issues/14475); it is loaded at
@@ -110,7 +104,6 @@ in
       name = "Mpv";
       command = "mpv";
       nixGLVariant = "nixGLIntel";
-      # envVars = "LIBVA_DRIVER_NAME=\"i965\"";
     })
   ];
   home.file = lib.mkMerge [
@@ -126,8 +119,10 @@ in
             builtins.replaceStrings
               # NoDisplay: opened via xdg-open / yazi, hidden from launchers
               # (see hiddenDesktopEntries in programs/mime.nix)
-              [ "TryExec=mpv" "Exec=mpv" "[Desktop Entry]\n" ]
-              [ "TryExec=${MPV}" "Exec=${MPV}" "[Desktop Entry]\nNoDisplay=true\n" ]
+              # --idle=no: pseudo-gui implies idle=once, which leaves an empty window
+              # after the last file ends. Images still stay (image-display-duration=inf).
+              [ "TryExec=mpv" "Exec=mpv" "--player-operation-mode=pseudo-gui" "[Desktop Entry]\n" ]
+              [ "TryExec=${MPV}" "Exec=${MPV}" "--player-operation-mode=pseudo-gui --idle=no" "[Desktop Entry]\nNoDisplay=true\n" ]
               (builtins.readFile "${pkgs.mpv-unwrapped}/share/applications/mpv.desktop");
         };
     }
