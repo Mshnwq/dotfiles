@@ -12,9 +12,8 @@ let
       license = lib.licenses.unfree;
     };
   });
-  system = pkgs.system;
   pkgs-stable = import inputs.nixpkgs-stable {
-    inherit system;
+    inherit (pkgs.stdenv.hostPlatform) system;
   };
 in
 {
@@ -27,15 +26,24 @@ in
     with pkgs;
     [
       podman-compose
-      lazydocker
-      # veracrypt
-    ]
-    # NOTE: needs to be version compatible with k3s on servers
-    ++ (with pkgs-stable; [
-      kubectl # @stable kubectl v1.36.2, k3s_1_36_2, GOOD!
+      # lazydocker speaks the Docker API: point it at podman's user socket, and
+      # start that socket on demand (it is installed by the image but not
+      # enabled). Wrapped instead of a global DOCKER_HOST, which terraform and
+      # teleport trip over (see the link under sessionVariables).
+      (writeShellScriptBin "lazydocker" ''
+        systemctl --user start podman.socket
+        export DOCKER_HOST="unix://''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+        exec ${lazydocker}/bin/lazydocker "$@"
+      '')
+      # tailscale
       kubectx
       k9s
-    ]);
+      # veracrypt
+    ]
+    # NOTE: kubectl must stay version-compatible with k3s on the servers, so it
+    # tracks stable. Kubernetes supports kubectl one minor version either side of
+    # the API server: @26.11 kubectl v1.37.2 vs k3s_1_37 is within that skew.
+    ++ [ pkgs-stable.kubectl ];
   home.sessionVariables = {
     KUBECONFIG = "${config.xdg.configHome}/kube";
     KUBECACHEDIR = "${config.xdg.cacheHome}/kube";
