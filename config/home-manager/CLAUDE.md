@@ -14,13 +14,13 @@ This directory is `config/home-manager` inside a larger dotfiles repo whose pare
 
 `flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
 
-`self.lib` extends `nixpkgs.lib` via `lib/default.nix`, which brings in `bird-nix-lib`'s overlay (this is where `lib.importDir'` — the auto-discovery helper described below — comes from) plus a custom `nixgl` lib helper (`lib/nixgl-wrapper.nix`).
+`self.lib` extends `nixpkgs.lib` via `lib/default.nix`, which adds `lib.importDir'` (`lib/import-dir.nix` — the auto-discovery helper described below, ported from `spikespaz/bird-nix-lib`, which is no longer an input) plus a custom `nixgl` lib helper (`lib/nixgl-wrapper.nix`). Everything else in `lib` is stock nixpkgs (e.g. `lib.trim`).
 
 All flake inputs are threaded through as `inputs'` = `inputs // { useSops = ... }` (see Secrets), and this augmented set — not the raw flake `inputs` — is what gets passed into `lib/default.nix`, `overlays/default.nix`, `pkgs/overlays.nix`, and ultimately `user.nix`.
 
 ### Auto-discovery via `lib.importDir'`
 
-This repo avoids manually wiring up an import list per file. `lib.importDir' <dir> <selfFilename>` (from `bird-nix-lib`) scans a directory, imports every `.nix` file/subdirectory except the one named `selfFilename` (to avoid self-import), and returns an attrset keyed by filename/dirname.
+This repo avoids manually wiring up an import list per file. `lib.importDir' <dir> <selfFilename>` (`lib/import-dir.nix`) scans a directory, imports every `.nix` file/subdirectory except the one named `selfFilename` (to avoid self-import), and returns an attrset keyed by filename/dirname. A subdirectory with `default.nix` is imported as one value; one without is recursed into as a nested attrset (that is how `user.modules.which-key` and `user.pkgs.*` appear). Hidden entries and symlinks are skipped.
 
 This is used at two levels:
 
@@ -55,3 +55,7 @@ Many modules read generated files from `$XDG_CACHE_HOME/wal/...` (color palettes
 - `ENABLE_SOPS=true`: `secrets/primary.yaml`, encrypted with the `primary` age key — the real secrets, requires the actual age key file on disk.
 
 Individual modules declare their own `sops.secrets.<name>` (e.g. `programs/hypr.nix` for keyboard layout config, `programs/keyboard.nix` for the kmonad device id, `programs/obsidian/default.nix` for the notebook-navigator config) and read them back via `config.sops.secrets.<name>.path`, generally guarding with `builtins.pathExists` for the dummy-secrets case where a file may not actually exist yet.
+
+## Open work (`TASK.md`)
+
+`TASK.md` lists open tasks in order, each with a permanent ID (`T1`, `T2`, …) and Why / Do / Check parts. When asked to "do T<n>", follow that entry and the rules at the top of the file, run its Check, then move it to the Done table with the date.

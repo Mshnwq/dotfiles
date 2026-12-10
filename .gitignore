@@ -15,4 +15,6 @@ devenv.local.nix
 config/dots/rices/.wall
 .env
 
+**/.rumdl_cache/
+
 local/bin/executer/.caishen.sh
