@@ -329,10 +329,10 @@ in
     with pkgs;
     [
       vips
-      # qimgv stupid building it, should be mpv
       xrandr
       pywal16
       highlight
+      imagemagick
       papirus-folders # cli tool
       kdePackages.qtstyleplugin-kvantum
       noto-fonts # has the ancient texts
@@ -380,6 +380,37 @@ in
           <test name="family"><string>monospace</string></test>
           <edit name="family" mode="append" binding="strong"><string>Noto Sans Arabic</string></edit>
         </match>
+      </fontconfig>
+    '';
+  };
+  # Arabic CHARACTER fallback. 65-arabic.conf only fires when the request says
+  # lang=ar. Chromium/QtWebEngine apps (zapzap, Electron) do not: they ask for
+  # "a sans-serif that has U+0627" in the UI locale (lang=en), and fontconfig
+  # answered Noto Kufi Arabic (sans), Noto Nastaliq Urdu (mono). Ranking the
+  # Arabic face right after the Latin default in each generic family fixes the
+  # character lookup without changing which font Latin text gets (verified with
+  # fc-match: sans-serif / serif / monospace / Helvetica / Segoe UI unchanged).
+  #   sans-serif:charset=0627  Noto Kufi Arabic    ->  Noto Sans Arabic
+  #   monospace:charset=0627   Noto Nastaliq Urdu  ->  Noto Sans Arabic
+  #   serif:charset=0627       Noto Naskh Arabic (already correct)
+  home.file."${config.xdg.configHome}/fontconfig/conf.d/66-arabic-fallback.conf" = {
+    force = true;
+    text = ''
+      <?xml version="1.0"?>
+      <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+      <fontconfig>
+        <alias binding="same">
+          <family>sans-serif</family>
+          <prefer><family>Noto Sans</family><family>Noto Sans Arabic</family></prefer>
+        </alias>
+        <alias binding="same">
+          <family>serif</family>
+          <prefer><family>Noto Serif</family><family>Noto Naskh Arabic</family></prefer>
+        </alias>
+        <alias binding="same">
+          <family>monospace</family>
+          <prefer><family>Adwaita Mono</family><family>Noto Sans Arabic</family></prefer>
+        </alias>
       </fontconfig>
     '';
   };

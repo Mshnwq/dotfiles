@@ -17,4 +17,27 @@
     --color-blue: {color4};
     --color-magenta: {color5};
     --color-cyan: {color6};
+
+    /* Obsidian's grey scale (setting boxes, inputs, buttons, menus, code),
+       tinted from background toward foreground instead of neutral grey. */
+    --color-base-00: {background};
+    --color-base-05: color-mix(in oklab, {foreground} 4%, {background});
+    --color-base-10: color-mix(in oklab, {foreground} 7%, {background});
+    --color-base-20: color-mix(in oklab, {foreground} 10%, {background});
+    --color-base-25: color-mix(in oklab, {foreground} 13%, {background});
+    --color-base-30: color-mix(in oklab, {foreground} 17%, {background});
+    --color-base-35: color-mix(in oklab, {foreground} 22%, {background});
+    --color-base-40: color-mix(in oklab, {foreground} 30%, {background});
+    --color-base-50: color-mix(in oklab, {foreground} 45%, {background});
+    --color-base-60: color-mix(in oklab, {foreground} 60%, {background});
+    --color-base-70: color-mix(in oklab, {foreground} 75%, {background});
+    --color-base-100: {foreground};
+
+    /* Notices (and tooltips) default to 90% black. */
+    --background-modifier-message: color-mix(in oklab, {foreground} 10%, {background});
+    --notice-color: {foreground};
+}}
+
+.notice {{
+    border: 1px solid {color8};
 }}
