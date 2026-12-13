@@ -146,6 +146,11 @@
   },
   "custom/temperature": {
     "exec": "~/.config/waybar/scripts/cpu-temp.sh",
+    // Left click: pick a CPU power profile. It lives here rather than in a
+    // module of its own because temperature is what makes you want to change
+    // it, and the profiles are thermal settings -- the active one shows in the
+    // selector's message line.
+    "on-click": "~/.local/bin/OpenApps --cpu",
     "return-type": "json",
     "format": "{}",
     "interval": 5,
