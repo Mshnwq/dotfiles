@@ -9,19 +9,26 @@ let
   cfg = config.tmux;
   pluginDefs = import ./plugins.nix { inherit lib pkgs config; };
   availablePlugins = pluginDefs.plugins;
-  enabledPlugins = lib.filter (p: p != null) (
-    lib.mapAttrsToList (
-      name: plugin:
-      let
-        isEnabled = cfg.pluginSettings.${name}.enable or plugin.defaultEnable;
-      in
-      if isEnabled then
-        {
-          inherit (plugin) plugin extraConfig;
-        }
-      else
-        null
-    ) availablePlugins
+  # `order` (default 0) sorts the plugins; the sort is stable. continuum has to
+  # load after the theme, because it hooks into the status-right the theme sets.
+  enabledPlugins = map (p: removeAttrs p [ "order" ]) (
+    builtins.sort (a: b: a.order < b.order) (
+      lib.filter (p: p != null) (
+        lib.mapAttrsToList (
+          name: plugin:
+          let
+            isEnabled = cfg.pluginSettings.${name}.enable or plugin.defaultEnable;
+          in
+          if isEnabled then
+            {
+              inherit (plugin) plugin extraConfig;
+              order = plugin.order or 0;
+            }
+          else
+            null
+        ) availablePlugins
+      )
+    )
   );
 in
 {

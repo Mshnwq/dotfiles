@@ -335,14 +335,26 @@ in
           _send() { sleep 0.4 && nvim --server "$SOCKET" --remote-send "$1"; }
           SOCKET="/tmp/nvim-obsidian-server.sock"
           OBSIDIAN_DIR="$HOME/${obsidian-dir}"
-          if [[ -S "$SOCKET" ]]; then
+          # tmux-continuum can bring back the Obsidian session after a reboot,
+          # with no window on it: nvim is then running (or not) detached
+          _shown() { ! tmux has-session -t Obsidian 2>/dev/null || [[ -n $(tmux list-clients -t Obsidian 2>/dev/null) ]]; }
+          if [[ -S "$SOCKET" ]] && _shown; then
             nvim --server "$SOCKET" --remote "$1"
           else
             relative="''${1#$OBSIDIAN_DIR/}"
             vault_name="''${relative%%/*}"
             vault_dir="$OBSIDIAN_DIR/$vault_name"
+            if [[ -S "$SOCKET" ]]; then
+              # restored session whose nvim is alive: show it, then open the file
+              nvim --server "$SOCKET" --remote "$1"
+              cmd=(tmux attach -t Obsidian)
+            else
+              # restored session whose nvim did not come back: start over
+              tmux kill-session -t Obsidian 2>/dev/null
+              cmd=(tmux new -s Obsidian nvim --listen "$SOCKET" "$1")
+            fi
             kitty -c $HOME/.config/kitty/kitty-hide.conf -d "$vault_dir" \
-              -o font_size=10 -e tmux new -s Obsidian nvim --listen "$SOCKET" "$1" &
+              -o font_size=10 -e "''${cmd[@]}" &
             # sleep 1 || tmux rename-window nvim
             sleep 1
             hyprctl dispatch "hl.dsp.window.tag({ tag = \"+$vault_name\" })" 

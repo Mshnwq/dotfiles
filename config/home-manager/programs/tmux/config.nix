@@ -33,7 +33,7 @@ in
 
       # manage
       bind-key k clock-mode
-      bind-key a display-panes
+      # a: workmux dashboard, e: workmux sidebar (programs/claude/workmux.nix)
       unbind t
       bind-key t choose-tree -Zw
       unbind q

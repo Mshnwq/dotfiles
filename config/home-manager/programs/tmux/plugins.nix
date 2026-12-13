@@ -90,6 +90,28 @@ in
         set -g @yank_with_mouse on
       '';
     };
+    # Sessions survive a closed terminal or a shutdown: continuum saves every
+    # 5 minutes and restores when the tmux server next starts. Windows, panes,
+    # paths and pane text come back; running programs do not (an agent pane is
+    # a shell again: `claude --continue`).
+    resurrect = {
+      plugin = pkgs.tmuxPlugins.resurrect;
+      defaultEnable = false;
+      order = 90;
+      extraConfig = ''
+        set -g @resurrect-dir '${config.xdg.dataHome}/tmux/resurrect'
+        set -g @resurrect-capture-pane-contents 'on'
+      '';
+    };
+    continuum = {
+      plugin = pkgs.tmuxPlugins.continuum;
+      defaultEnable = false;
+      order = 100; # last
+      extraConfig = ''
+        set -g @continuum-restore 'on'
+        set -g @continuum-save-interval '5'
+      '';
+    };
     fzf = {
       plugin = pkgs.tmuxPlugins.tmux-fzf;
       defaultEnable = false;
