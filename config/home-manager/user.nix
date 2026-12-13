@@ -114,20 +114,10 @@ in
     let
       user = lib.importDir' ./. "user.nix";
       programs = user.programs args;
-      # --- minimal -------------------------------------------------------
-      # A usable Hyprland session on a terminal-first machine.
-      #   default - base packages: alacritty, kitty, dunst, zathura, less,
-      #             w3m, rofi-bluetooth, networkmanager_dmenu
-      #   hypr    - the compositor itself
-      #   pywal   - NOT optional: zsh/config.nix and tmux/plugins.nix both
-      #             read the pywal cache, dropping it breaks them
-      #   mime    - xdg default-application associations
-      #   vim     - EDITOR/VISUAL above point at it
-      #   git     - needed to update these dotfiles from the machine
       minimalModules = with programs; [
         default
+        greetd
         pywal
-        qt # Papirus-Pywal, Kvantum, kdeglobals, qt6ct (Dolphin: full)
         hypr
         mime
         vim
@@ -150,10 +140,12 @@ in
         tmux
         {
           tmux = {
-            tmuxp.enable = true;
+            tmuxp.enable = false;
             server.enable = false;
             systemShell.enable = true;
             pluginSettings = {
+              resurrect.enable = true;
+              continuum.enable = true;
               dracula.enable = true;
               floax.enable = true;
               yank.enable = true;
@@ -180,12 +172,8 @@ in
         }
       ];
 
-      # --- full ----------------------------------------------------------
-      # Everything the configuration had before profiles existed.
-      # NOTE: the { nvim; syncthing; which-key } settings block must stay
-      # next to `obsidian` - programs/obsidian/default.nix is what declares
-      # those three options, so the block cannot be hoisted into minimal.
       fullModules = with programs; [
+        qt # Papirus-Pywal, Kvantum, kdeglobals, qt6ct (Dolphin: full)
         { qt-theme.dolphin.enable = true; }
         mpv
         daw
@@ -199,6 +187,13 @@ in
         infra
         zapzap
         claude
+        {
+          # lead + OpenCode workers in workmux worktrees, terminal-browser, agenttrail;
+          # see programs/claude/agentic.nix and .claude/AGENTIC-WORKFLOW.md
+          claude.agentic.enable = true;
+          # worktree + tmux window per agent; see programs/claude/workmux.nix
+          claude.workmux.enable = true;
+        }
         neovim
         devenv
         firefox
@@ -237,37 +232,30 @@ in
       ./modules/wal.nix
     ];
 
-  programs.which-key = {
-    enable = true;
-    entries = [
-      {
-        key = "x";
-        desc = "Executer";
-        submenu = [
-          {
-            key = "d";
-            desc = "Daemons";
-            cmd = "~/.local/bin/Executer --daemons";
-          }
-          {
-            key = "p";
-            desc = "Procs";
-            cmd = "~/.local/bin/Executer --procs";
-          }
-          {
-            key = "v";
-            desc = "VPN";
-            cmd = "~/.local/bin/Executer --vpn";
-          }
-          {
-            key = "w";
-            desc = "Wal";
-            cmd = "~/.local/bin/Executer --wal";
-          }
-        ];
-      }
-    ];
-  };
+  programs.which-key =
+    let
+      executer = flag: "~/.local/bin/Executer --${flag}";
+      mkEntry = flag: {
+        key = builtins.substring 0 1 flag;
+        desc = lib.toSentenceCase flag;
+        cmd = executer flag;
+      };
+    in
+    {
+      enable = true;
+      entries = [
+        {
+          key = "x";
+          desc = "Executer";
+          submenu = map mkEntry [
+            "daemons"
+            "procs"
+            "vpn"
+            "wal"
+          ];
+        }
+      ];
+    };
 
   sops =
     let
