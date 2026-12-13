@@ -11,7 +11,7 @@ set -eu
 export NIXPKGS_ALLOW_UNFREE="${NIXPKGS_ALLOW_UNFREE:-1}"
 export ENABLE_SOPS="${ENABLE_SOPS:-true}"
 export HM_PROFILE="${HM_PROFILE:-full}"
-# This machine currently runs the proprietary NVIDIA driver (bazzite-nvidia).
+# If the machine currently runs the proprietary NVIDIA driver (bazzite-nvidia).
 # Set this to false after rebasing onto an image that does not ship it --
 # fedora-bootc has no NVIDIA driver, only nvidia-gpu-firmware.
 export ENABLE_NVIDIA="${ENABLE_NVIDIA:-false}"
