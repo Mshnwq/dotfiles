@@ -6,15 +6,17 @@ THEME="$HOME/.config/kitty/theme.conf"
 case $1 in
 --on) sed -i "s/background_opacity .*/background_opacity 0.6/" "$THEME" ;;
 --off) sed -i "s/background_opacity .*/background_opacity 1/" "$THEME" ;;
---dec)
-  current=$(grep -oP 'background_opacity\s+\K[0-9.]+' "$THEME")
-  new=$(awk -v val="$current" 'BEGIN { val-=0.05; if(val < 0.05) val=0.05; printf "%.2f", val }')
-  sed -i "s/\(background_opacity\s\+\).*/\1$new/" "$THEME"
-  ;;
---inc)
-  current=$(grep -oP 'background_opacity\s+\K[0-9.]+' "$THEME")
-  new=$(awk -v val="$current" 'BEGIN { val+=0.05; if(val > 1) val=1; printf "%.2f", val }')
-  sed -i "s/\(background_opacity\s\+\).*/\1$new/" "$THEME"
+--dec | --inc)
+  # only the terminal this was launched from (the keys.conf overlay inherits
+  # KITTY_WINDOW_ID and KITTY_LISTEN_ON), not theme.conf or other instances
+  [[ -n ${KITTY_WINDOW_ID:-} ]] || exit 1
+  match="id:$KITTY_WINDOW_ID"
+  current=$(kitten @ ls --match "$match" | jq '.[0].background_opacity')
+  step=0.05
+  [[ $1 == --dec ]] && step=-0.05
+  new=$(awk -v val="$current" -v step="$step" 'BEGIN { val+=step; if(val < 0.05) val=0.05; if(val > 1) val=1; printf "%.2f", val }')
+  kitten @ set-background-opacity --match "$match" "$new"
+  exit
   ;;
 *) exit 1 ;;
 esac

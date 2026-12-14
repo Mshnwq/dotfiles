@@ -30,6 +30,18 @@ def _set_colors(screen: Screen, fg_color: int, bg_color: int) -> None:
     screen.cursor.bg = _get_color(bg_color)
 
 
+def _draw_separator(screen: Screen, tab_bg: int, symbol: str) -> None:
+    """Draw a powerline glyph: coloured like the tab, over the default
+    background (0), which is transparent. The old code drew the glyph in the
+    text colour over the tab colour, so the dark half of the glyph was the
+    "black background". Painting the other half in the tab colour gives the
+    same slanted shape, so the glyphs swap sides: the left edge is
+    LEFT_SYMBOL (upper-right triangle) and the right edge RIGHT_SYMBOL."""
+    screen.cursor.fg = _get_color(tab_bg)
+    screen.cursor.bg = 0
+    screen.draw(symbol)
+
+
 def _draw_status(
     draw_data: DrawData,
     screen: Screen,
@@ -38,30 +50,20 @@ def _draw_status(
     is_last: bool,
 ) -> int:
     if index == get_boss().active_tab_manager.active_tab_idx + 1:
-        _set_colors(
-            screen,
-            color_as_int(opts.active_tab_foreground),
-            color_as_int(opts.active_tab_background),
-        )
-        screen.draw(RIGHT_SYMBOL)
-        draw_title(draw_data, screen, tab, index)
-        screen.draw(LEFT_SYMBOL)
+        fg = color_as_int(opts.active_tab_foreground)
+        bg = color_as_int(opts.active_tab_background)
     else:
-        _set_colors(
-            screen,
-            color_as_int(opts.inactive_tab_foreground),
-            color_as_int(opts.inactive_tab_background),
-        )
-        screen.draw(RIGHT_SYMBOL)
-        draw_title(draw_data, screen, tab, index)
-        screen.draw(LEFT_SYMBOL)
+        fg = color_as_int(opts.inactive_tab_foreground)
+        bg = color_as_int(opts.inactive_tab_background)
+    _draw_separator(screen, bg, LEFT_SYMBOL)
+    _set_colors(screen, fg, bg)
+    draw_title(draw_data, screen, tab, index)
+    _draw_separator(screen, bg, RIGHT_SYMBOL)
     if is_last:
-        _set_colors(
-            screen,
-            color_as_int(opts.active_tab_foreground),
-            color_as_int(opts.active_tab_background),
-        )
-        screen.draw(RIGHT_SYMBOL)
+        fg = color_as_int(opts.active_tab_foreground)
+        bg = color_as_int(opts.active_tab_background)
+        _draw_separator(screen, bg, LEFT_SYMBOL)
+        _set_colors(screen, fg, bg)
         screen.draw(ICON_SYMBOL)
         screen.draw(RIGHT_MARGIN)
     end = screen.cursor.x
