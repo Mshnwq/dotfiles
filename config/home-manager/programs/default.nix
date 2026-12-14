@@ -187,8 +187,57 @@ args@{
   git = {
     home.packages = with pkgs; [
       difftastic
-      # gh # Github CLI
+      lazygit
+      guitar # from /pkgs/; doest crash baut laggy
+      serie # crashes on nixpkgs
+      gh # Github CLI
     ];
+    # serie: colours from pywal, `d` shows a commit through difftastic. The whole
+    # config is a wal template (config/wal/templates/custom-serie.toml) because
+    # the graph lanes must be hex; text colours inside it are ANSI names. A
+    # symlink, so `wal` re-colours serie without a switch.
+    xdg.configFile."serie/config.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.cache/wal/custom-serie.toml";
+    # graph + hash only: SERIE_CONFIG_FILE=~/.config/serie/minimal.toml serie
+    # (custom-serie-minimal.toml; force because it was linked by hand first)
+    xdg.configFile."serie/minimal.toml" = {
+      force = true;
+      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.cache/wal/custom-serie-minimal.toml";
+    };
+
+    # Terminal stand-in for the Power Tools git panel: graph, stage, commit,
+    # push/pull, branches, stashes are built in. The panel's "Write" button
+    # is ctrl+a in the files view: staged diff -> claude (haiku, no tools) ->
+    # `git commit -e`, so the message opens in your editor before committing.
+    # Replaces an empty unmanaged config.yml, hence force.
+    xdg.configFile."lazygit/config.yml" = {
+      force = true;
+      text = builtins.toJSON {
+        gui = {
+          nerdFontsVersion = "3";
+          showRandomTip = false;
+        };
+        # lazygit 0.66 renamed git.paging to the git.diffRenderers list. With
+        # the old key it migrates the file in place, which fails on this
+        # read-only store file, and exits 1 before drawing anything. This is
+        # the shape its own migration writes.
+        git.diffRenderers = [
+          {
+            colorArg = "always";
+            command = "difft --color=always --display=inline";
+          }
+        ];
+        customCommands = [
+          {
+            key = "<c-a>";
+            context = "files";
+            description = "Write commit message with claude (haiku), then edit";
+            command = ''git diff --cached | claude -p --model haiku --tools "" --no-session-persistence "Write a concise conventional commit message (subject under 72 chars, optional short body) for this diff. Output only the message." | git commit -e -F -'';
+            output = "terminal";
+          }
+        ];
+      };
+    };
     # https://home-manager.dev/manual/unstable/options.xhtml#opt-programs.git.enable
     programs.git = {
       enable = true;
@@ -232,17 +281,6 @@ args@{
         };
       };
     };
-  };
-
-  # rust tools
-  rust = {
-    home.packages = with pkgs; [
-      gpg-tui
-      # git visualize
-      serie # crashes on nixpkgs
-      # guitar # from /pkgs/; doest crash baut laggy
-      # termscp
-    ];
   };
 
   # whatsapp

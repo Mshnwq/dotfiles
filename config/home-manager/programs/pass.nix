@@ -8,6 +8,7 @@
 {
   home.packages = with pkgs; [
     pass
+    gpg-tui
     keepassxc
     pinentry-all
     kdePackages.kleopatra
