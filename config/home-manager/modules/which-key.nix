@@ -23,6 +23,13 @@ let
     };
   };
 
+  # Menus and submenus are shown alphabetically by description, ignoring case.
+  entriesToYAML =
+    indent: entries:
+    lib.concatStrings (
+      map (entryToYAML indent) (lib.sort (a: b: lib.toLower a.desc < lib.toLower b.desc) entries)
+    );
+
   entryToYAML =
     indent: entry:
     let
@@ -39,7 +46,7 @@ let
       ''
         ${pad}  submenu:
       ''
-      + lib.concatStrings (map (entryToYAML (indent + 4)) entry.submenu)
+      + entriesToYAML (indent + 4) entry.submenu
     );
 in
 {
@@ -82,7 +89,7 @@ in
           auto_kbd_layout: true
           menu:
         ''
-        + lib.concatStrings (map (entryToYAML 2) cfg.entries)
+        + entriesToYAML 2 cfg.entries
       );
       # usage: wlr-which-key-render <background> <border> <color>, or --keep to reuse
       # the current header (activation: a menu change must not undo a pinned colour).

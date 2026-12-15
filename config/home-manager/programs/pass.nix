@@ -9,11 +9,11 @@
 let
   # KeePassXC also writes keepassxc.ini itself (KeeShare keys, generator length, ...),
   # so a home-manager link (programs.keepassxc.settings) would make it read-only and drop
-  # those. These keys are merged into it at every switch instead (pkgs/ini-merge); every
+  # those. These keys are merged into it at every switch instead (crudini --merge); every
   # other key stays as KeePassXC wrote it. ConfigVersion is left to KeePassXC: forcing it
   # would undo its own config migrations.
   keepassxcSettings = (pkgs.formats.ini { }).generate "keepassxc-settings.ini" {
-    Browser.Enabled = true; # keepassxc-browser (programs/firefox)
+    Browser.Enabled = config.pass.keepassxc.browser.enable; # keepassxc-browser (programs/firefox)
     GUI = {
       ApplicationTheme = "classic";
       TrayIconAppearance = "monochrome-light";
@@ -21,6 +21,13 @@ let
   };
 in
 {
+  imports = [
+    {
+      options.pass.keepassxc.browser.enable =
+        lib.mkEnableOption "KeePassXC browser integration";
+    }
+  ];
+
   home.packages = with pkgs; [
     pass
     gpg-tui
@@ -57,7 +64,7 @@ in
     inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
       ''
         run mkdir -p "${config.xdg.configHome}/keepassxc"
-        run ${lib.getExe pkgs.ini-merge} "${config.xdg.configHome}/keepassxc/keepassxc.ini" ${keepassxcSettings}
+        run ${lib.getExe pkgs.crudini} --ini-options=nospace --merge "${config.xdg.configHome}/keepassxc/keepassxc.ini" < ${keepassxcSettings}
       '';
 
   # Ensure directory exists with secure permissions

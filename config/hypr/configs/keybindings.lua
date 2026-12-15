@@ -72,8 +72,9 @@ hl.bind(M .. " + Print", hl.dsp.exec_cmd(open .. " --screenshot --override full"
 -- ─────────────────────────────────────────────
 -- Environment
 -- ─────────────────────────────────────────────
-hl.bind("Caps_Lock", hl.dsp.exec_cmd(execute .. "/.lock.sh --caps"))
-hl.bind("Num_Lock", hl.dsp.exec_cmd(execute .. "/.lock.sh --num"))
+-- ignore_mods: the lock being toggled is already in the modifier mask when binds are matched
+hl.bind("Caps_Lock", hl.dsp.exec_cmd(execute .. "/.lock.sh --caps"), { ignore_mods = true })
+hl.bind("Num_Lock", hl.dsp.exec_cmd(execute .. "/.lock.sh --num"), { ignore_mods = true })
 hl.bind(M .. " + Scroll_Lock", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(M .. " + KP_Home", hl.dsp.exec_cmd(execute .. "/clean.sh --off"))
 hl.bind(M .. " + KP_End", hl.dsp.exec_cmd(execute .. "/clean.sh --on"))
