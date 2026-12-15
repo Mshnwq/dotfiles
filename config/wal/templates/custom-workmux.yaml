@@ -1,0 +1,35 @@
+# workmux dashboard theme from pywal, rendered to ~/.cache/wal/custom-workmux.yaml.
+# workmux has no include, so `workmux-wal` (programs/claude/workmux.nix) merges
+# this `theme` into ~/.config/workmux/config.yaml. It runs on every
+# home-manager switch and from executer/wal.sh (_workmux). Mirrors the tmux bar
+# (custom-tmux.conf): the selected row is the color8 box, accents are color11.
+# Palette fields: workmux.dev/guide/configuration/#custom-colors
+
+worktree_dir: "../"
+agent: claude
+agents:
+  oc-worker:
+    command: oc-worker
+    type: opencode
+auto_update_check: false
+base_branch: auto
+merge_strategy: rebase
+nerdfont: true
+
+theme:
+  custom:
+    current_row_bg: "{color8}"
+    highlight_row_bg: "{color8.darken(35)}"
+    current_worktree_fg: "{color14}"
+    dimmed: "{color1}"
+    text: "{foreground}"
+    border: "{color8}"
+    help_border: "{color11}"
+    help_muted: "{color1}"
+    header: "{color11}"
+    keycap: "{color14}"
+    info: "{color6}"
+    success: "{color14}"
+    warning: "{color5}"
+    danger: "{color9}"
+    accent: "{color11}"
