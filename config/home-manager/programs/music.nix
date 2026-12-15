@@ -10,6 +10,9 @@ in
 {
   # pywal target for rmpc (modules/wal.nix).
   imports = [
+    {
+      options.music.beets.enable = lib.mkEnableOption "beets, the music tagger and organiser";
+    }
     (
       { config, ... }:
       {
@@ -59,18 +62,21 @@ in
     )
   ];
 
-  sops.secrets = {
-    discogs-key.mode = "0400";
-    lastfm-key.mode = "0400";
-    mpd-remote-host = {
-      mode = "0400";
-      path = "${config.xdg.configHome}/mpd_remote_host";
+  sops.secrets =
+    lib.optionalAttrs config.music.beets.enable {
+      discogs-key.mode = "0400";
+      lastfm-key.mode = "0400";
+    }
+    // {
+      mpd-remote-host = {
+        mode = "0400";
+        path = "${config.xdg.configHome}/mpd_remote_host";
+      };
+      mpd-remote-host-vpn = {
+        mode = "0400";
+        path = "${config.xdg.configHome}/mpd_remote_host_vpn";
+      };
     };
-    mpd-remote-host-vpn = {
-      mode = "0400";
-      path = "${config.xdg.configHome}/mpd_remote_host_vpn";
-    };
-  };
 
   home.packages = with pkgs; [
     cava
@@ -320,7 +326,7 @@ in
     in
     # extract year my plugin
     {
-      enable = true;
+      enable = config.music.beets.enable;
       settings = {
         directory = "~/Music";
         import = {

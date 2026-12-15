@@ -102,8 +102,8 @@ args@{
             hook = lib.mkDefault ''
               local rice assets_dir svg
               [[ -n "$color4" ]] || return 1
-              rice=$(<"$HOME/.config/dots/.rice")
-              assets_dir="$HOME/.config/dots/rices/$rice/assets"
+              rice=$(<"$CFG_HOME/dots/.rice")
+              assets_dir="$CFG_HOME/dots/rices/$rice/assets"
 
               # Generate notification icons with ImageMagick
               local -A icons=(
@@ -130,7 +130,7 @@ args@{
 
               # dunst 1.13 reloads its settings in place (dunstrc is the per-target copy);
               # start it instead when it is not running.
-              dunstctl reload "''${XDG_CONFIG_HOME:-$HOME/.config}/dunst/dunstrc" 2>/dev/null
+              dunstctl reload "$CFG_HOME/dunst/dunstrc" 2>/dev/null
             '';
           };
           options.waybar.wal.enable = lib.mkOption {

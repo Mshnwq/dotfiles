@@ -112,7 +112,7 @@ let
     Type=Fixed
   '') dirs;
 
-  # kdeglobals = the KDE .colors scheme merged key by key (pkgs/ini-merge keeps the keys
+  # kdeglobals = the KDE .colors scheme merged key by key (crudini --merge keeps the keys
   # KDE apps wrote themselves) plus these. UiSettings: outside Plasma, KDE apps otherwise
   # apply their automatic scheme (Breeze Light) to the app palette, which gave Dolphin
   # dark item text and a white status bar.
@@ -123,7 +123,13 @@ let
     [UiSettings]
     ColorScheme=Pywal
   '';
-  kdeglobalsApply = colors: target: "${lib.getExe pkgs.ini-merge} ${target} ${colors} ${kdeglobalsExtra}";
+  kdeglobalsApply =
+    colors: target:
+    "${pkgs.writeShellScript "kdeglobals-apply" ''
+      set -e
+      ${lib.getExe pkgs.crudini} --ini-options=nospace --merge "$2" < "$1"
+      ${lib.getExe pkgs.crudini} --ini-options=nospace --merge "$2" < ${kdeglobalsExtra}
+    ''} ${colors} ${target}";
 
   # Dolphin with Kvantum + qt6ct on its plugin path. Its FileManager1 D-Bus service is
   # left out so it doesn't become the handler for "show in folder" in other apps.
@@ -217,7 +223,7 @@ in
       wal.targets.kde = {
         mode = lib.mkDefault walMode;
         hook = lib.mkDefault ''
-          ${kdeglobalsApply ''"$WAL_CACHE/Plasma/color-scheme.colors"'' ''"''${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals"''}
+          ${kdeglobalsApply ''"$WAL_CACHE/Plasma/color-scheme.colors"'' ''"$CFG_HOME/kdeglobals"''}
         '';
       };
 
@@ -235,27 +241,18 @@ in
       };
 
       home.activation = {
-        # The old setupKvantumTheme linked whole directories into the cache. Remove those
-        # links before home-manager links files under them, or it would write through
-        # them into ~/.cache/wal. Same for the color-schemes link nothing reads now.
-        qtThemeMigrate = dag.entryBefore [ "checkLinkTargets" ] ''
-          for l in "${configDir}/Kvantum/Pywal" "${configDir}/Kvantum/PywalNT" \
-            "${dataDir}/color-schemes/Pywal.colors"; do
-            if [ -L "$l" ]; then run rm "$l"; fi
-          done
-        '';
-        # Seed the icons and kdeglobals from the global cache, so the theme never points
-        # at an empty directory before the first wal run.
-        qtThemeSeed = dag.entryAfter [ "writeBoundary" ] (
-          lib.optionalString (walMode != "off") ''
-            if [ ! -d "${stateDir}/papirus/48x48/places" ] && [ -d "${walCache}/Papirus/Pywal" ]; then
-              run ${papirusApply} "${walCache}/Papirus/Pywal" "${stateDir}/papirus"
-            fi
-            if [ -f "${walCache}/Plasma/color-scheme.colors" ]; then
-              run ${kdeglobalsApply ''"${walCache}/Plasma/color-scheme.colors"'' ''"${configDir}/kdeglobals"''}
-            fi
-          ''
-        );
+        # # Seed the icons and kdeglobals from the global cache, so the theme never points
+        # # at an empty directory before the first wal run.
+        # qtThemeSeed = dag.entryAfter [ "writeBoundary" ] (
+        #   lib.optionalString (walMode != "off") ''
+        #     if [ ! -d "${stateDir}/papirus/48x48/places" ] && [ -d "${walCache}/Papirus/Pywal" ]; then
+        #       run ${papirusApply} "${walCache}/Papirus/Pywal" "${stateDir}/papirus"
+        #     fi
+        #     if [ -f "${walCache}/Plasma/color-scheme.colors" ]; then
+        #       run ${kdeglobalsApply ''"${walCache}/Plasma/color-scheme.colors"'' ''"${configDir}/kdeglobals"''}
+        #     fi
+        #   ''
+        # );
       };
     }
 

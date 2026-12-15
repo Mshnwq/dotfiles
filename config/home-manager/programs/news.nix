@@ -45,78 +45,85 @@ let
   # https://github.com/Jocomol/newsboat_video_downloader
 in
 {
-  sops.secrets = {
-    news-urls = {
-      mode = "0400";
-      path = "${config.xdg.configHome}/newsboat/urls";
-    };
-  };
+  options.news.rumble.enable = lib.mkEnableOption "the rumblerss proxy: Rumble channels as RSS feeds on 127.0.0.1:8030";
 
-  # https://newsboat.org/releases/2.24/docs/newsboat.html
-  # https://wiki.archlinux.org/title/Newsboat
-  programs.newsboat = {
-    enable = true;
-    reloadThreads = 8;
-    autoReload = false;
-    extraConfig = lib.concatStringsSep "\n" [
-      theme
-      binds
-    ];
-  };
+  config = lib.mkMerge [
+    {
+      sops.secrets = {
+        news-urls = {
+          mode = "0400";
+          path = "${config.xdg.configHome}/newsboat/urls";
+        };
+      };
+      # https://newsboat.org/releases/2.24/docs/newsboat.html
+      # https://wiki.archlinux.org/title/Newsboat
+      programs.newsboat = {
+        enable = true;
+        reloadThreads = 8;
+        autoReload = false;
+        extraConfig = lib.concatStringsSep "\n" [
+          theme
+          binds
+        ];
+      };
+    }
 
-  # Lifecycle: socket triggers → proxy starts → container starts → idle timeout → all stop
-  # This socket stays active and listens for incoming connections
-  systemd.user.sockets.rumblerss-proxy = {
-    Unit = {
-      Description = "Rumble RSS Proxy Socket";
-    };
-    Socket = {
-      ListenStream = "127.0.0.1:8030";
-      KeepAliveIntervalSec = 5;
-      KeepAliveTimeSec = 15;
-      KeepAliveProbes = 3;
-      KeepAlive = true;
-    };
-    Install = {
-      WantedBy = [ "sockets.target" ];
-    };
-  };
+    (lib.mkIf config.news.rumble.enable {
+      # Lifecycle: socket triggers → proxy starts → container starts → idle timeout → all stop
+      # This socket stays active and listens for incoming connections
+      systemd.user.sockets.rumblerss-proxy = {
+        Unit = {
+          Description = "Rumble RSS Proxy Socket";
+        };
+        Socket = {
+          ListenStream = "127.0.0.1:8030";
+          KeepAliveIntervalSec = 5;
+          KeepAliveTimeSec = 15;
+          KeepAliveProbes = 3;
+          KeepAlive = true;
+        };
+        Install = {
+          WantedBy = [ "sockets.target" ];
+        };
+      };
 
-  # https://thinkaboutit.tech/posts/2025-07-20-adhoc-containers-with-systemd-and-quadlet/
-  # Bridges between the socket and the podman quadlet container
-  systemd.user.services.rumblerss-proxy = {
-    Unit = {
-      Description = "Rumble RSS Proxy Service";
-      Requires = [ "rumblerss.service" ];
-      After = [ "rumblerss.service" ];
-      StopWhenUnneeded = true;
-    };
-    Service = {
-      Restart = "no";
-      Type = "notify";
-      ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=15 127.0.0.1:8031";
-    };
-  };
+      # https://thinkaboutit.tech/posts/2025-07-20-adhoc-containers-with-systemd-and-quadlet/
+      # Bridges between the socket and the podman quadlet container
+      systemd.user.services.rumblerss-proxy = {
+        Unit = {
+          Description = "Rumble RSS Proxy Service";
+          Requires = [ "rumblerss.service" ];
+          After = [ "rumblerss.service" ];
+          StopWhenUnneeded = true;
+        };
+        Service = {
+          Restart = "no";
+          Type = "notify";
+          ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=15 127.0.0.1:8031";
+        };
+      };
 
-  # https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
-  # https://github.com/porjo/rumblerss
-  home.file.".config/containers/systemd/rumblerss.container".text = ''
-    [Unit]
-    Description=Rumble RSS Feed Generator
-    BindsTo=rumblerss-proxy.service
+      # https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+      # https://github.com/porjo/rumblerss
+      home.file.".config/containers/systemd/rumblerss.container".text = ''
+        [Unit]
+        Description=Rumble RSS Feed Generator
+        BindsTo=rumblerss-proxy.service
 
-    [Container]
-    Image=ghcr.io/porjo/rumblerss:latest
-    PublishPort=127.0.0.1:8031:8080
-    AutoUpdate=registry
+        [Container]
+        Image=ghcr.io/porjo/rumblerss:latest
+        PublishPort=127.0.0.1:8031:8080
+        AutoUpdate=registry
 
-    [Service]
-    Restart=on-failure
-    TimeoutStopSec=5
+        [Service]
+        Restart=on-failure
+        TimeoutStopSec=5
 
-    # Empty WantedBy = don't auto-start on boot
-    # Container only starts when proxy service requires it
-    [Install]
-    WantedBy=
-  '';
+        # Empty WantedBy = don't auto-start on boot
+        # Container only starts when proxy service requires it
+        [Install]
+        WantedBy=
+      '';
+    })
+  ];
 }

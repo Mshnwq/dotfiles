@@ -436,14 +436,6 @@ in
   };
 
   home.activation = {
-    # The old linkFonts made ~/.local/share/fonts a link to the profile's fonts.
-    # fonts.fontconfig now lists that directory itself; with both, every font is
-    # indexed twice. Only that exact link is removed.
-    fontsLinkMigrate = entryAfter ''
-      if [ -L "${share}/fonts" ] && [ "$(readlink "${share}/fonts")" = "${state}/nix/profile/share/fonts" ]; then
-        run rm "${share}/fonts"
-      fi
-    '';
     setupRice = entryAfter "$DRY_RUN_CMD ${setupRice}";
   };
 }

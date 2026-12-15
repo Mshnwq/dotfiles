@@ -72,13 +72,20 @@
     };
     # waifu-cursors.url = "github:maotseantonio/waifu-cursors";
     nvchad-starter = {
-      url = "github:Mshnwq/nvchad/20ee5e4";
+      url = "github:Mshnwq/nvchad/3864b5f";
       flake = false;
     };
     nix4nvchad = {
       url = "github:nix-community/nix4nvchad";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.nvchad-starter.follows = "nvchad-starter";
+    };
+    # skillshare CLI (tb-window's `skills` dashboard in programs/claude/agentic.nix).
+    # Pinned to a release tag: flake.lock
+    # is gitignored. Built from source (Go); its package.nix carries vendorHash.
+    skillshare = {
+      url = "github:runkids/skillshare/v0.38.6";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # https://github.com/dryvist/nix-claude-code/
     # https://github.com/sadjow/claude-code-nix
@@ -183,5 +190,3 @@
       };
     };
 }
-
-# -310, -36, -589

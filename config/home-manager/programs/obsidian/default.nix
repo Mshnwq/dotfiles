@@ -221,6 +221,52 @@ in
         };
       };
 
+      # Declarative version, commented out until reviewed (replaces obsidianInit below):
+      # # force: the wal hook re-creates theme.css at runtime (and Style Settings may
+      # # rewrite its data.json), which replaces home-manager's link.
+      # home.file = lib.mkMerge (
+      #   map (
+      #     vault:
+      #     let
+      #       dir = "${vault.target}/.obsidian";
+      #       link = config.lib.file.mkOutOfStoreSymlink;
+      #     in
+      #     lib.mkIf vault.enable {
+      #       "${dir}/themes/pywal-theme/theme.css" = {
+      #         force = true;
+      #         source = link "${config.xdg.configHome}/obsidian/pywal-theme.css";
+      #       };
+      #       # Obsidian (1.15+) ignores a theme whose manifest name differs from its folder name.
+      #       "${dir}/themes/pywal-theme/manifest.json" = {
+      #         force = true;
+      #         text = builtins.toJSON {
+      #           name = "pywal-theme";
+      #           version = "1.0.0";
+      #           author = "Mshnwq";
+      #         };
+      #       };
+      #       "${dir}/plugins/obsidian-style-settings/data.json" = {
+      #         force = true;
+      #         source = link "${config.xdg.cacheHome}/wal/custom-obsidian-style-settings.json";
+      #       };
+      #     }
+      #   ) (builtins.attrValues vaults)
+      # );
+
+      # # obsidian.json is written by Obsidian too, so this one key is merged in.
+      # home.activation.obsidianFrame =
+      #   inputs.home-manager.lib.hm.dag.entryAfter [ "obsidian" ]
+      #     ''
+      #       # https://github.com/nix-community/home-manager/blob/master/modules/programs/obsidian.nix#L581
+      #       OBSIDIAN_CONFIG="${config.xdg.configHome}/obsidian/obsidian.json"
+      #       if [ -f "$OBSIDIAN_CONFIG" ] && ! ${lib.getExe pkgs.jq} -e '.frame' "$OBSIDIAN_CONFIG" > /dev/null 2>&1; then
+      #         tmp="$(mktemp)"
+      #         run ${lib.getExe pkgs.jq} '. + {"frame": "native"}' "$OBSIDIAN_CONFIG" > "$tmp"
+      #         run install -m644 "$tmp" "$OBSIDIAN_CONFIG"
+      #         rm -f "$tmp"
+      #       fi
+      #     '';
+
       home.activation.obsidianInit =
         inputs.home-manager.lib.hm.dag.entryAfter [ "obsidian" ]
           ''
@@ -267,7 +313,7 @@ in
           for vault in ${lib.concatStringsSep " " vaultDirs}; do
             theme="$HOME/${obsidian-dir}/$vault/.obsidian/themes/pywal-theme/theme.css"
             [[ -d ''${theme%/*} ]] || continue
-            ln -sfn "''${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/pywal-theme.css" "$theme.new" &&
+            ln -sfn "$CFG_HOME/obsidian/pywal-theme.css" "$theme.new" &&
               mv -fT "$theme.new" "$theme"
           done
 
