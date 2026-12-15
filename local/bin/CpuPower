@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# rofi selector for the CPU power profiles, in the shape of KeyBoardL.
+#
+# The profiles themselves live in the OS image, at
+# /usr/libexec/mshnwq-os/cpu-power, which is also what cpu-power.service runs at
+# boot and after every resume. This only chooses between them.
+#
+# Why sudo works without a prompt: the image ships
+# /etc/sudoers.d/wheel-nopasswd. Writing RAPL limits needs root, and the udev
+# route taken for /dev/uinput is not available here -- the powercap sysfs nodes
+# are root-only and there is no group to join.
+set -euo pipefail
+
+CPU_POWER=/usr/libexec/mshnwq-os/cpu-power
+[[ -x $CPU_POWER ]] || {
+  dunstify -r 91193 -u critical "CPU power" "$CPU_POWER is missing"
+  exit 1
+}
+
+RAPL=/sys/class/powercap/intel-rapl:0
+PSTATE=/sys/devices/system/cpu/intel_pstate
+pl1=$(($(cat "$RAPL/constraint_0_power_limit_uw") / 1000000))
+pl2=$(($(cat "$RAPL/constraint_1_power_limit_uw") / 1000000))
+epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null || echo '?')
+pct=$(cat "$PSTATE/max_perf_pct" 2>/dev/null || echo '?')
+temp=$(($(cat /sys/class/thermal/thermal_zone2/temp 2>/dev/null || echo 0) / 1000))
+
+# This detail used to be the waybar tooltip. It reads better here: these are
+# the numbers you want while choosing, not while hovering.
+#
+# Throttle counters, deduped per PHYSICAL core -- every SMT sibling exposes its
+# own copy of the same counter, so summing /sys/.../cpu*/ blindly reports
+# exactly twice the real figure on this 4-core/8-thread part.
+declare -A seen=()
+throttled=0
+for c in /sys/devices/system/cpu/cpu*/thermal_throttle/core_throttle_count; do
+  [[ -e $c ]] || continue
+  d=${c%/thermal_throttle/core_throttle_count}
+  key="$(cat "$d/topology/physical_package_id" 2>/dev/null):$(cat "$d/topology/core_id" 2>/dev/null)"
+  [[ -n ${seen[$key]-} ]] && continue
+  seen[$key]=1
+  throttled=$((throttled + $(cat "$c")))
+done
+
+# Parallel arrays rather than an associative one: bash does not order
+# associative keys, and a menu whose rows move between invocations is horrible
+# to use. Labels carry the numbers so the menu documents itself.
+labels=(
+  "󱃃  <b>Cooler</b>  10 W · ~70 °C · a third slower"
+  "󰔏  <b>Cool</b>  12 W · ~79 °C · default"
+  "󰸁  <b>Boost</b>  15 W / 44 W · ~92 °C · full turbo"
+  "󰸁  <b>Boost 20m</b>  reverts itself"
+)
+modes=(cooler cool boost "boost 20")
+
+# Preselect whatever is active, matched on the pair each mode sets.
+case "${pl1}/${pl2}" in
+10/22) selected_row=0; current="Cooler" ;;
+12/30) selected_row=1; current="Cool" ;;
+15/44) selected_row=2; current="Boost" ;;
+*)     selected_row=1; current="Custom (${pl1} W / ${pl2} W)" ;;
+esac
+
+rofi_menu() {
+  printf '%s\n' "${labels[@]}" | rofi \
+    -dmenu \
+    -markup-rows \
+    -p "CPU Power Profile" \
+    -selected-row "$selected_row" \
+    -mesg "<b>${current}</b>   ${pl1} W sustained · ${pl2} W burst · EPP ${epp} · ${pct}% max
+<span size='small'>package ${temp} °C · throttled ${throttled}× since boot · thermald underneath</span>" \
+    -theme "$HOME/.config/rofi/Selector.rasi" \
+    -theme-str 'listview { columns: 1; lines: 4; }' \
+    -theme-str 'element-text { font: "JetBrainsMono NF Bold 13"; }'
+  # Selector.rasi is font 16, which KeyBoardL wants for two-word layout names
+  # and this cannot fit -- each row here carries a watt figure, a temperature
+  # and a cost. Overridden per invocation rather than in the theme, which is
+  # shared.
+}
+
+selected=$(rofi_menu) || exit 0 # cancelled
+
+for i in "${!labels[@]}"; do
+  [[ ${labels[i]} == "$selected" ]] || continue
+  # shellcheck disable=SC2086 # "boost 20" must word-split into two arguments
+  out=$(sudo "$CPU_POWER" ${modes[i]} 2>&1) || {
+    dunstify -r 91193 -u critical "CPU power" "Failed: ${out}"
+    exit 1
+  }
+  new_pl1=$(($(cat "$RAPL/constraint_0_power_limit_uw") / 1000000))
+  dunstify -r 91193 -i cpu-symbolic -u low "CPU Power" \
+    "$(printf '%s\n%s W sustained' "${modes[i]}" "$new_pl1")"
+  exit 0
+done
