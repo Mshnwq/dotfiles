@@ -102,43 +102,14 @@ in
       TMUXP_CONFIGDIR = "${config.xdg.configHome}/tmux/tmuxp";
     };
     sops.secrets.tmuxp.mode = "0400";
-    home.activation.extractTmuxp =
-      lib.mkIf
-        (config.tmux.tmuxp.enable && builtins.pathExists config.sops.secrets.tmuxp.path)
-        (
-          config.lib.dag.entryAfter [ "writeBoundary" ] ''
-            ${pkgs.python3.withPackages (ps: [ ps.pyyaml ])}/bin/python3 << 'EOF'
-            import yaml
-            import os
-            import sys
-            verbose = os.environ.get("VERBOSE", "0") == "1"
-            def log(msg):
-              if verbose:
-                print(msg)
-            secret_path = "${config.sops.secrets.tmuxp.path}";
-            output_dir = "${config.xdg.configHome}/tmux/tmuxp";
-            os.makedirs(output_dir, exist_ok=True)
-            if not os.path.exists(secret_path):
-              log(f"Warning: secret not found: {secret_path}")
-              sys.exit(0)
-            try:
-              with open(secret_path, 'r') as f:
-                tmuxp_data = yaml.safe_load(f)
-              for name, content in tmuxp_data.items():
-                file_path = os.path.join(output_dir, f"{name}.yaml")
-                try:
-                  with open(file_path, 'w') as f:
-                      yaml.dump(content, f)
-                  os.chmod(file_path, 0o444)
-                  log(f"Wrote {file_path}")
-                except PermissionError:
-                  log(f"Warning: Could not write {file_path}, skipping.")
-            except Exception as e:
-              log(f"Warning: Failed: {e}")
-              sys.exit(0)
-            EOF
-          ''
-        );
+    # One file per session, split out of the single `tmuxp` secret so the session
+    # names stay private. After sops-nix, so it reads this generation's secret.
+    home.activation.extractTmuxp = lib.mkIf config.tmux.tmuxp.enable (
+      config.lib.dag.entryAfter [ "writeBoundary" "sops-nix" ] ''
+        run ${pkgs.python3.withPackages (ps: [ ps.pyyaml ])}/bin/python3 ${./tmuxp-extract.py} \
+          "${config.sops.secrets.tmuxp.path}" "${config.xdg.configHome}/tmux/tmuxp"
+      ''
+    );
   }
   # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
   // lib.optionalAttrs (options ? wal) {
@@ -150,7 +121,7 @@ in
       # Re-source the config in the default server, when one is running.
       hook = lib.mkDefault ''
         tmux has-session 2>/dev/null || return 0
-        tmux source-file "''${XDG_CONFIG_HOME:-$HOME/.config}/tmux/tmux.conf"
+        tmux source-file "$CFG_HOME/tmux/tmux.conf"
       '';
     };
   };
