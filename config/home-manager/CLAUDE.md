@@ -12,7 +12,7 @@ This directory is `config/home-manager` inside a larger dotfiles repo whose pare
 
 ### Entry point and lib extension
 
-`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`, and `ini-merge`: the key-by-key INI merger for configs an app also writes, such as `keepassxc.ini` and kdeglobals) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
+`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
 
 `self.lib` extends `nixpkgs.lib` via `lib/default.nix`, which adds `lib.importDir'` (`lib/import-dir.nix` — the auto-discovery helper described below, ported from `spikespaz/bird-nix-lib`, which is no longer an input) plus a custom `nixgl` lib helper (`lib/nixgl-wrapper.nix`). Everything else in `lib` is stock nixpkgs (e.g. `lib.trim`).
 

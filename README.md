@@ -27,6 +27,7 @@ A **Hyprland desktop on Fedora Atomic** (Bazzite / Fedora bootc), set up per use
 10. [Secrets](#10-secrets)
 11. [Gotchas and known issues](#11-gotchas-and-known-issues)
 12. [Further documentation](#12-further-documentation)
+13. [Setup notes](#13-setup-notes)
 
 ---
 
@@ -51,7 +52,6 @@ A **Hyprland desktop on Fedora Atomic** (Bazzite / Fedora bootc), set up per use
     ├── stow.sh            # links config/ and local/ into $HOME
     ├── hm.sh              # build + activate home-manager
     ├── winapps.sh         # WinApps (Windows apps over RDP), WIP
-    ├── readme/            # notes: Nix on Silverblue, partitioning, OSTree versions
     └── tests/
 ```
 
@@ -89,6 +89,7 @@ echo '~/Documents/.dotfiles' > ~/.config/dotdir
 
 # 2. link configs and scripts into $HOME
 ~/Documents/.dotfiles/setup/stow.sh
+git -C ~/Documents/.dotfiles config core.hooksPath setup/githooks  # compiles zsh .zwc on commit
 
 # 3. build + activate home-manager
 #    first run: minimal profile with dummy secrets, no real key needed
@@ -303,5 +304,276 @@ ydotoold, dunst and the compositor effects, and kills KDE leftovers.
 | `config/home-manager/RAM.md` | idle memory analysis |
 | `config/home-manager/MPV.md` | mpv overheating investigation and fix |
 | `config/home-manager/CAVA.md` | MusicTerm + cava: script vs Hyprland-managed, benchmarked |
-| `setup/readme/*.md` | Nix on Silverblue, partitioning, OSTree versioning |
 | `local/bin/style.md` | bash style guide |
+
+---
+
+## 13. Setup notes
+
+### Partitioning
+
+<https://starbeamrainbowlabs.com/blog/article.php?article=posts%2F441-resize-luks-lvm.html>
+
+```text
+check notebook
+
+- use custom option:
+	- checkmark encrypt 
+	- click auto generate
+	# if it mount /boot/efi of another partition do not use
+	# instead remove and an create new partition for it
+	# in order to do that since auto generate filled all 
+	# empty space must resize the btrf (/ /var /home) down
+	# by ~1Gib use XXXGiB format. 
+	# now create new partion /boot/efi ~1GiB type EFI !
+	#
+	# in the end three new partitions will be created.
+	# XXXGiB BTRFS -> / /var /home
+	#   1GiB fat   -> /boot
+	#  ~1GiB efi   -> /boot/efi
+	# 
+	# after done old oses should be picked up by os-prober
+	# of new os GRUB will be at the new efi partition
+	# dont forget set BIOS boot order to it if old is pinned
+```
+
+### OS and home-manager versioning
+
+to preview
+
+```sudo bootc upgrade --check```
+
+#### System Versioning using OSTree:
+
+it only keeps 3 versions by default  
+	- (staged)
+	- (current)* 
+	- (rollback) 
+
+```
+sudo rpm-ostree status
+or
+sudo ostree admin status
+```
+
+```sudo rpm-ostree rollback``` this is useless if i make sure to sign reboot every time
+
+so best practice is it pin current signed version 
+```sudo ostree admin pin 0```
+
+then proceed with upgrade
+```
+sudo bootc switch ghcr.io/mshnwq/bazzite-hyprland-nix:latest
+reboot
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/mshnwq/bazzite-hyprland-nix:latest
+reboot
+```
+
+if issue is encounter in new upgrade revert to the pin
+
+```sudo ostree admin deploy <CHECKSUM>``` of the pinned .0
+
+to remove that pin
+```sudo ostree admin pin --unpin 2```
+
+#### User Versioning using Home Manager:
+> TODO: could be better with symlinks
+
+to see
+```home-manage generations```
+
+to rollback
+```home-manage switch --rollback```
+
+done
+
+### Nix on Silverblue
+
+<details>
+<summary>What Nix adds to Silverblue</summary>
+
+If you add **Nix** to Fedora Silverblue, you essentially graft part of NixOS’s *flexibility* onto Silverblue’s *immutable base*, and that gives you some interesting hybrid benefits.
+
+Here’s what you gain — and what you don’t:
+
+---
+
+##### **✅ Benefits You Get**
+
+###### 1. **Per-user packages without breaking immutability**
+
+* Nix installs to `/nix/store` in your home or a dedicated partition — no changes to `/usr`.
+* You can install dev tools, CLI utilities, and even GUI apps without touching the base image or using `rpm-ostree`.
+* No need for constant reboots for small software changes.
+
+---
+
+###### 2. **Multiple versions & reproducibility**
+
+* Install different versions of the same package side-by-side:
+
+  ```bash
+  nix-shell -p python310 python312
+  ```
+* Pin exact package versions in `shell.nix` or `flake.nix` for reproducible builds.
+* Makes your dev environments portable — you can copy them to another machine and get the same setup.
+
+---
+
+###### 3. **Temporary or disposable environments**
+
+* `nix-shell` or `nix develop` lets you drop into an isolated shell with specific dependencies without polluting the system.
+* Example:
+
+  ```bash
+  nix-shell -p nodejs git
+  ```
+
+  → leaves no trace once you exit.
+
+---
+
+###### 4. **No dependency hell**
+
+* Each package lives in a unique hash-based path, so no conflicts between versions.
+* Much cleaner than installing stuff into `/usr` or `/opt` in mutable systems.
+
+---
+
+###### 5. **Declarative dev environments**
+
+* You can define your **project dependencies in code** (`flake.nix`), so anyone cloning your repo gets the same tools, regardless of their host OS.
+* Works great for container-based workflows without baking everything into an image.
+
+---
+
+###### 6. **Extra ecosystem**
+
+* Access to 80k+ packages from Nixpkgs, many of which may be newer or patched compared to Fedora RPMs.
+* Can even install stuff Fedora doesn’t package.
+
+---
+
+##### **⚠️ Things You Won’t Get**
+
+* **Full system declarative config** — You won’t be managing your kernel, system services, or `/etc` via Nix like in NixOS.
+* **Atomic rollbacks for Nix-installed software** — Nix has its own rollback, but it’s separate from rpm-ostree rollbacks.
+* **Unified config management** — You’ll now have *two* package managers (Nix + rpm-ostree), which means two worlds to keep track of.
+
+---
+
+##### **💡 Why this combo works well**
+
+Silverblue handles **stability & atomic updates** for the core OS.
+Nix handles **flexible, reproducible, isolated environments** for your user-space needs.
+
+It’s like having:
+
+* **Silverblue** → Your "rock-solid base" that you rarely touch.
+* **Nix** → Your "infinite playground" for dev tools and experiments.
+
+---
+
+If you want, I can write you a **minimal guide for integrating Nix into Silverblue cleanly** so it doesn’t interfere with rpm-ostree. That way you get the benefits without turning your OS into dependency spaghetti.
+
+</details>
+
+<details>
+<summary>Benefits and trade-offs, with sources</summary>
+
+Great question! Adding the **Nix package manager** to **Fedora Silverblue** combines the strengths of both worlds—here’s what you get:
+
+---
+
+#### Benefits of Nix on Silverblue
+
+##### 1. Mutable Package Management on an Immutable Base
+
+* **Install CLI tools easily** via Nix without layering them into the immutable OSTree image.
+* **User-wide and system-wide installs** are possible—no `rpm-ostree install` needed for every little tool. As one user put it:
+
+  > “it gives you a mutable environment while keeping the core system safe.” ([Reddit][1])
+
+##### 2. Speedy, Isolated Execution
+
+* Applications launched via Nix start faster than launching inside Podman containers.
+
+  > “Applications with nix start way faster than starting a podman container.” ([Reddit][1])
+
+##### 3. Proot Availability
+
+* You can use `proot` system-wide with Nix—something not possible with Podman.
+
+  > “proot isn’t available for fedora but it is available with nix so I can have proot system wide with nix…” ([Reddit][1])
+
+##### 4. Declarative User Environments with Home Manager
+
+* Define tool sets, dotfiles, and packages in a reproducible config (using [`home-manager`](https://github.com/nix-community/home-manager)).
+* Activate changes atomically (`home-manager switch`), and keep your environment version-controlled and portable between machines. ([julianhofer.eu][2])
+
+##### 5. Nix’s Superpower: Atomicity, Rollbacks & Isolation
+
+* Nix’s purely functional model—installing packages in hashed directories—means upgrades are atomic, rollbacks are easy, and you can have multiple versions side-by-side. Much like OSTree, but at the package level. ([Wikipedia][3], [GitHub][4])
+
+##### 6. Large Ecosystem & Dependency Management
+
+* Access to over **120,000 packages** across multiple architectures, often more up-to-date than other repos. ([Wikipedia][3])
+* Avoid dependency hell—even conflicting libraries can coexist.
+
+---
+
+#### What You Gain vs. NixOS
+
+* **Reproducibility and declarativity**, but only in your user space—not the entire OS.
+
+  > “you can install packages and configure them in home-manager. This gives a completely reproductible environment for packages.” ([Reddit][5])
+* You don’t get to declare the entire system (like kernel, services, etc.), but Silverblue remains stable and container-friendly.
+* **Less complexity** than switching fully to NixOS if you're comfortable with Fedora base.
+
+  > Nix on Silverblue: easier to use, stays familiar. ([Reddit][6])
+
+---
+
+#### Trade-Offs & Caveats
+
+* **SELinux adjustments**: You may need to set SELinux to permissive or tweak policies to make Nix work smoothly.
+
+  > “only downside is that you need to set SELinux to permissive…” ([Reddit][1])
+* **Compatibility can break** with new Silverblue versions (e.g., issues around Fedora 42 with composefs).
+
+  > “after updating to Silverblue 42, nix does not work anymore…” ([NodeBB Community][7])
+* Setup isn’t trivial—some manual tweaks and community guides (like Determinate Nix installer or other Github Gists) are needed. ([dvlv.co.uk][8], [julianhofer.eu][2])
+
+---
+
+#### Summary Table
+
+| Benefit                         | Description                                                      |
+| ------------------------------- | ---------------------------------------------------------------- |
+| **Mutable CLI environment**     | Install tools without OS layering, in user space                 |
+| **Fast application startup**    | Nix packages launch quicker than container-based tools           |
+| **Proot & isolation**           | Proot available; strong sandboxing and version control           |
+| **Declarative config**          | Home Manager gives reproducible, version-controlled environments |
+| **Atomic installs + rollbacks** | Nix's functional model ensures safe upgrades and easy rollbacks  |
+| **Massive package archive**     | Vast, often bleeding-edge, package repository                    |
+| **Less OS rewrite than NixOS**  | Keeps Silverblue foundation while gaining Nix benefits           |
+| **Tradeoffs**                   | Requires setup effort, SELinux tweaks, may break with updates    |
+
+---
+
+##### Final Take
+
+If you're looking for the **best of both worlds**—a stable, polished Silverblue desktop with the flexibility, speed, and reproducibility of Nix—then integrating Nix (especially with Home Manager) is a powerful boost. You'll still enjoy atomic OS updates and container-friendly workflows, but gain a personal toolkit that's versionable, portable, and fast.
+
+Let me know if you'd like help walking through the setup process or choosing Nix channels and packages!
+
+[1]: https://www.reddit.com/r/Fedora/comments/10pcifp?utm_source=chatgpt.com "Does anyone else use the nix package manager on silverblue?"
+[2]: https://julianhofer.eu/blog/01-silverblue-nix/?utm_source=chatgpt.com "How to install Nix on Fedora Silverblue"
+[3]: https://en.wikipedia.org/wiki/Nix_%28package_manager%29?utm_source=chatgpt.com "Nix (package manager)"
+[4]: https://github.com/fedora-silverblue/issue-tracker/issues/143?utm_source=chatgpt.com "What about Nix??? · Issue #143 · fedora-silverblue/issue-tracker · GitHub"
+[5]: https://www.reddit.com/r/Fedora/comments/1bmgk5d?utm_source=chatgpt.com "Atomicity, Reproducibility, Declarative: Silverblue VS NixOS"
+[6]: https://www.reddit.com/r/linuxquestions/comments/1aj384q?utm_source=chatgpt.com "NixOS or Fedora Silverblue?"
+[7]: https://community.nodebb.org/topic/23590f4e-22aa-474a-bc39-613045fc2023/after-updating-to-fedora-silverblue-42-nix-does-not-work-anymore-obviously-due-to-an-issue-with-composefs.?utm_source=chatgpt.com "after updating to #Fedora #Silverblue 42 #nix does not work anymore, obviously due to an issue with composefs. | NodeBB Community"
+[8]: https://www.dvlv.co.uk/pages/a-beginners-guide-to-fedora-silverblue.html?utm_source=chatgpt.com "A Beginner's Guide to Fedora Silverblue"
+
+</details>

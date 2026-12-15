@@ -182,7 +182,7 @@ overlay sees the results of the ones below it.
 ```mermaid
 flowchart BT
   base["nixpkgs (nixos-unstable)"]
-  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp, guitarpro,<br/>wal-telegram, ini-merge"]
+  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp, guitarpro,<br/>wal-telegram"]
   o1 --> o2["inputs.nixgl.overlay<br/>adds pkgs.nixgl"]
   o2 --> o3["inputs.nur.overlays.default<br/>adds pkgs.nur (Firefox add-ons)"]
   o3 --> o4["overlays/lmms.nix"]
@@ -283,7 +283,7 @@ flowchart LR
 
 | profile | modules |
 |---|---|
-| `minimal` | `default` `pywal` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
+| `minimal` | `default` `pywal` `qt` `greetd` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
 | `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `flatpak` `obsidian` |
 | disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` `discord.stable` |
 
@@ -384,13 +384,12 @@ alphabetical, reshuffled by every constraint any module adds). This is the order
 build, read from its `activate` script:
 
 ```text
-backupNvChad  checkFilesChanged  qtThemeMigrate  checkLinkTargets  writeBoundary
+backupNvChad  checkFilesChanged  checkLinkTargets  writeBoundary
 linkGeneration                      <- the new ~/.config symlinks appear here
 claudeCodeSettings  sops-nix  claudeCodeDenyRules  copyNvChad  installPackages  dconfSettings
-ensureGnuPGDir  ensureMpdDirs  extractTmuxp  flatpaks  hideDesktopEntries  installAnkiAddons
-fontsLinkMigrate  keepassxcConfig  obsidian  obsidianInit  onFilesChange  qtThemeSeed
+extractTmuxp  flatpaks  hideDesktopEntries  installAnkiAddons
+keepassxcConfig  obsidian  obsidianInit  onFilesChange
 reloadSystemd  setupRice  terminalBrowserSkillChoice  walTargetFiles  wlrWhichKey  workmuxWal
-yaziKeymap
 ```
 
 In earlier generations `flatpaks` ran before `linkGeneration`; here it runs after. **A hook
@@ -401,17 +400,18 @@ Where the hooks come from:
 
 | module | hooks |
 |---|---|
-| `pywal` | `setupRice` (one-time rice setup), `fontsLinkMigrate` (removes the old `~/.local/share/fonts` link to the profile; Nix fonts now come from `fonts.fontconfig.enable`) |
-| `pass` | `keepassxcConfig`: merges the declared keys into `keepassxc.ini` with `pkgs/ini-merge`, keeping the keys KeePassXC writes (KeeShare keys, generator settings) |
-| `qt` | `qtThemeMigrate` (`entryBefore checkLinkTargets`: removes the old Kvantum directory links into `~/.cache/wal`), `qtThemeSeed` (fills Papirus-Pywal and kdeglobals from `~/.cache/wal` when missing); `dconfSettings` comes from home-manager (GTK icon theme) |
+| `pywal` | `setupRice` (one-time rice setup) |
+| `pass` | `keepassxcConfig`: merges the declared keys into `keepassxc.ini` with `crudini --merge`, keeping the keys KeePassXC writes (KeeShare keys, generator settings) |
+| `qt` | `dconfSettings` comes from home-manager (GTK icon theme) |
 | `wal` (`modules/wal.nix`) | `walTargetFiles`: creates missing per-target theme copies from `~/.cache/wal` ([§2.14](#214-pywal-themes-waltargets)) |
 | `which-key` / `claude.workmux` | `wlrWhichKey` / `workmuxWal`: re-render the menu and the workmux config, keeping their current colours |
 | `flatpak` | `flatpaks`: installs and removes the apps in `flatpak.apps` (see the header of `programs/flatpak.nix`) |
+| `greetd` | `greetdTheme`: writes the login screen theme when it is missing ([§2.14](#214-pywal-themes-waltargets)) |
 | `mime` | `hideDesktopEntries` |
 | `neovim` | `copyNvchadStyleToml` (`backupNvChad` and `copyNvChad` come from nix4nvchad) |
 | `obsidian` | `obsidianInit` (`obsidian` comes from home-manager's own module) |
-| `tmux` / `yazi` | `extractTmuxp` / `yaziKeymap` (both use sops secrets) |
-| `music` / `pass` / `anki` | `ensureMpdDirs` / `ensureGnuPGDir` / `installAnkiAddons` |
+| `tmux` | `extractTmuxp` (splits the `tmuxp` sops secret into session files) |
+| `anki` | `installAnkiAddons` |
 | sops-nix | `sops-nix` |
 
 Inside a hook, run anything that changes the system through home-manager's `run` helper, so
@@ -529,7 +529,9 @@ target is listed as `manual`. Move it into Nix once it works, then delete the fi
 | `cursor`, `wojak` (manual) | `programs/pywal.nix` | `cursor.wal.enable` | — | `wal-cursor-build`: sources pinned with `fetchFromGitHub` (`mshnwq/cursors`), build tools fetched on first use, one build cached per colour and source rev in `~/.cache/wal/cursors`; `hyprctl setcursor` |
 | `dunst` | `programs/default.nix` | `dunst.wal.enable` | `dunst/dunstrc` | icons into the rice's `assets/`, `dunstctl reload` |
 | `firefox` | `programs/firefox/default.nix` | `firefox.wal.enable` | `pywalfox/colors.json` (the native host is wrapped to read it, `shyfox.nix`) | `pywalfox update` |
+| `opencode` | `programs/claude/default.nix` | `opencode.wal.enable` | `opencode/themes/custom-opencode.json` | `SIGUSR2` to running TUIs: they re-read the theme in place |
 | `glow` | `programs/pywal.nix` | `glow.wal.enable` | `glow/pywal.json` | none |
+| `greetd` | `programs/greetd.nix` | `greetd.wal.enable` | — (writes `colors` and `wall.ppm` to `/var/lib/greetd-pywal`, outside `~` because the greeter runs before login) | `wal-greetd`: the palette plus the wallpaper at 480x270, dimmed; shown at the next logout. Does nothing without that directory, which the NixBootc image creates |
 | `gtt` | `programs/anki.nix` | `gtt.wal.enable` | `gtt/theme.yaml` | none |
 | `hyprland` | `programs/hypr.nix` | `hypr.wal.enable` | `hypr/pywal.lua` (read by `configs/general.lua`) | `hyprctl reload config-only` |
 | `k9s` | `programs/infra.nix` | `k9s.wal.enable` | `k9s/skins/pywal.yaml` | none |
@@ -693,7 +695,7 @@ home-manager/
 │   ├── import-dir.nix     lib.importDir'
 │   └── nixgl-wrapper.nix  lib.nixgl.mkNixGLWrapper
 ├── pkgs/                  this repo's packages, registered in pkgs/overlays.nix
-│                          (wal-telegram, ini-merge, mermaid-ascii, …)
+│                          (wal-telegram, mermaid-ascii, …)
 ├── overlays/              patches to nixpkgs packages + the nixgl/nur overlays
 ├── modules/
 │   ├── wal.nix            the wal.targets option: per-app pywal targets for wal.sh (§2.14)
