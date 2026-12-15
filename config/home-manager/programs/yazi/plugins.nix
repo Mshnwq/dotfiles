@@ -100,13 +100,13 @@ in
       ];
     };
     dupes = {
-      # source = pkgs.yaziPlugins.dupes;
-      source = pkgs.fetchFromGitHub {
-        owner = "mshnwq";
-        repo = "dupes.yazi";
-        rev = "588cea4";
-        hash = "sha256-0XJUQ3O68vQIWauRctlnbhM3YEbY1fyih6WYDCk8rjw=";
-      };
+      source = pkgs.yaziPlugins.dupes;
+      #source = pkgs.fetchFromGitHub {
+      #  owner = "mshnwq";
+      #  repo = "dupes.yazi";
+      #  rev = "588cea4";
+      #  hash = "sha256-0XJUQ3O68vQIWauRctlnbhM3YEbY1fyih6WYDCk8rjw=";
+      #};
       defaultEnable = false;
       initLua = ''
         th.dupes = th.dupes or {}
