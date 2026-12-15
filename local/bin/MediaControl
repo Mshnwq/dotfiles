@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MUSIC_DIR="$HOME/Music"
 COVER=/tmp/cover.png # image will be saved.
 LAST_SONG_FILE="/tmp/last_song.txt"
 BKP_COVER=$(<"$HOME/.config/dots/rices/.wall")
@@ -33,13 +32,18 @@ _mpc() {
 
 # Extract cover art from music file
 extract_cover() {
-  local music_file
-  music_file="$MUSIC_DIR/$("$0" --file)"
-  [[ -f $music_file ]] && {
-    if ffmpeg -i "$music_file" "$COVER" -y &>/dev/null; then
-      echo "$COVER" && return 0
-    fi
-  }
+  # From mpd: the embedded picture, else the album folder's cover.*
+  local file cmd raw="$COVER.tmp"
+  file=$(_mpc current -f %file%) || file=""
+  if [[ -n $file ]]; then
+    for cmd in readpicture albumart; do
+      if _mpc "$cmd" "$file" >"$raw" && [[ -s $raw ]] && magick "${raw}[0]" "$COVER"; then
+        rm -f "$raw"
+        echo "$COVER" && return 0
+      fi
+    done
+  fi
+  rm -f "$raw"
   [[ -f $BKP_COVER ]] && {
     magick "$BKP_COVER" -resize "${THUMBNAIL_SIZE}^" -gravity center -extent "$THUMBNAIL_SIZE" "$COVER" || {
       echo "Warning: Failed to process $BKP_COVER" >&2
@@ -65,13 +69,17 @@ case $1 in
 --song) song=$(_mpc current -f "%artist% - %title%") && echo "${song:-No Song}" ;;
 --status) status=$(_mpc status | awk 'NR==2 { gsub(/[\[\]]/, "", $1); print $1 }' | tr p P) && echo "${status:-Stopped}" ;;
 --notify)
-  COVER=$("$0" --cover) && TITLE=$("$0" --title) && ARTIST=$("$0" --artist)
-  notify-send -r 1001 -i "$COVER" "Now Playing" "${ARTIST}\n${TITLE}"
+  icon=$("$0" --cover) || icon=""
+  dunstify -r 1001 ${icon:+-i "$icon"} "Now Playing" "$("$0" --artist)\n$("$0" --title)"
   ;;
 --cover)
   current_song=$("$0" --song) && last_song=""
   [[ -f $LAST_SONG_FILE ]] && last_song=$(<"$LAST_SONG_FILE")
-  [[ "$current_song" != "$last_song" ]] && extract_cover && echo "$current_song" >"$LAST_SONG_FILE"
+  if [[ $current_song == "$last_song" && -f $COVER ]]; then
+    echo "$COVER"
+  else
+    extract_cover && echo "$current_song" >"$LAST_SONG_FILE"
+  fi
   ;;
 # time checks
 --position) position=$(_mpc status %currenttime%) && echo "${position:-0:00}" ;;

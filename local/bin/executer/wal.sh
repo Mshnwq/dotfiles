@@ -11,6 +11,8 @@ export PATH="$HOME/.local/bin/executer:$HOME/.local/bin:$PATH"
 # and one loop, _supervise, owns those files, the timeouts and the result.
 LOG_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/wal/logs"
 LOG_KEEP=20
+# Config dir, also for the hooks in targets.sh and hooks.d.
+CFG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 # Seconds a target may run before it is killed; wal.targets.<name>.timeout
 # (targets.sh) overrides it per target.
 WAL_TIMEOUT=120
@@ -19,10 +21,10 @@ RUN_DIR=""
 WAL_TARGET=""
 SUMMARY=""
 # shellcheck disable=SC2034 # read by the kitty hook in targets.sh
-KITTY_CONF="$XDG_CONFIG_HOME/kitty/kitty.conf"
+KITTY_CONF="$CFG_HOME/kitty/kitty.conf"
 # shellcheck disable=SC2034 # read by the kitty hook in targets.sh
 TMUX_SOCKET="$XDG_RUNTIME_DIR/init-term-kitty.sock"
-WALL="$HOME/.config/dots/rices/.wall"
+WALL="$CFG_HOME/dots/rices/.wall"
 [[ -f $WALL ]] || exit 1
 
 wallpaper_path="$(<"$WALL")"
@@ -381,8 +383,7 @@ _kitty_sockets() {
   done
 }
 
-
-_claude() { python3 "$HOME/Documents/.dotfiles/config/home-manager/programs/claude/gen-theme.py" "$HOME/.cache/wal/colors.json" "$HOME/.config/Claude/claude-desktop-bin.jsonc"; }
+_claude() { python3 "$HOME/Documents/.dotfiles/config/home-manager/programs/claude/gen-theme.py" "$HOME/.cache/wal/colors.json" "$CFG_HOME/Claude/claude-desktop-bin.jsonc"; }
 
 auto=(
   #"anki" # archived: its closewindow call needs porting to the Lua dispatcher
@@ -403,7 +404,7 @@ unlisted=()
 WAL_KEEP=(colors colors.json colors.sh colors-alacritty.toml colors-waybar.css colors-zathura)
 _prune_builtin() {
   local dir="$1" wal_bin name
-  local user_templates="${XDG_CONFIG_HOME:-$HOME/.config}/wal/templates"
+  local user_templates="$CFG_HOME/wal/templates"
   wal_bin=$(readlink -f "$(command -v wal)") || return 0
   for name in "${wal_bin%/bin/wal}"/lib/python3*/site-packages/pywal/templates/*; do
     name=${name##*/}
@@ -414,7 +415,7 @@ _prune_builtin() {
 
 # TARGETS: modules/wal.nix generates this from the wal.targets option. It adds
 # _<name> functions and appends to auto/manual (e.g. telegram, flatpak.nix).
-TARGETS="${XDG_CONFIG_HOME:-$HOME/.config}/wal/targets.sh"
+TARGETS="$CFG_HOME/wal/targets.sh"
 # shellcheck source=/dev/null
 [[ -f $TARGETS ]] && source "$TARGETS"
 
@@ -422,7 +423,7 @@ TARGETS="${XDG_CONFIG_HOME:-$HOME/.config}/wal/targets.sh"
 # hooks.d/<name>.sh, when it exists, runs instead of _<name> (from wal.sh or
 # targets.sh). It is sourced, so it sees _relaunch, log, $WAL_CACHE, $color*.
 # A script with no matching target is listed as manual, to try new ones out.
-HOOKS_D="${XDG_CONFIG_HOME:-$HOME/.config}/wal/hooks.d"
+HOOKS_D="$CFG_HOME/wal/hooks.d"
 for hook in "$HOOKS_D"/*.sh; do
   [[ -f $hook ]] || continue
   name="${hook##*/}" && name="${name%.sh}"
@@ -550,7 +551,7 @@ case $1 in
   USE_PINS=1
   _start_run "--all $wallpaper_path"
   if wal -sti "$wallpaper_path" 2>&1 | _strip_ansi | _to_runlog; then
-    # _prune_builtin "$WAL_CACHE"
+    _prune_builtin "$WAL_CACHE"
     log "pywal done"
   else
     error "pywal failed (exit: $?)"
