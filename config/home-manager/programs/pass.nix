@@ -53,18 +53,18 @@ in
     PASSWORD_STORE_DIR = "${config.xdg.dataHome}/pass";
     GNUPGHOME = "${config.xdg.dataHome}/gnupg";
   };
-  home.activation.keepassxcConfig = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p "${config.xdg.configHome}/keepassxc"
-    run ${lib.getExe pkgs.ini-merge} "${config.xdg.configHome}/keepassxc/keepassxc.ini" ${keepassxcSettings}
-  '';
-
-  # Ensure directory exists with secure permissions
-  home.activation.ensureGnuPGDir =
+  home.activation.keepassxcConfig =
     inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
       ''
-        mkdir -p ${config.xdg.dataHome}/{pass,gnupg}
-        chmod 700 ${config.xdg.dataHome}/{pass,gnupg}
+        run mkdir -p "${config.xdg.configHome}/keepassxc"
+        run ${lib.getExe pkgs.ini-merge} "${config.xdg.configHome}/keepassxc/keepassxc.ini" ${keepassxcSettings}
       '';
+
+  # Ensure directory exists with secure permissions
+  systemd.user.tmpfiles.rules = [
+    "d ${config.xdg.dataHome}/pass 0700 - - -"
+    "d ${config.xdg.dataHome}/gnupg 0700 - - -"
+  ];
 
   # Override gpg-agent systemd user unit to pass GNUPGHOME
   systemd.user.services."gpg-agent" = {

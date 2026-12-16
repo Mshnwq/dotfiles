@@ -59,6 +59,8 @@ let
     };
   };
 
+  keymapToml = (pkgs.formats.toml { }).generate "keymap.toml" mergedKeymap;
+
   # Import base settings and merge with enabled plugin settings
   baseSettings = import ./settings.nix { };
   pluginsSettings = lib.mapAttrsToList (
@@ -151,19 +153,21 @@ in
     };
 
     sops.secrets.yazi-goto.mode = "0400";
-    home.activation.yaziKeymap = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      baseToml=${(pkgs.formats.toml { }).generate "keymap.toml" mergedKeymap}
-      target="${config.home.homeDirectory}/.config/yazi/keymap.toml"
-      cat "$baseToml" > "$target"
-      ${lib.optionalString (config.yazi.sops.enable) ''
-        secret="${config.sops.secrets."yazi-goto".path}"
-        if [ -f "$secret" ]; then
-          cat "$secret" >> "$target"
-        else
-          echo "Yazi secret not found: $secret"
-        fi
-      ''}
-    '';
+    # keymap.toml is the generated keymap, with the yazi-goto secret appended when sops
+    # is on: sops-nix renders that at runtime, so the secret stays out of the store.
+    xdg.configFile."yazi/keymap.toml" = lib.mkIf (!cfg.sops.enable) {
+      force = true;
+      source = keymapToml;
+    };
+    sops.templates = lib.mkIf cfg.sops.enable {
+      "yazi-keymap.toml" = {
+        path = "${config.xdg.configHome}/yazi/keymap.toml";
+        file = pkgs.concatText "yazi-keymap.toml" [
+          keymapToml
+          (pkgs.writeText "yazi-goto" config.sops.placeholder.yazi-goto)
+        ];
+      };
+    };
   }
   # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
   // lib.optionalAttrs (options ? wal) {

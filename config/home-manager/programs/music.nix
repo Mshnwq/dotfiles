@@ -2,7 +2,6 @@
   lib,
   pkgs,
   config,
-  inputs,
   ...
 }:
 let
@@ -52,7 +51,7 @@ in
             pids=$(pgrep -u "$UID" -x rmpc) || { warn "rmpc is not active"; return 0; }
             for pid in $pids; do
               ${lib.getExe config.programs.rmpc.package} remote --pid "$pid" set theme \
-                "''${XDG_CONFIG_HOME:-$HOME/.config}/rmpc/themes/pywal.ron" || return 1
+                "$CFG_HOME/rmpc/themes/pywal.ron" || return 1
             done
           '';
         };
@@ -110,16 +109,12 @@ in
     }
   '';
 
-  home.activation.ensureMpdDirs =
-    inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
-      ''
-        mkdir -p "${config.xdg.dataHome}/mpd"
-        chmod 700 "${config.xdg.dataHome}/mpd"
-        mkdir -p "${config.xdg.stateHome}/mpd"
-        chmod 700 "${config.xdg.stateHome}/mpd"
-        mkdir -p "${config.xdg.dataHome}/mpd/playlists"
-        [[ -p ${fifo} ]] || mkfifo -m 600 ${fifo}
-      '';
+  systemd.user.tmpfiles.rules = [
+    "d ${config.xdg.dataHome}/mpd 0700 - - -"
+    "d ${config.xdg.dataHome}/mpd/playlists 0755 - - -"
+    "d ${config.xdg.stateHome}/mpd 0700 - - -"
+    "p ${fifo} 0600 - - -"
+  ];
 
   systemd.user.services.mpd = {
     Unit = {
