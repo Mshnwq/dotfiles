@@ -1,10 +1,25 @@
 # programs/pass.nix
 {
+  lib,
   pkgs,
   config,
   inputs,
   ...
 }:
+let
+  # KeePassXC also writes keepassxc.ini itself (KeeShare keys, generator length, ...),
+  # so a home-manager link (programs.keepassxc.settings) would make it read-only and drop
+  # those. These keys are merged into it at every switch instead (pkgs/ini-merge); every
+  # other key stays as KeePassXC wrote it. ConfigVersion is left to KeePassXC: forcing it
+  # would undo its own config migrations.
+  keepassxcSettings = (pkgs.formats.ini { }).generate "keepassxc-settings.ini" {
+    Browser.Enabled = true; # keepassxc-browser (programs/firefox)
+    GUI = {
+      ApplicationTheme = "classic";
+      TrayIconAppearance = "monochrome-light";
+    };
+  };
+in
 {
   home.packages = with pkgs; [
     pass
@@ -38,6 +53,11 @@
     PASSWORD_STORE_DIR = "${config.xdg.dataHome}/pass";
     GNUPGHOME = "${config.xdg.dataHome}/gnupg";
   };
+  home.activation.keepassxcConfig = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run mkdir -p "${config.xdg.configHome}/keepassxc"
+    run ${lib.getExe pkgs.ini-merge} "${config.xdg.configHome}/keepassxc/keepassxc.ini" ${keepassxcSettings}
+  '';
+
   # Ensure directory exists with secure permissions
   home.activation.ensureGnuPGDir =
     inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]

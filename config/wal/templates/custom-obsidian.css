@@ -41,3 +41,14 @@
 .notice {{
     border: 1px solid {color8};
 }}
+
+/* Notebook Navigator. !important outranks the values Style Settings injects from its
+   data.json, which it only reads at startup; here they reload with the theme. */
+body.theme-dark {{
+    --nn-theme-calendar-day-today-bg: {color8} !important;
+    --nn-theme-calendar-day-active-border-color: {color8} !important;
+    --nn-theme-navitem-selected-bg: {color8} !important;
+    --nn-theme-tag-positive-bg: {color8} !important;
+    --nn-theme-tag-negative-bg: {color5} !important;
+    --nn-theme-file-selected-bg: {color8} !important;
+}}

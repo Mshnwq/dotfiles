@@ -3,6 +3,7 @@
   lib,
   pkgs,
   config,
+  options,
   inputs,
   ...
 }:
@@ -117,6 +118,12 @@ in
     default = false;
   };
 
+  options.yazi.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Theme yazi per wal run and restart FileTerm (wal.targets.yazi, modules/wal.nix).";
+  };
+
   config = {
     yazi.pluginSettings = lib.mapAttrs (name: plugin: {
       enable = lib.mkDefault plugin.defaultEnable;
@@ -157,5 +164,17 @@ in
         fi
       ''}
     '';
+  }
+  # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
+  // lib.optionalAttrs (options ? wal) {
+    wal.targets.yazi = {
+      # off: theme.toml still links to the global ~/.cache/wal render, with no restart.
+      mode = lib.mkDefault (if cfg.wal.enable then "auto" else "off");
+      files."yazi/theme.toml" = "custom-yazi.toml";
+      # app:theme makes yazi re-read theme.toml in place (26.9; tested on scratch instances);
+      # receiver 0 broadcasts to every running yazi, so no restart and no tab saving.
+      # No yazi running: ya fails, which is fine.
+      hook = lib.mkDefault "${config.programs.yazi.package}/bin/ya emit-to 0 app:theme 2>/dev/null || true";
+    };
   };
 }

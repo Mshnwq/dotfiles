@@ -1,0 +1,85 @@
+# serie, minimal: only the graph and the hash in the commit list. Same colours
+# and difftastic commands as custom-serie.toml (serie reads ONE config file,
+# so this repeats them; keep the two in sync), rendered to
+# ~/.cache/wal/custom-serie-minimal.toml and linked to ~/.config/serie/minimal.toml
+# by programs/default.nix. Use it with:
+#   SERIE_CONFIG_FILE=~/.config/serie/minimal.toml serie
+#
+# Text colours are ANSI names, so they follow kitty's palette (= pywal) live,
+# without a re-render. Only the graph lanes are images and must be #RRGGBB, so
+# those come from this template. pywal's palette is one blue-violet hue
+# (color1-6 run dark to light), so hues like red/green are not available: roles
+# are separated by lightness, picked by contrast against the background:
+#   white 10.8  bright-cyan 6.2  bright-magenta 5.2  blue 3.9  yellow 3.5
+#   (yellow = color3 = the tmux session-block colour; dark-gray = color8 = the
+#   tmux active-window box)
+#
+# In a wal template literal braces are doubled, so each serie variable
+# (target_hash, marked_hash, area_width) is written with four braces each side
+# here and comes out with two.
+
+[core.option]
+# draws the graph image through tmux as well as in kitty
+protocol = "kitty-unicode"
+
+[ui.list]
+# the commit list: graph and hash only (default adds marker, subject, name, date)
+columns = ["graph", "hash"]
+
+[graph.color]
+# alternate light and dark shades so neighbouring lanes stay apart
+branches = ["{color7}", "{color4}", "{color6}", "{color2}", "{color5}", "{color8}"]
+
+[color]
+list_selected_fg = "white"
+list_selected_bg = "dark-gray"
+ref_selected_fg = "white"
+ref_selected_bg = "dark-gray"
+list_head_fg = "white"
+list_subject_fg = "reset"
+list_name_fg = "bright-cyan"
+list_hash_fg = "bright-magenta"
+list_date_fg = "blue"
+list_ref_paren_fg = "blue"
+list_ref_branch_fg = "bright-magenta"
+list_ref_remote_branch_fg = "bright-cyan"
+list_ref_tag_fg = "yellow"
+list_ref_stash_fg = "blue"
+# search hits: background-coloured text on the session-block colour (color3)
+list_match_fg = "black"
+list_match_bg = "yellow"
+detail_label_fg = "blue"
+detail_name_fg = "reset"
+detail_date_fg = "reset"
+detail_email_fg = "blue"
+detail_hash_fg = "reset"
+detail_ref_branch_fg = "bright-magenta"
+detail_ref_remote_branch_fg = "bright-cyan"
+detail_ref_tag_fg = "yellow"
+detail_file_change_add_fg = "bright-cyan"
+detail_file_change_modify_fg = "bright-magenta"
+detail_file_change_delete_fg = "blue"
+detail_file_change_move_fg = "yellow"
+help_block_title_fg = "bright-cyan"
+help_key_fg = "bright-magenta"
+status_info_fg = "bright-cyan"
+status_success_fg = "bright-cyan"
+status_warn_fg = "bright-magenta"
+status_error_fg = "white"
+divider_fg = "dark-gray"
+
+[keybind]
+# d: this commit through difftastic; D: marked commit (m) to this one
+user_command_1 = ["d"]
+user_command_2 = ["shift-d"]
+
+[core.user_command]
+tab_width = 4
+
+[core.user_command.commands_1]
+name = "difft"
+commands = ["env", "DFT_COLOR=always", "DFT_WIDTH={{{{area_width}}}}", "git", "-c", "diff.external=difft", "show", "--ext-diff", "--format=", "{{{{target_hash}}}}"]
+
+[core.user_command.commands_2]
+name = "difft from mark"
+commands = ["env", "DFT_COLOR=always", "DFT_WIDTH={{{{area_width}}}}", "git", "-c", "diff.external=difft", "diff", "--ext-diff", "{{{{marked_hash}}}}", "{{{{target_hash}}}}"]

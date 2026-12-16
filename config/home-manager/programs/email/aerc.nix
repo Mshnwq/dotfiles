@@ -1,5 +1,6 @@
 # programs/email/aerc.nix
 {
+  lib,
   pkgs,
   config,
   ...
@@ -82,4 +83,23 @@ in
       };
     };
   };
+
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.aerc.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour aerc per wal run (wal.targets.aerc, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.aerc = {
+          mode = lib.mkDefault (if config.aerc.wal.enable then "auto" else "off");
+          files."aerc/stylesets/default" = "custom-aerc";
+        };
+      }
+    )
+  ];
 }

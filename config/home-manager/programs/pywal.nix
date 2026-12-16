@@ -1,5 +1,6 @@
 # programs/pywal.nix
 {
+  lib,
   pkgs,
   config,
   inputs,
@@ -12,39 +13,8 @@ let
   state = config.xdg.stateHome;
   cfg = config.xdg.configHome;
   cache = config.xdg.cacheHome;
-  home = config.home.homeDirectory;
-
-  # ~/.config/builddir lets the user point big theme-build clones (cursors,
-  # qbittorrent) somewhere other than the default, e.g. a tmpfs. Fall back to
-  # a sane default so the flake still evaluates on a machine that hasn't
-  # created the file yet.
-  builddirFile = "${cfg}/builddir";
-  builddir =
-    if builtins.pathExists builddirFile then
-      builtins.replaceStrings [ "~" ] [ home ] (builtins.readFile builddirFile)
-    else
-      "${home}/Documents/.build";
 
   walCache = "${cache}/wal";
-  walLinks = {
-    "cava/config" = "${walCache}/custom-cava";
-    "dunst/dunstrc" = "${walCache}/custom-dunstrc";
-    "gtt/theme.yaml" = "${walCache}/custom-gtt.yaml";
-    "yazi/theme.toml" = "${walCache}/custom-yazi.toml";
-    "tmux/pywal.conf" = "${walCache}/custom-tmux.conf";
-    "glow/pywal.json" = "${walCache}/custom-glow.json";
-    "zathura/zathurarc" = "${walCache}/colors-zathura"; # Ctrl+r toggle recolor
-    "rofi/shared.rasi" = "${walCache}/custom-rofi.rasi";
-    "aerc/stylesets/default" = "${walCache}/custom-aerc";
-    "k9s/skins/pywal.yaml" = "${walCache}/custom-k9s.yaml";
-    "mpv/themes/pywal.conf" = "${walCache}/custom-mpv.conf";
-    "rmpc/themes/pywal.ron" = "${walCache}/custom-rmpc.ron";
-    "btop/themes/pywal.theme" = "${walCache}/custom-btop.theme";
-    "kitty/custom-kitty.conf" = "${walCache}/custom-kitty.conf";
-    "hypr/configs/pywal.lua" = "${walCache}/custom-hyprland.lua";
-    "waybar/colors-waybar.css" = "${walCache}/colors-waybar.css";
-    "alacritty/colors-alacritty.toml" = "${walCache}/colors-alacritty.toml";
-  };
 
   # --- first-run rice setup -----------------------------------------------
   # Replaces `ujust install-rice` (setup/theme.sh). ~/.config/dots is stowed
@@ -136,8 +106,8 @@ let
       fi
     fi
 
-    # 4. generate the colour cache. This is the step that makes every walLinks
-    #    symlink above resolve - until wal has run once they all dangle.
+    # 4. generate the colour cache. Every wal.targets copy (and the "off" links)
+    #    starts from it; walTargetFiles seeds the copies on the next switch.
     if [ ! -f "${walCache}/colors" ]; then
       wall=$(cat "${dotsDir}/rices/.wall")
       if [ -f "$wall" ]; then
@@ -196,135 +166,131 @@ let
     exit 1
   '';
 
-  # Shared by the cursor/qbittorrent setup scripts below.
-  cloneIfMissingFn = ''
-    clone_if_missing() {
-      local url="$1" dest="$2"
-      if [ ! -d "$dest" ]; then
-        ${pkgs.git}/bin/git clone "$url" "$dest"
-      fi
-    }
-  '';
+  # Cursor themes (wal.targets.cursor / wojak). The build tools are pinned to this
+  # nixpkgs but kept out of the closure (inkscape alone is large): the builder
+  # fetches them from cache.nixos.org on its first build, like qbit's rcc.
+  lazy = p: builtins.unsafeDiscardStringContext "${p}";
+  cursorTools = map lazy (
+    with pkgs;
+    [
+      inkscape
+      xcursorgen
+      catppuccin-whiskers
+      zip
+      just
+      python3
+    ]
+  );
+  cursorPython = map lazy (
+    with pkgs.python3Packages;
+    [
+      pyside6
+      shiboken6
+    ]
+  );
+  cursorStorePaths = cursorTools ++ cursorPython;
+  # The cursor sources (github.com/mshnwq/cursors). The build copies them, so this
+  # is the only source; bump rev + hash here to change them.
+  cursorSrc = pkgs.fetchFromGitHub {
+    owner = "mshnwq";
+    repo = "cursors";
+    rev = "6032da35971b9cbc2d478b5e4a95d2488a1529e0";
+    hash = "sha256-/N4VGQzkr4rV6/C2Y3MPX3jqlNMUxdeBfpQNeH3p9E4=";
+  };
+  cursorBuild = pkgs.writeShellScript "wal-cursor-build" ''
+    # usage: wal-cursor-build <default|soy> <#rrggbb>
+    # Builds catppuccin-mocha-pywal-cursors for one colour into the wal cache (reused
+    # on a hit; keyed by source rev too, so a bump rebuilds) and points the icon
+    # theme at it. The sources come from the store and are copied, never edited.
+    set -euo pipefail
+    variant=$1 color=''${2#\#} repo=${cursorSrc}
+    builds="${walCache}/cursors"
+    out="$builds/$variant-$color-${builtins.substring 0 7 cursorSrc.rev}"
+    link="${share}/icons/catppuccin-mocha-pywal-cursors"
 
-  linkWalTheme = pkgs.writeShellScript "pywal-link-theme" ''
-    ${builtins.concatStringsSep "\n" (
-      builtins.map (
-        target:
-        let
-          dir = builtins.dirOf "${cfg}/${target}";
-        in
-        ''
-          mkdir -p "${dir}"
-          ln -sf "${walLinks.${target}}" "${cfg}/${target}"
-        ''
-      ) (builtins.attrNames walLinks)
-    )}
+    if [[ ! -d $out ]]; then
+      [[ -f $repo/src/$variant.svg ]] || { echo "wal-cursor-build: no $repo/src/$variant.svg" >&2 && exit 1; }
+      # Pinned tools, outside the closure: fetch whatever a GC removed.
+      missing=()
+      for p in ${lib.concatStringsSep " " cursorStorePaths}; do
+        [[ -e $p ]] || missing+=("$p")
+      done
+      ((''${#missing[@]} == 0)) || nix-store --realise "''${missing[@]}" >/dev/null
 
-    # TODO: should be if guitar pro is enabled
-    mkdir -p "$HOME/Documents/GP8"
-  '';
-
-  setupKvantumTheme = pkgs.writeShellScript "pywal-setup-kvantum" ''
-    mkdir -p "${cfg}/Kvantum"
-    mkdir -p "${cache}/wal/Plasma"/{Pywal,PywalNT}
-    ln -sf "${cache}/wal/Plasma/Pywal" "${cfg}/Kvantum/Pywal"
-    ln -sf "${cache}/wal/Plasma/PywalNT" "${cfg}/Kvantum/PywalNT"
-
-    mkdir -p "${share}/color-schemes"
-    ln -sf "${cache}/wal/Plasma/color-scheme.colors" "${share}/color-schemes/Pywal.colors"
-
-    kvantum_file="${cfg}/Kvantum/kvantum.kvconfig"
-    if [ ! -f "$kvantum_file" ]; then
-      echo -e "[General]\ntheme=Pywal\n\n[Applications]\nPywalNT=gwenview, systemsettings" > "$kvantum_file"
+      mkdir -p "$builds"
+      tmp=$(mktemp -d "$builds/.build.XXXXXX")
+      trap 'rm -rf "$tmp"' EXIT
+      cp -r "$repo"/{build,justfile,scripts,src,AUTHORS,LICENSE} "$tmp"/
+      chmod -R u+w "$tmp" # store copies are read-only
+      cp "$tmp/src/$variant.svg" "$tmp/src/svgs/default.svg"
+      sed -i -E 's|(replace\(from="FF0000", to=")[^"]*(")|\1'"$color"'\2|' "$tmp/src/templates/svgs.tera"
+      (
+        cd "$tmp"
+        PATH="${
+          lib.concatMapStringsSep ":" (p: "${p}/bin") cursorTools
+        }:$PATH" PYTHONPATH="${
+          lib.concatMapStringsSep ":" (
+            p: "${p}/${pkgs.python3.sitePackages}"
+          ) cursorPython
+        }" just build mocha pywal
+      )
+      cp -r "$tmp/dist/catppuccin-mocha-pywal-cursors" "$tmp/out"
+      mv "$tmp/out" "$out"
     fi
+
+    mkdir -p "''${link%/*}"
+    ln -sfn "$out" "$link"
+  '';
+  cursorHook = variant: ''
+    [[ -n $color3 ]] || return 1
+    ${cursorBuild} ${variant} "$color3"
+    hyprctl setcursor 'Catppuccin Mocha Pywal' 18
   '';
 
-  fetchWalTelegram = pkgs.writeShellScript "pywal-fetch-wal-telegram" ''
-    if [ ! -x "$HOME/.local/bin/wal-telegram" ]; then
-      ${pkgs.curl}/bin/curl -fsSL https://raw.githubusercontent.com/guillaumeboehm/wal-telegram/refs/heads/master/colors.wt-constants > "$HOME/.local/bin/colors.wt-constants"
-      ${pkgs.curl}/bin/curl -fsSL https://raw.githubusercontent.com/guillaumeboehm/wal-telegram/refs/heads/master/wal-telegram > "$HOME/.local/bin/wal-telegram"
-      chmod +x "$HOME/.local/bin/wal-telegram"
-      # Dont forget to set in telegram app to ~/.cache/wal/wal.tdesktop-theme
-    fi
-  '';
-
-  setupCursorTheme = pkgs.writeShellScript "pywal-setup-cursors" ''
-    ${cloneIfMissingFn}
-    BUILDDIR=${builddir}
-
-    clone_if_missing https://github.com/mshnwq/cursors "$BUILDDIR/cursors"
-    mkdir -p "$BUILDDIR/cursors/dist"
-    mkdir -p "${share}/icons"
-    ln -sf "$BUILDDIR/cursors/dist/catppuccin-mocha-pywal-cursors" \
-        "${share}/icons/catppuccin-mocha-pywal-cursors"
-    mkdir -p "${cache}/wal/cursors"
-  '';
-
-  setupKeepassxcConfig = pkgs.writeShellScript "pywal-setup-keepassxc" ''
-    mkdir -p "${cfg}/keepassxc"
-    keepass_file="${cfg}/keepassxc/keepassxc.ini"
-    if [ ! -f "$keepass_file" ]; then
-      cat > "$keepass_file" <<'EOF'
-    [General]
-    ConfigVersion=2
-
-    [Browser]
-    CustomProxyLocation=
-    Enabled=true
-
-    [GUI]
-    TrayIconAppearance=monochrome-light
-    ApplicationTheme=classic
-
-    [PasswordGenerator]
-    AdditionalChars=
-    ExcludedChars=
-    EOF
-    fi
-  '';
-
-  setupQbittorrentTheme = pkgs.writeShellScript "pywal-setup-qbittorrent" ''
-    ${cloneIfMissingFn}
-    BUILDDIR=${builddir}
-
-    if [ ! -d "$BUILDDIR/qbittorrent" ]; then
-      clone_if_missing https://github.com/catppuccin/qbittorrent "$BUILDDIR/qbittorrent"
-      sed -i -e :a -e '$d;N;2,3ba' -e 'P;D' "$BUILDDIR/qbittorrent/tools/build"
-      echo 'rcc src/catppuccin-pywal/resources.qrc -o dist/catppuccin-pywal.qbtheme -binary' >> "$BUILDDIR/qbittorrent/tools/build"
-    fi
-    mkdir -p "${cache}/wal/qbit"/{icons/pywal,catppuccin-pywal}
-    ln -sf "${cache}/wal/qbit/catppuccin-pywal" \
-      "$BUILDDIR/qbittorrent/src/catppuccin-pywal"
-    ln -sf "${cache}/wal/qbit/icons/pywal" \
-      "$BUILDDIR/qbittorrent/src/icons/pywal"
-  '';
-
-  linkFonts = pkgs.writeShellScript "pywal-link-fonts" ''
-    FONTS_DIR="$HOME/.local/share/fonts"
-    if [ ! -d "$FONTS_DIR" ]; then
-      ln -sf "${state}/nix/profile/share/fonts" "$FONTS_DIR"
-    fi
-  '';
-
-  installPapirusIcons = pkgs.writeShellScript "pywal-install-papirus-icons" ''
-    ICONS_DIR="$HOME/.local/share/icons"
-    if [ ! -d "$ICONS_DIR/Papirus" ]; then
-      ICONS_VERSION="20250501"
-      mkdir -p "$ICONS_DIR"
-      tmp=$(mktemp --suffix=.zip)
-      ${pkgs.curl}/bin/curl -L --fail -o "$tmp" \
-        https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/$ICONS_VERSION.zip
-      ${pkgs.unzip}/bin/unzip "$tmp" -d "$ICONS_DIR"
-      rm -f "$tmp"
-      ZIPROOT="papirus-icon-theme-$ICONS_VERSION"
-      mv "$ICONS_DIR/$ZIPROOT/Papirus" "$ICONS_DIR/"
-      mv "$ICONS_DIR/$ZIPROOT/Papirus-Dark" "$ICONS_DIR/"
-      mv "$ICONS_DIR/$ZIPROOT/Papirus-Light" "$ICONS_DIR/"
-      rm -rf "$ICONS_DIR/$ZIPROOT"
-    fi
-  '';
 in
 {
+  # pywal targets for the cursor theme (modules/wal.nix). wojak is the "soy" variant, picker only.
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.glow.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour glow per wal run (wal.targets.glow, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.glow = {
+          mode = lib.mkDefault (if config.glow.wal.enable then "auto" else "off");
+          files."glow/pywal.json" = "custom-glow.json";
+        };
+      }
+    )
+    (
+      { config, ... }:
+      {
+        options.cursor.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Rebuild the pywal cursor theme per wal run (wal.targets.cursor / wojak).";
+        };
+        config.wal.targets = lib.mkIf config.cursor.wal.enable {
+          cursor = {
+            mode = lib.mkDefault "auto";
+            hook = lib.mkDefault (cursorHook "default");
+            timeout = lib.mkDefault 600; # first build after a GC fetches inkscape & co.
+          };
+          wojak = {
+            mode = lib.mkDefault "manual";
+            hook = lib.mkDefault (cursorHook "soy");
+            timeout = lib.mkDefault 600;
+          };
+        };
+      }
+    )
+  ];
+
   home.packages =
     with pkgs;
     [
@@ -333,14 +299,17 @@ in
       pywal16
       highlight
       imagemagick
-      papirus-folders # cli tool
-      kdePackages.qtstyleplugin-kvantum
       noto-fonts # has the ancient texts
     ]
     ++ (with pkgs.nerd-fonts; [
       symbols-only
       jetbrains-mono
     ]);
+
+  # Nix fonts (noto, nerd-fonts above): home-manager adds the profile's font
+  # directories to fontconfig (conf.d/10-hm-fonts.conf). Replaces the linkFonts
+  # activation that symlinked ~/.local/share/fonts to the profile.
+  fonts.fontconfig.enable = true;
 
   # Arabic generic-family mapping.
   #
@@ -393,27 +362,28 @@ in
   #   sans-serif:charset=0627  Noto Kufi Arabic    ->  Noto Sans Arabic
   #   monospace:charset=0627   Noto Nastaliq Urdu  ->  Noto Sans Arabic
   #   serif:charset=0627       Noto Naskh Arabic (already correct)
-  home.file."${config.xdg.configHome}/fontconfig/conf.d/66-arabic-fallback.conf" = {
-    force = true;
-    text = ''
-      <?xml version="1.0"?>
-      <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-      <fontconfig>
-        <alias binding="same">
-          <family>sans-serif</family>
-          <prefer><family>Noto Sans</family><family>Noto Sans Arabic</family></prefer>
-        </alias>
-        <alias binding="same">
-          <family>serif</family>
-          <prefer><family>Noto Serif</family><family>Noto Naskh Arabic</family></prefer>
-        </alias>
-        <alias binding="same">
-          <family>monospace</family>
-          <prefer><family>Adwaita Mono</family><family>Noto Sans Arabic</family></prefer>
-        </alias>
-      </fontconfig>
-    '';
-  };
+  home.file."${config.xdg.configHome}/fontconfig/conf.d/66-arabic-fallback.conf" =
+    {
+      force = true;
+      text = ''
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        <fontconfig>
+          <alias binding="same">
+            <family>sans-serif</family>
+            <prefer><family>Noto Sans</family><family>Noto Sans Arabic</family></prefer>
+          </alias>
+          <alias binding="same">
+            <family>serif</family>
+            <prefer><family>Noto Serif</family><family>Noto Naskh Arabic</family></prefer>
+          </alias>
+          <alias binding="same">
+            <family>monospace</family>
+            <prefer><family>Adwaita Mono</family><family>Noto Sans Arabic</family></prefer>
+          </alias>
+        </fontconfig>
+      '';
+    };
 
   # https://github.com/charmbracelet/glamour/blob/master/styles/gallery/README.md
   home.file."${config.xdg.configHome}/glow/glow.yml" = {
@@ -422,6 +392,33 @@ in
       style: "${config.xdg.configHome}/glow/pywal.json"
       width: 80
     '';
+  };
+
+  # The OS image gives every /usr directory mtime 0, so fontconfig never sees that an
+  # image update changed /usr/share/fonts and keeps its cache for it forever. Nix-built
+  # apps (kitty, Firefox, zapzap) then pick fonts that no longer exist: Arabic resolved to
+  # the removed google-noto-vf/NotoSansArabic[wght].ttf and fell back to boxes. This
+  # rescans /usr/share/fonts once per login, only when its file list changed (~20 ms
+  # check, ~2 s rescan).
+  systemd.user.services.fontconfig-usr-refresh = {
+    Unit.Description = "Rescan /usr/share/fonts after an OS image changed it";
+    Service = {
+      Type = "oneshot";
+      ExecStart = toString (
+        pkgs.writeShellScript "fontconfig-usr-refresh" ''
+          set -eu
+          stamp="${cache}/fontconfig/usr-fonts.stamp"
+          sum=$(${pkgs.findutils}/bin/find /usr/share/fonts -type f -printf '%p %s\n' \
+            | ${pkgs.coreutils}/bin/sort | ${pkgs.coreutils}/bin/md5sum)
+          [ "$sum" = "$(cat "$stamp" 2>/dev/null)" ] && exit 0
+          ${pkgs.fontconfig.bin}/bin/fc-cache -f /usr/share/fonts
+          mkdir -p "''${stamp%/*}"
+          echo "$sum" > "$stamp"
+          echo "rescanned /usr/share/fonts"
+        ''
+      );
+    };
+    Install.WantedBy = [ "default.target" ];
   };
 
   systemd.user.services.pywal-wallpaper = {
@@ -439,14 +436,14 @@ in
   };
 
   home.activation = {
-    linkWalTheme = entryAfter "$DRY_RUN_CMD ${linkWalTheme}";
-    setupKvantumTheme = entryAfter "$DRY_RUN_CMD ${setupKvantumTheme}";
-    fetchWalTelegram = entryAfter "$DRY_RUN_CMD ${fetchWalTelegram}";
-    setupCursorTheme = entryAfter "$DRY_RUN_CMD ${setupCursorTheme}";
-    setupKeepassxcConfig = entryAfter "$DRY_RUN_CMD ${setupKeepassxcConfig}";
-    setupQbittorrentTheme = entryAfter "$DRY_RUN_CMD ${setupQbittorrentTheme}";
-    installPapirusIcons = entryAfter "$DRY_RUN_CMD ${installPapirusIcons}";
-    linkFonts = entryAfter "$DRY_RUN_CMD ${linkFonts}";
+    # The old linkFonts made ~/.local/share/fonts a link to the profile's fonts.
+    # fonts.fontconfig now lists that directory itself; with both, every font is
+    # indexed twice. Only that exact link is removed.
+    fontsLinkMigrate = entryAfter ''
+      if [ -L "${share}/fonts" ] && [ "$(readlink "${share}/fonts")" = "${state}/nix/profile/share/fonts" ]; then
+        run rm "${share}/fonts"
+      fi
+    '';
     setupRice = entryAfter "$DRY_RUN_CMD ${setupRice}";
   };
 }

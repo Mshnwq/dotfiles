@@ -303,4 +303,23 @@ in
       (gtt "o" "Obsidian")
     ])
   ];
+
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.gtt.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour gtt per wal run (wal.targets.gtt, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.gtt = {
+          mode = lib.mkDefault (if config.gtt.wal.enable then "auto" else "off");
+          files."gtt/theme.yaml" = "custom-gtt.yaml";
+        };
+      }
+    )
+  ];
 }

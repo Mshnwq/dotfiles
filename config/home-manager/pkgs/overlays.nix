@@ -6,6 +6,8 @@ final: prev: {
   shyfox = final.callPackage ./shyfox.nix { };
   guitar = final.callPackage ./guitar.nix { };
   fff-mcp = final.callPackage ./fff-mcp.nix { };
+  wal-telegram = final.callPackage ./wal-telegram.nix { };
+  ini-merge = final.callPackage ./ini-merge.nix { };
   guitarpro = final.callPackage ./guitarpro.nix {
     wine = final.wineWowPackages.stableFull;
     makeDesktopItem = final.makeDesktopItem;

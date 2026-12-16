@@ -12,6 +12,162 @@ args@{
 ))
 // {
   default = {
+    # pywal targets for btop, kitty, dunst, waybar, zathura, rofi and alacritty
+    # (modules/wal.nix). When disabled, mode is "off": the theme file still links to
+    # the global ~/.cache/wal render.
+    imports = [
+    (
+      { config, ... }:
+      {
+        options.zathura.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour zathura per wal run; Ctrl+r toggles recolor (wal.targets.zathura, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.zathura = {
+          mode = lib.mkDefault (if config.zathura.wal.enable then "auto" else "off");
+          files."zathura/zathurarc" = "colors-zathura";
+        };
+      }
+    )
+    (
+      { config, ... }:
+      {
+        options.rofi.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour rofi menus per wal run (wal.targets.rofi, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.rofi = {
+          mode = lib.mkDefault (if config.rofi.wal.enable then "auto" else "off");
+          files."rofi/shared.rasi" = "custom-rofi.rasi";
+        };
+      }
+    )
+    (
+      { config, ... }:
+      {
+        options.alacritty.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour alacritty per wal run (wal.targets.alacritty, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.alacritty = {
+          mode = lib.mkDefault (if config.alacritty.wal.enable then "auto" else "off");
+          files."alacritty/colors-alacritty.toml" = "colors-alacritty.toml";
+        };
+      }
+    )
+      (
+        { config, ... }:
+        {
+          options.btop.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Theme btop per wal run and restart TopTerm (wal.targets.btop).";
+          };
+          options.kitty.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Theme kitty per wal run and reload open windows (wal.targets.kitty).";
+          };
+          config.wal.targets.btop = {
+            mode = lib.mkDefault (if config.btop.wal.enable then "auto" else "off");
+            files."btop/themes/pywal.theme" = "custom-btop.theme";
+            # btop reads its theme only at start.
+            hook = lib.mkDefault ''
+              _relaunch \
+                --kind title \
+                --kill-cmd "pkill btop" \
+                --window-filter "TopTerm" \
+                --launch-cmd "OpenApps --top"
+            '';
+          };
+          options.dunst.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Recolour dunst and its volume/brightness icons per wal run (wal.targets.dunst).";
+          };
+          config.wal.targets.dunst = {
+            mode = lib.mkDefault (if config.dunst.wal.enable then "auto" else "off");
+            files."dunst/dunstrc" = "custom-dunstrc";
+            # Icons go into the current rice's assets (read by the waybar volume and
+            # brightness scripts); stow ignores them, so the repo is not touched.
+            hook = lib.mkDefault ''
+              local rice assets_dir svg
+              [[ -n "$color4" ]] || return 1
+              rice=$(<"$HOME/.config/dots/.rice")
+              assets_dir="$HOME/.config/dots/rices/$rice/assets"
+
+              # Generate notification icons with ImageMagick
+              local -A icons=(
+                ["brightness.png"]=""
+                ["volume_high.png"]="󰕾"
+                ["volume_medium.png"]="󰖀"
+                ["volume_low.png"]="󰕿"
+                ["volume_mute.png"]="󰝟"
+              )
+
+              local icon glyph
+              for icon in "''${!icons[@]}"; do
+                glyph=''${icons[$icon]}
+                magick -pointsize 64 -size 64x64 xc:transparent \
+                  -fill "''${color4}" -font 'JetBrainsMono-NF-ExtraBold' \
+                  -draw "gravity center text 0 0 '$glyph'" "$assets_dir/$icon"
+              done
+
+              # Update lock icon colors
+              for svg in locked.svg unlocked.svg; do
+                [[ -f "$assets_dir/$svg" ]] &&
+                  sed -i "s/color:#.*/color:$color4; }/" "$assets_dir/$svg"
+              done
+
+              # dunst 1.13 reloads its settings in place (dunstrc is the per-target copy);
+              # start it instead when it is not running.
+              dunstctl reload "''${XDG_CONFIG_HOME:-$HOME/.config}/dunst/dunstrc" 2>/dev/null
+            '';
+          };
+          options.waybar.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Recolour waybar per wal run (wal.targets.waybar).";
+          };
+          config.wal.targets.waybar = {
+            mode = lib.mkDefault (if config.waybar.wal.enable then "auto" else "off");
+            files = {
+              "waybar/colors-waybar.css" = "colors-waybar.css"; # @import-ed by theme.css
+              "waybar/clock-date.jsonc" = "custom-waybar-clock.jsonc"; # "include"-d by config.jsonc
+            };
+            # SIGUSR2: waybar reloads config, includes and style in place. Not started
+            # when it isn't running (waybar.sh --kill stays killed). Matched by command
+            # line: the Nix wrapper renames the process to .waybar-wrapped.
+            hook = lib.mkDefault "pkill -USR2 -f '^waybar( |$)' || true";
+          };
+          config.wal.targets.kitty = {
+            mode = lib.mkDefault (if config.kitty.wal.enable then "auto" else "off");
+            # Included by config/kitty/theme.conf.
+            files."kitty/custom-kitty.conf" = "custom-kitty.conf";
+            # Reload every kitty over its remote-control socket. _kitten,
+            # _kitty_sockets, $KITTY_CONF and $TMUX_SOCKET stay in wal.sh.
+            hook = lib.mkDefault ''
+              # shellcheck disable=SC2329
+              _callback() { _kitten "$1" "$2"; }
+              local cmd=("load-config" "$KITTY_CONF")
+              _kitty_sockets _callback "''${cmd[@]}"
+              [[ -S $TMUX_SOCKET ]] &&
+                _kitten "$TMUX_SOCKET" "''${cmd[@]}"
+            '';
+          };
+        }
+      )
+    ];
+
     home.packages = with pkgs; [
       age
       sops

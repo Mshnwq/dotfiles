@@ -37,7 +37,9 @@
   # Zsh >= 5.1 is required.
   [[ $ZSH_VERSION == (5.<1->*|<6->.*) ]] || return
 
-  # -- start replace from rice 
+  # Colours. These are defaults; ~/.config/zsh/p10k-pywal.zsh (rendered from the
+  # pywal template custom-p10k.sh by wal.targets.p10k, see programs/zsh) overrides
+  # them when present. Open shells re-source this file when it changes (precmd).
   local white='#F1F1F0'
   local bg='#0d0d1f'
   local fg='#c2c2c7'
@@ -59,7 +61,8 @@
   local brown='#f2cdcd'
   local grey='#73739c'
   local indigo='#9399b2'
-  # -- end replace from rice 
+  [[ -r ${ZDOTDIR:-$HOME/.config/zsh}/p10k-pywal.zsh ]] &&
+    source ${ZDOTDIR:-$HOME/.config/zsh}/p10k-pywal.zsh
 
   # Left prompt segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(

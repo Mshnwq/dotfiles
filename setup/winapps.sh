@@ -5,8 +5,8 @@
 # https://universal-blue.discourse.group/t/winapps-discussion/8161/18
 # https://www.answeroverflow.com/m/1307013565714137200
 
-BUILDDIR=$(<"$HOME/.config/builddir")
-BUILDDIR="${BUILDDIR/#\~/$HOME}"
+BUILDDIR="${XDG_CACHE_HOME:-$HOME/.cache}/build"
+mkdir -p "$BUILDDIR"
 git clone --recurse-submodules --remote-submodules https://github.com/winapps-org/winapps.git "$BUILDDIR/winapps"
 mkdir ~/.config/winapps/
 touch ~/.config/winapps/winapps.conf

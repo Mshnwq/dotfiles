@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   config,
   inputs,
@@ -8,6 +9,57 @@ let
   fifo = "/tmp/mpd.fifo";
 in
 {
+  # pywal target for rmpc (modules/wal.nix).
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.cava.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour cava per wal run (wal.targets.cava, modules/wal.nix).";
+        };
+        # Disabled = "off": the file links straight to the global ~/.cache/wal render.
+        config.wal.targets.cava = {
+          mode = lib.mkDefault (if config.cava.wal.enable then "auto" else "off");
+          files."cava/config" = "custom-cava";
+          # SIGUSR1: cava re-reads its config in place (tested on a scratch instance).
+          hook = lib.mkDefault "pkill -USR1 -u \"$UID\" -x cava || true";
+          listed = lib.mkDefault false; # not in the wal picker; still runs with --all
+        };
+      }
+    )
+    (
+      { config, ... }:
+      {
+        options.rmpc.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Theme rmpc per wal run and restart MusicTerm (wal.targets.rmpc, modules/wal.nix).";
+        };
+
+        # When disabled, mode is "off": the theme still links to the global ~/.cache/wal render.
+        config.wal.targets.rmpc = {
+          mode = lib.mkDefault (if config.rmpc.wal.enable then "auto" else "off");
+          files."rmpc/themes/pywal.ron" = "custom-rmpc.ron";
+          # Hot reload only watches ~/.config/rmpc, and the theme links into ~/.local/state,
+          # so push it instead: every running rmpc swaps theme in place (no restart).
+          # Sent per live PID: without --pid, rmpc also tries the /tmp/rmpc-<pid>.sock that
+          # killed instances leave behind and prints "Connection refused" for each.
+          # None running: nothing to do; the next start reads the new copy.
+          hook = lib.mkDefault ''
+            local pid pids
+            pids=$(pgrep -u "$UID" -x rmpc) || { warn "rmpc is not active"; return 0; }
+            for pid in $pids; do
+              ${lib.getExe config.programs.rmpc.package} remote --pid "$pid" set theme \
+                "''${XDG_CONFIG_HOME:-$HOME/.config}/rmpc/themes/pywal.ron" || return 1
+            done
+          '';
+        };
+      }
+    )
+  ];
+
   sops.secrets = {
     discogs-key.mode = "0400";
     lastfm-key.mode = "0400";

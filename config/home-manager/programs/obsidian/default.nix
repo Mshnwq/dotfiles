@@ -91,6 +91,11 @@ in
     type = lib.types.bool;
     default = false;
   };
+  options.obsidian.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Re-theme Obsidian per wal run (wal.targets.obsidian, modules/wal.nix).";
+  };
 
   config = lib.mkMerge [
     {
@@ -224,8 +229,8 @@ in
               # Obsidian (1.15+) ignores a theme whose manifest name differs from
               # its folder name, so always rewrite it to match.
               mkdir -p "$theme_dir"
-              ln -sf \
-                "${config.xdg.cacheHome}/wal/custom-obsidian.css" \
+              ln -sfn \
+                "${config.xdg.configHome}/obsidian/pywal-theme.css" \
                 "$theme_dir/theme.css"
               ${lib.getExe pkgs.jq} -n \
                 '{ name: "pywal-theme", version: "1.0.0", author: "Mshnwq" }' \
@@ -246,6 +251,39 @@ in
               rm -f "$tmp"
             fi
           '';
+    }
+
+    # Each vault's pywal-theme/theme.css links (obsidianInit above) to this target's
+    # copy. Obsidian doesn't notice a file changing behind a symlink, but re-themes
+    # at once when the symlink itself is replaced, so the hook re-creates it. The
+    # hook also sets the tasknotes "normal" priority colour (color9), which lives in
+    # the plugin's own data.json.
+    {
+      wal.targets.obsidian = {
+        mode = lib.mkDefault (if config.obsidian.wal.enable then "auto" else "off");
+        files."obsidian/pywal-theme.css" = "custom-obsidian.css";
+        hook = lib.mkDefault ''
+          local vault theme
+          for vault in ${lib.concatStringsSep " " vaultDirs}; do
+            theme="$HOME/${obsidian-dir}/$vault/.obsidian/themes/pywal-theme/theme.css"
+            [[ -d ''${theme%/*} ]] || continue
+            ln -sfn "''${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/pywal-theme.css" "$theme.new" &&
+              mv -fT "$theme.new" "$theme"
+          done
+
+          local tasknotes="$HOME/${obsidian-dir}/Home/.obsidian/plugins/tasknotes/data.json" tmp
+          [[ -f $tasknotes ]] || return 0
+          # Colour the "normal" priority by id. jq writes 2-space JSON like Obsidian does, and the
+          # file is replaced only when the colour changed, so Syncthing sees no churn.
+          tmp=$(mktemp "$tasknotes.XXXXXX") || return 1
+          if ${lib.getExe pkgs.jq} --arg c "$color9" \
+            'if .customPriorities then .customPriorities |= map(if .id == "normal" then .color = $c else . end) else . end' \
+            "$tasknotes" >"$tmp" && ! cmp -s "$tmp" "$tasknotes"; then
+            chmod --reference="$tasknotes" "$tmp" && mv "$tmp" "$tasknotes"
+          fi
+          rm -f "$tmp"
+        '';
+      };
     }
 
     (lib.mkIf config.syncthing.enable {

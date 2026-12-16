@@ -51,26 +51,22 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    home.packages = [ pkgs.wlr-which-key ];
-    home.file.".config/wlr-which-key/config.yaml" = {
-      force = true; # because wal
-      text =
-        let
-          colorsPath = "${config.xdg.cacheHome}/wal/colors";
-          lines =
-            if builtins.pathExists colorsPath then
-              lib.strings.splitString "\n" (builtins.readFile colorsPath)
-            else
-              [ ];
-          getOr =
-            index: fallback:
-            if builtins.length lines > index then builtins.elemAt lines index else fallback;
-        in
+  options.programs.which-key.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Recolour the which-key popup per wal run (wal.targets.wlr, modules/wal.nix).";
+  };
+
+  # config.yaml = a 3-line colour header + the menu body from the store. It is a
+  # rendered file in ~/.local/state, not a store link: the wal hook re-renders the
+  # header from $color* (so --wallpaper / --pin reach it), activation re-renders the
+  # body. No eval-time read of ~/.cache/wal, no sudo sed. wlr-which-key reads its
+  # config on every launch, so nothing needs reloading.
+  config = lib.mkIf cfg.enable (
+    let
+      stateFile = "${config.xdg.stateHome}/wal/targets/wlr/config.yaml";
+      body = pkgs.writeText "wlr-which-key-body.yaml" (
         ''
-          background: "${getOr 0 "#0d0d1f"}88"
-          border: "${getOr 8 "#5c5c71"}"
-          color: "${getOr 7 "#c2c2c7"}"
           font: JetBrainsMono Nerd Font 12
           anchor: top-left
           margin_right: 0
@@ -86,7 +82,44 @@ in
           auto_kbd_layout: true
           menu:
         ''
-        + lib.concatStrings (map (entryToYAML 2) cfg.entries);
-    };
-  };
+        + lib.concatStrings (map (entryToYAML 2) cfg.entries)
+      );
+      # usage: wlr-which-key-render <background> <border> <color>, or --keep to reuse
+      # the current header (activation: a menu change must not undo a pinned colour).
+      render = pkgs.writeShellScript "wlr-which-key-render" ''
+        set -euo pipefail
+        out="${stateFile}"
+        mkdir -p "''${out%/*}"
+        if [[ $1 == --keep ]]; then
+          header=$(head -n 3 "$out")
+        else
+          header=$(printf 'background: "%s"\nborder: "%s"\ncolor: "%s"' "$1" "$2" "$3")
+        fi
+        { printf '%s\n' "$header"; cat ${body}; } >"$out.tmp"
+        mv -f "$out.tmp" "$out"
+      '';
+      walColors = "${config.xdg.cacheHome}/wal/colors";
+    in
+    {
+      home.packages = [ pkgs.wlr-which-key ];
+      # force: replaces the old store link this path used to be.
+      home.file.".config/wlr-which-key/config.yaml" = {
+        force = true;
+        source = config.lib.file.mkOutOfStoreSymlink stateFile;
+      };
+      home.activation.wlrWhichKey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ -f "${stateFile}" ] && head -n 1 "${stateFile}" | grep -q '^background: '; then
+          run ${render} --keep
+        elif [ -f "${walColors}" ]; then
+          run ${render} "$(sed -n 1p "${walColors}")88" "$(sed -n 9p "${walColors}")" "$(sed -n 8p "${walColors}")"
+        else
+          run ${render} "#0d0d1f88" "#5c5c71" "#c2c2c7"
+        fi
+      '';
+      wal.targets.wlr = {
+        mode = lib.mkDefault (if cfg.wal.enable then "auto" else "off");
+        hook = lib.mkDefault ''${render} "''${color0}88" "$color8" "$color7"'';
+      };
+    }
+  );
 }

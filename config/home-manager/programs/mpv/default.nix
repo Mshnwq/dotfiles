@@ -100,6 +100,22 @@ in
   };
 
   imports = [
+    (
+      { config, ... }:
+      {
+        options.mpv.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour mpv per wal run (wal.targets.mpv, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.mpv = {
+          mode = lib.mkDefault (if config.mpv.wal.enable then "auto" else "off");
+          files."mpv/themes/pywal.conf" = "custom-mpv.conf";
+        };
+      }
+    )
     (lib.nixgl.mkNixGLWrapper {
       name = "Mpv";
       command = "mpv";

@@ -67,7 +67,28 @@ let
 
     source ${p10kCompiled}/powerlevel10k.zsh-theme
     source $ZDOTDIR/.p10k.zsh
-    [[ -f "${config.xdg.cacheHome}/wal/custom-fzf.sh" ]] && source ${config.xdg.cacheHome}/wal/custom-fzf.sh
+    # fzf colours: the wal.targets.p10k copy when present, else the global wal render.
+    for f in $ZDOTDIR/fzf-pywal.sh ${config.xdg.cacheHome}/wal/custom-fzf.sh; do
+      [[ -r $f ]] && { source $f; break; }
+    done
+    unset f
+
+    # pywal: when wal.sh refreshes the prompt colours (wal.targets.p10k), re-source
+    # them and the fzf colours before the next prompt. One builtin stat per prompt;
+    # nothing is typed into terminals. Runs before p10k's own precmd.
+    zmodload -F zsh/stat b:zstat
+    typeset -gi _wal_colours_mtime=0
+    function _wal_colours_refresh {
+      local -a m
+      zstat -A m +mtime -- $ZDOTDIR/p10k-pywal.zsh 2>/dev/null || return 0
+      (( m[1] == _wal_colours_mtime )) && return 0
+      if (( _wal_colours_mtime )); then
+        [[ -r $ZDOTDIR/fzf-pywal.sh ]] && source $ZDOTDIR/fzf-pywal.sh
+        source $ZDOTDIR/.p10k.zsh
+      fi
+      _wal_colours_mtime=$m[1]
+    }
+    precmd_functions=(_wal_colours_refresh $precmd_functions)
 
     # Replicates what /etc/zshrc gave non-login shells (skipped via NO_GLOBAL_RCS,
     # see default.nix). Verified by diffing exports/aliases/functions/bindkeys
@@ -92,7 +113,7 @@ let
 
     # ZLE functions
     function zle_eval { echo -en "\e[2K\r"; eval "$@"; zle redisplay }
-    function zle_refresh_p10k { zle_eval "source $HOME/.cache/wal/custom-fzf.sh; source $ZDOTDIR/.p10k.zsh; clear" }
+    function zle_refresh_p10k { zle_eval "_wal_colours_mtime=-1; _wal_colours_refresh; clear" }
     function zle_get_cwd { zle_eval "pwd | wl-copy" }
     function zle_wl_copy { echo -n "$BUFFER" | wl-copy; }
     function zle_append_wl_copy { BUFFER="$BUFFER | wl-copy"; zle end-of-line }

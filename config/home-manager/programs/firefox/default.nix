@@ -182,6 +182,26 @@ in
   imports =
     (lib.flatten (lib.mapAttrsToList (key: p: p.imports key) profiles))
     ++ [
+      # wal target (modules/wal.nix): tell the running pywalfox add-on to refetch
+      # its colors.json (this target's copy; the native host is wrapped in
+      # shyfox.nix to read it), as its Ctrl+Alt+F shortcut does. It talks to the
+      # native host Firefox started (socket /tmp/pywalfox_socket_<uid>) and exits 0
+      # when Firefox is closed.
+      (
+        { config, ... }:
+        {
+          options.firefox.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Re-theme Firefox (pywalfox) per wal run (wal.targets.firefox).";
+          };
+          config.wal.targets.firefox = {
+            mode = lib.mkDefault (if config.firefox.wal.enable then "auto" else "off");
+            files."pywalfox/colors.json" = "colors.json";
+            hook = lib.mkDefault "${pkgs.pywalfox-native}/bin/pywalfox update";
+          };
+        }
+      )
       (lib.nixgl.mkNixGLWrapper {
         name = "Firefox";
         command = "firefox";

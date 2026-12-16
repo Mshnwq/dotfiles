@@ -3,6 +3,7 @@
   lib,
   pkgs,
   config,
+  options,
   ...
 }:
 let
@@ -66,6 +67,12 @@ in
   options.tmux.shortcut = lib.mkOption {
     type = lib.types.nonEmptyStr;
     default = "Space";
+  };
+
+  options.tmux.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Recolour tmux per wal run (wal.targets.tmux, modules/wal.nix).";
   };
 
   config = {
@@ -132,5 +139,19 @@ in
             EOF
           ''
         );
+  }
+  # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
+  // lib.optionalAttrs (options ? wal) {
+    wal.targets.tmux = {
+      # off: pywal.conf links straight to the global ~/.cache/wal render.
+      mode = lib.mkDefault (if cfg.wal.enable then "auto" else "off");
+      # Sourced from tmux.conf (plugins.nix).
+      files."tmux/pywal.conf" = "custom-tmux.conf";
+      # Re-source the config in the default server, when one is running.
+      hook = lib.mkDefault ''
+        tmux has-session 2>/dev/null || return 0
+        tmux source-file "''${XDG_CONFIG_HOME:-$HOME/.config}/tmux/tmux.conf"
+      '';
+    };
   };
 }

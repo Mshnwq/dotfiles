@@ -29,9 +29,8 @@
 
   inputs = {
     nixpkgs-old.url = "github:nixos/nixpkgs/nixos-25.11";
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
-    # nixpkgs-fork.url = "github:mshnwq/nixpkgs/66595d469ee964a75e30a08eb9abcaaab4d30a5e";
     nixpkgs.follows = "nixpkgs-unstable";
     # r-ryantm's auto-update branch — thunderbird 153 bin
     # nixpkgs-tb = {
@@ -46,14 +45,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixgl = {
-      # url = "github:nix-community/nixGL";
-      # https://github.com/nix-community/nixGL/issues/220
-      # https://github.com/nix-community/nixGL/commit/5a49a7b7e4263b621d001519187ce4d23462b72c
-      # https://github.com/nix-community/nixGL/commit/894cbfcdfcb969a5ec18dea5dbe37df16fe93346
-      # guibou/nixGL passes `kernel` to nixpkgs' nvidia-x11 generic.nix, which no longer
-      # accepts it -> "unexpected argument 'kernel'". The fork below is the fix for that.
-      # url = "github:guibou/nixGL";
-      url = "github:KeeTraxx/nixgl/fix-nvidia-kernel-param";
+      url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprland = {
@@ -62,31 +54,23 @@
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
     };
-    bird-nix-lib = {
-      url = "github:spikespaz/bird-nix-lib";
-    };
     # for mkWine
     # erosanix = {
     #   url = "github:emmanuelrosa/erosanix";
     #   inputs.nixpkgs.follows = "nixpkgs";
     # };
     devenv = {
-      # url = "github:cachix/devenv/v2.1.2";
-      url = "github:ruslanSorokin/devenv/backport/v2.1.2/feat/add-status-line-visibility-option";
-      #   inputs.nixpkgs.follows = "nixpkgs";
+      # url = "github:ruslanSorokin/devenv/backport/v2.1.2/feat/add-status-line-visibility-option";
+      # https://github.com/cachix/devenv/issues/2793 In v2.3
+      url = "github:cachix/devenv/v2.3.1";
+      # No `inputs.nixpkgs.follows`: devenv.cachix.org is built against devenv's own pinned
+      # nixpkgs. Following ours misses the cache (933 drvs built, 944 MiB fetched vs
+      # 0 built, 98 MiB fetched). Verified 2026-12-07 on v2.3.1.
     };
     yazi = {
-      # TODO: url = "github:sxyazi/yazi/v26.9.1";
-      url = "github:sxyazi/yazi/v26.1.4";
+      url = "github:sxyazi/yazi/v26.9.1";
     };
-    # dupes = {
-    #   url = "git+ssh://git@github.com/mshnwq/dupes-dev.yazi.git?rev=f46e4a7114434be93183a0d37cee865b512a3b73";
-    # };
     # waifu-cursors.url = "github:maotseantonio/waifu-cursors";
-    neovim = {
-      url = "github:nix-community/neovim-nightly-overlay/28962d1"; # v0.12 - 563f9ef
-      inputs.nixpkgs.follows = "nixpkgs-old";
-    };
     nvchad-starter = {
       url = "github:Mshnwq/nvchad/20ee5e4";
       flake = false;
@@ -175,6 +159,7 @@
           (
             {
               config,
+              options,
               pkgs,
               ...
             }:
@@ -184,6 +169,7 @@
                   inherit
                     self
                     config
+                    options
                     lib
                     pkgs
                     ;
@@ -197,3 +183,5 @@
       };
     };
 }
+
+# -310, -36, -589

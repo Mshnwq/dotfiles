@@ -127,6 +127,7 @@ in
       minimalModules = with programs; [
         default
         pywal
+        qt # Papirus-Pywal, Kvantum, kdeglobals, qt6ct (Dolphin: full)
         hypr
         mime
         vim
@@ -185,12 +186,12 @@ in
       # next to `obsidian` - programs/obsidian/default.nix is what declares
       # those three options, so the block cannot be hoisted into minimal.
       fullModules = with programs; [
+        { qt-theme.dolphin.enable = true; }
         mpv
         daw
         news
         pass
         auto
-        rust
         # virt
         # wine
         anki
@@ -202,6 +203,9 @@ in
         devenv
         firefox
         flatpak
+        {
+          telegram.wal.enable = true;
+        }
         # waydroid
         distrobox
         {
@@ -230,6 +234,7 @@ in
     ++ [
       inputs.sops-nix.homeManagerModules.sops
       ./modules/which-key.nix
+      ./modules/wal.nix
     ];
 
   programs.which-key = {

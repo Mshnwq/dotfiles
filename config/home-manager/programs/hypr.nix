@@ -11,6 +11,28 @@ let
   hyprConfDir = "${config.xdg.configHome}/hypr/configs";
 in
 {
+  # pywal target for Hyprland (modules/wal.nix). The copy lives in ~/.config/hypr, a
+  # real dir: ~/.config/hypr/configs is the stowed repo dir and must not get links.
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.hypr.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Border colours per wal run (wal.targets.hyprland).";
+        };
+        config.wal.targets.hyprland = {
+          mode = lib.mkDefault (if config.hypr.wal.enable then "auto" else "off");
+          # Loaded by config/hypr/configs/general.lua with dofile.
+          files."hypr/pywal.lua" = "custom-hyprland.lua";
+          # A reload starts a fresh Lua state, so general.lua re-reads the copy.
+          hook = lib.mkDefault "hyprctl reload config-only";
+        };
+      }
+    )
+  ];
+
   home.packages = with pkgs; [
     rofi
     awww

@@ -1,4 +1,6 @@
 {
+  // pywal colours that pango markup needs (wal.targets.waybar, programs/default.nix).
+  "include": ["~/.config/waybar/clock-date.jsonc"],
   "layer": "top",
   "position": "top",
   "mode": "dock",
@@ -190,9 +192,8 @@
         "months": 
           "<span><b>{}</b></span>",
         "weekdays": 
-          "<span font='7'>{}</span>",
-        "today": 
-          "<span color='#bfbfbf'><b>{}</b></span>" //-clock-date 
+          "<span font='7'>{}</span>"
+        // "today" comes from clock-date.jsonc (include above), coloured by pywal
       }
     },
     "actions": {

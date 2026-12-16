@@ -4,10 +4,10 @@
 -- ============================================================
 
 -- ── Pywal colors ─────────────────────────────────────────────
--- Fallback palette (Tokyo Night) used when the wal cache is absent.
--- The actual wal output goes to ~/.cache/wal/colors-hyprland.lua;
--- `source` has no Lua equivalent, so we pcall-require it instead and
--- fall back gracefully if it doesn't exist yet.
+-- Fallback palette (Tokyo Night) used when no wal output exists.
+-- The wal colours come from ~/.config/hypr/pywal.lua, the wal.targets.hyprland
+-- copy of custom-hyprland.lua (programs/hypr.nix), else from the global render
+-- in ~/.cache/wal. dofile, not require: a fresh read on every `hyprctl reload`.
 
 color0 = "rgba(1a1b26ff)"
 color1 = "rgba(f7768eff)"
@@ -23,8 +23,11 @@ color8 = "rgba(414868ff)" -- inactive border fallback
 color10 = "rgba(7aa2f7ff)" -- active border start fallback
 color11 = "rgba(bb9af7ff)" -- active border end fallback
 
--- Load wal colours if available; they should reassign the locals above.
-pcall(require, "configs.pywal")
+-- Load wal colours if available; they reassign the globals above.
+local home = os.getenv("HOME")
+if not pcall(dofile, home .. "/.config/hypr/pywal.lua") then
+	pcall(dofile, home .. "/.cache/wal/custom-hyprland.lua")
+end
 
 -- General
 hl.config({

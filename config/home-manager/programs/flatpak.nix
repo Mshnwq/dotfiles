@@ -18,7 +18,12 @@
 # The apps this module manages are listed in
 # ~/.local/state/home-manager-flatpak/managed, one ref per line. Delete a line
 # there to make it forget an app without uninstalling it.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   remote = "flathub";
   remoteUrl = "https://flathub.org/repo/flathub.flatpakrepo";
@@ -27,6 +32,12 @@ let
     "fedora-testing"
   ];
   stateFile = "${config.xdg.stateHome}/home-manager-flatpak/managed";
+
+  # Qt 5 rcc for the qbit wal hook, pinned by exact store path but with the
+  # string context dropped, so it is not in the home-manager closure (~130 MiB
+  # of qtbase, gtk3, icu...). The hook fetches it from the binary cache when it
+  # is missing, e.g. after a GC; like the old nix-shell, but pinned.
+  qtbaseDev = builtins.unsafeDiscardStringContext "${pkgs.qt5.qtbase.dev}";
 in
 {
   options.flatpak.apps = lib.mkOption {
@@ -36,6 +47,18 @@ in
       Flatpak refs to keep installed system-wide from ${remote}: an app ID, or
       ID/arch/branch to pin a branch. Other modules can add their own.
     '';
+  };
+
+  options.qbittorrent.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Theme qBittorrent from pywal (wal.targets.qbit, modules/wal.nix).";
+  };
+
+  options.telegram.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Theme Telegram from pywal (wal.targets.telegram, modules/wal.nix).";
   };
 
   config = {
@@ -61,6 +84,65 @@ in
           cmd = " flatpak run org.telegram.desktop";
         }
       ];
+    };
+
+    # qBittorrent's wal theme (modules/wal.nix). pywal renders the theme sources
+    # from config/wal/templates/qbit into $WAL_CACHE/qbit; this compiles them
+    # with a pinned Qt 5 rcc (catppuccin/qbittorrent's build refuses rcc >= 6),
+    # so the catppuccin clone and its nix-shell are no longer needed. The output
+    # goes to wal's per-target state; qBittorrent's CustomUIThemePath is pointed
+    # there while qBittorrent is closed (it rewrites its conf on exit). The
+    # flatpak has `host` filesystem access, so it can read ~/.local/state.
+    wal.targets.qbit = lib.mkIf config.qbittorrent.wal.enable {
+      mode = lib.mkDefault "auto";
+      timeout = lib.mkDefault 300; # first run after a GC fetches Qt's rcc
+      hook = lib.mkDefault ''
+        rcc=${qtbaseDev}/bin/rcc
+        [[ -x $rcc ]] || nix-store --realise ${qtbaseDev} >/dev/null
+        local out="$WAL_STATE/qbit/catppuccin-pywal.qbtheme"
+        mkdir -p "''${out%/*}"
+        "$rcc" -binary \
+          "$WAL_CACHE/qbit/catppuccin-pywal/resources.qrc" \
+          -o "$out.tmp" && mv -f "$out.tmp" "$out" || return 1
+        # shellcheck disable=SC2329 # called from --kill-cmd and below
+        _qbit_theme_path() {
+          local conf="$HOME/.var/app/org.qbittorrent.qBittorrent/config/qBittorrent/qBittorrent.conf"
+          [[ -f $conf ]] && ! pgrep qbittorrent >/dev/null || return 0
+          grep -qxF "General\CustomUIThemePath=$out" "$conf" && return 0
+          if grep -q '^General\\CustomUIThemePath=' "$conf"; then
+            sed -i "s|^General\\\\CustomUIThemePath=.*|General\\\\CustomUIThemePath=$out|" "$conf"
+          else
+            log "set Preferences > Behavior > custom UI theme to $out"
+          fi
+        }
+        _qbit_theme_path
+        _relaunch \
+          --kind class \
+          --kill-cmd "pkill qbittorrent; for _ in {1..50}; do pgrep qbittorrent >/dev/null || break; sleep 0.2; done; _qbit_theme_path" \
+          --window-filter "org.qbittorrent.qBittorrent" \
+          --launch-cmd "gtk-launch org.qbittorrent.qBittorrent"
+      '';
+    };
+
+    # Telegram's wal theme (modules/wal.nix), from pkgs/wal-telegram.nix.
+    # In Telegram, pick ~/.cache/wal/wal.tdesktop-theme once.
+    # Both are mkDefault, so a plain `wal.targets.telegram.hook = ...` (or mode)
+    # in user.nix replaces them instead of being appended (hook is types.lines).
+    wal.targets.telegram = lib.mkIf config.telegram.wal.enable {
+      mode = lib.mkDefault "auto";
+      hook = lib.mkDefault ''
+        # https://legacy.imagemagick.org/Usage/blur/#blur_args.
+        # Reads $XDG_CACHE_HOME/wal; $WAL_CACHE differs under --wallpaper.
+        # The theme Telegram loads always lands in ~/.cache/wal.
+        XDG_CACHE_HOME="''${WAL_CACHE%/wal}" \
+          ${lib.getExe pkgs.wal-telegram} --wal -d "$HOME/.cache/wal" --gaussian-blur 8x8
+        _relaunch \
+          --kind class \
+          --kill-cmd "pkill Telegram" \
+          --window-filter "org.telegram.desktop" \
+          --launch-cmd "flatpak run org.telegram.desktop"
+      '';
+      packages = [ pkgs.wal-telegram ];
     };
 
     home.activation.flatpaks = config.lib.dag.entryAfter [ "writeBoundary" ] ''

@@ -1,6 +1,7 @@
 # programs/zsh/default.nix
 {
   config,
+  options,
   pkgs,
   lib,
   ...
@@ -37,6 +38,12 @@ in
   options.zsh.direnv.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
+  };
+
+  options.zsh.wal.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Prompt (p10k) and fzf colours per wal run (wal.targets.p10k, modules/wal.nix).";
   };
 
   config = {
@@ -118,5 +125,16 @@ in
     };
     # (step 07) The ~/.cache/p10k copy + compileP10k activation that used to be
     # here are gone: p10k is now pre-compiled at build time in config.nix.
+  }
+  # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
+  // lib.optionalAttrs (options ? wal) {
+    wal.targets.p10k = {
+      # off: both files link straight to the global ~/.cache/wal render.
+      mode = lib.mkDefault (if cfg.wal.enable then "auto" else "off");
+      files."zsh/p10k-pywal.zsh" = "custom-p10k.sh";
+      files."zsh/fzf-pywal.sh" = "custom-fzf.sh";
+      # Nothing to push: every open zsh re-sources on its next prompt (precmd in config.nix).
+      hook = lib.mkDefault ":";
+    };
   };
 }

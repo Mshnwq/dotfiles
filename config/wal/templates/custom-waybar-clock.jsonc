@@ -1,0 +1,12 @@
+// Rendered by pywal (config/wal/templates/custom-waybar-clock.jsonc). Its copy,
+// ~/.config/waybar/clock-date.jsonc (wal.targets.waybar), is merged into
+// config/waybar/config.jsonc through "include": pango markup can't take CSS colours.
+{{
+  "clock#date": {{
+    "calendar": {{
+      "format": {{
+        "today": "<span color='{cursor}'><b>{{}}</b></span>"
+      }}
+    }}
+  }}
+}}

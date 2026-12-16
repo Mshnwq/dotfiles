@@ -120,4 +120,23 @@ in
         defaultView: ""
     '';
   };
+
+  imports = [
+    (
+      { config, ... }:
+      {
+        options.k9s.wal.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Recolour the k9s skin per wal run (wal.targets.k9s, modules/wal.nix).";
+        };
+        # Files only: the app reads its theme when it starts. Disabled = "off": the
+        # file links straight to the global ~/.cache/wal render.
+        config.wal.targets.k9s = {
+          mode = lib.mkDefault (if config.k9s.wal.enable then "auto" else "off");
+          files."k9s/skins/pywal.yaml" = "custom-k9s.yaml";
+        };
+      }
+    )
+  ];
 }

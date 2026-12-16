@@ -12,7 +12,7 @@ This directory is `config/home-manager` inside a larger dotfiles repo whose pare
 
 ### Entry point and lib extension
 
-`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
+`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`, and `ini-merge`: the key-by-key INI merger for configs an app also writes, such as `keepassxc.ini` and kdeglobals) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
 
 `self.lib` extends `nixpkgs.lib` via `lib/default.nix`, which adds `lib.importDir'` (`lib/import-dir.nix` — the auto-discovery helper described below, ported from `spikespaz/bird-nix-lib`, which is no longer an input) plus a custom `nixgl` lib helper (`lib/nixgl-wrapper.nix`). Everything else in `lib` is stock nixpkgs (e.g. `lib.trim`).
 
@@ -41,11 +41,20 @@ Larger programs live in their own subdirectory (`neovim/`, `obsidian/`, `firefox
 
 ### `modules/which-key.nix`
 
-A standalone custom home-manager module (not under `programs/`, so not auto-discovered — it's imported explicitly in `user.nix`). It defines the `programs.which-key` option (a list of `{key, desc, cmd, submenu}` entries) and renders `~/.config/wlr-which-key/config.yaml`, pulling colors from the current pywal palette. Individual program modules (e.g. `programs/discord.nix`, `programs/obsidian/default.nix`) contribute their own launcher entries by setting `programs.which-key.entries` themselves; these get merged together (`lib.mkMerge`) rather than declared in one central place.
+A standalone custom home-manager module (not under `programs/`, so not auto-discovered — it's imported explicitly in `user.nix`). It defines the `programs.which-key` option (a list of `{key, desc, cmd, submenu}` entries). The menu body is a store file; `~/.config/wlr-which-key/config.yaml` links to `~/.local/state/wal/targets/wlr/config.yaml`, which `wlr-which-key-render` writes as a 3-line colour header plus that body (from the `wlr` wal target, and on every switch keeping the current header). Individual program modules (e.g. `programs/discord.nix`, `programs/obsidian/default.nix`) contribute their own launcher entries by setting `programs.which-key.entries` themselves; these get merged together (`lib.mkMerge`) rather than declared in one central place.
 
-### Pywal theming is a cross-cutting dependency
+### Pywal theming: `wal.targets` (`modules/wal.nix`)
 
-Many modules read generated files from `$XDG_CACHE_HOME/wal/...` (color palettes, generated CSS/theme files) at activation time — e.g. `modules/which-key.nix`, `programs/obsidian/default.nix` (custom Obsidian theme/style-settings symlinks), `programs/infra.nix` (`k9s` skin). These are wired with `home.activation` hooks or `force = true` file generation, so a pywal re-run typically requires a `home-manager switch` (or the relevant activation script) to propagate into managed configs.
+`local/bin/executer/wal.sh` (stowed) runs pywal and then applies the palette per app. The apps are declared in Nix: a module sets `wal.targets.<name> = { mode = auto|manual|off; files."<path under ~/.config>" = "<output in ~/.cache/wal>"; hook = "<bash>"; }` next to the app's config, usually behind its own `<ns>.wal.enable` toggle. `modules/wal.nix` (imported explicitly in `user.nix`) generates `~/.config/wal/targets.sh` (`_<name>` functions, `wal_files`, `auto+=`/`manual+=`; checked with `bash -n` + shellcheck at build time), which wal.sh sources.
+
+- Each `files` path links to a per-target copy in `~/.local/state/wal/targets/<name>/`; wal.sh fills it from the run's palette right before the hook, which is what lets `wal.sh --theme <name> --wallpaper <img>` (one-off) and `--pin <img>` / `--unpin` theme one app without touching `~/.cache/wal`. With `mode = "off"` the path links straight to `~/.cache/wal`.
+- Hooks run inside wal.sh, each as a background job whose output goes to `~/.local/state/wal/logs/<run>/<name>.log`: they can use `_relaunch`, `log`/`warn`/`error` (also reach the run's `run.log` through the event FIFO), `$colorN`, and must read palette files from `$WAL_CACHE`, never `~/.cache/wal`. `wal.targets.<name>.timeout` (default 120 s) bounds a hook; `_supervise` must be called plainly (via `_supervised`), never inside `if`/`||`, or bash turns the jobs' ERR traps off. Pinned tools that are only needed by a hook (Qt `rcc`, the cursor build tools) are referenced without closure context and fetched on first use with `nix-store --realise`.
+- `~/.config/wal/hooks.d/<name>.sh`, when present, replaces the Nix hook (live, no switch).
+- Modules also exported by the root flake (`zsh`, `tmux`, `yazi`) set their target under `lib.optionalAttrs (options ? wal)`; `flake.nix` passes `options` into `user.nix` for this.
+- `listed` (default: `hook != ""`) hides a target from `wal.sh --get` / the Executer picker without stopping it. `hook` defaults to empty: a target can be files only (rofi, glow, gtt, k9s, mpv, zathura, alacritty, aerc read their theme on start). Still linked straight to `~/.cache/wal` (not reached by `--wallpaper`/`--pin`): serie, anki's theme JSON. Still written in wal.sh, archived (commented out of `auto`): `anki`, `claude`. Album covers are a wallpaper source (`local/bin/executer/album.sh`), not a target.
+- Qt / KDE theming is `programs/qt.nix`: targets `papirus` (icon theme Papirus-Pywal over the unmodified nixpkgs Papirus-Dark), `kvantum`, `kde` (kdeglobals merge); `qt6ct.conf` / `kvantum.kvconfig` are declarative. Only Dolphin's wrapper puts Kvantum and qt6ct on `QT_PLUGIN_PATH`; never set it globally (Fedora's Qt would load Nix plugins).
+
+README §2.14 has the full table of targets and the recipe for theming a new app. `.claude/PYWAL.md` is the migration log; its §0 has the current pipeline, file layout and diagrams (`mermaid-ascii -x 3 -y 2` renders, mermaid source under each).
 
 ### Secrets (sops-nix)
 
