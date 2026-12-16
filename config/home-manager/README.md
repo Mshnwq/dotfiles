@@ -129,7 +129,7 @@ were built against.
 flowchart LR
   U["nixpkgs = nixpkgs-unstable<br/>nixos-unstable"]
   S["nixpkgs-stable<br/>nixos-26.11"]
-  O["nixpkgs-old<br/>nixos-25.11"]
+  O["nixpkgs-old<br/>nixos-25.11 (unused)"]
 
   subgraph follows["follow our nixpkgs"]
     hm["home-manager"]
@@ -140,13 +140,11 @@ flowchart LR
   U --> follows
   U --> main["pkgs: almost everything"]
   S --> st["kubectl (infra.nix)<br/>hadolint (neovim)"]
-  O --> nv["neovim nightly overlay<br/>(pinned rev)"]
-  O --> ym["yazi mediainfo plugin"]
 
   subgraph own["bring their own nixpkgs"]
     hy["hyprland v0.57.2<br/>hyprland.cachix.org"]
     dv["devenv v2.3.1<br/>devenv.cachix.org"]
-    yz["yazi v26.1.4<br/>yazi.cachix.org"]
+    yz["yazi v26.9.1<br/>yazi.cachix.org"]
     sn["sops-nix"]
     fa["firefox-addons"]
     cd["claude-desktop<br/>(only in comments)"]
@@ -184,7 +182,7 @@ overlay sees the results of the ones below it.
 ```mermaid
 flowchart BT
   base["nixpkgs (nixos-unstable)"]
-  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp, guitarpro"]
+  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp, guitarpro,<br/>wal-telegram, ini-merge"]
   o1 --> o2["inputs.nixgl.overlay<br/>adds pkgs.nixgl"]
   o2 --> o3["inputs.nur.overlays.default<br/>adds pkgs.nur (Firefox add-ons)"]
   o3 --> o4["overlays/lmms.nix"]
@@ -231,7 +229,7 @@ The steps in order:
    imported this way.
 2. `programs/default.nix` runs `lib.importDir' ./. "default.nix"` on `programs/`, calls every
    **top-level function** with `user.nix`'s arguments, and merges in the small modules defined
-   inline (`default`, `vim`, `devenv`, `auto`, `git`, `rust`, `zapzap`, `daw`).
+   inline (`default`, `vim`, `devenv`, `auto`, `git`, `zapzap`, `daw`).
 3. `user.nix` lists the ones to use. A module that exists but isn't listed does nothing.
 
 How `importDir'` maps the filesystem:
@@ -286,7 +284,7 @@ flowchart LR
 | profile | modules |
 |---|---|
 | `minimal` | `default` `pywal` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
-| `full` | adds `mpv` `daw` `news` `pass` `auto` `rust` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `flatpak` `obsidian` |
+| `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `flatpak` `obsidian` |
 | disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` `discord.stable` |
 
 `pywal` is not optional: it runs the first pywal render, which every themed file starts from
@@ -478,7 +476,7 @@ flowchart LR
 - **`files`.** Each path links to a per-target copy in `~/.local/state/wal/targets/<name>/`.
   Before the hook runs, wal.sh copies the current run's palette output into it. On a switch,
   activation creates any missing copy from the cache.
-- **Hooks** run inside wal.sh, so they can use `_relaunch`, `log`, `warn`, `error`, `$color0`…`$color15`,
+- **Hooks** run inside wal.sh, so they can use `_relaunch`, `log`, `warn`, `error`, `$CFG_HOME` (`~/.config`), `$color0`…`$color15`,
   `$WAL_CACHE`, `$WAL_STATE` and `$wallpaper_path`. A hook that reads a palette file must take it
   from `$WAL_CACHE`, not `~/.cache/wal`, or `--wallpaper` and `--pin` can't reach it. Escape
   bash `${…}` as `''${…}` inside Nix.

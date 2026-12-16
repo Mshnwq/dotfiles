@@ -99,7 +99,7 @@ Once your real age key is in `~/.config/sops/age/`, switch to the full setup by 
 `setup/hm.sh` with no variables (defaults: `full` profile, real secrets).
 
 **On first activation**, `programs/pywal.nix` runs a one-time **rice setup**: it clones the themes
-repo, picks the active rice and wallpaper, and links fonts. Each step is guarded by the file it
+repo and picks the active rice and wallpaper. Each step is guarded by the file it
 produces, so later switches skip it and an interrupted run resumes.
 
 ### `hm.sh` environment
@@ -142,14 +142,14 @@ detail; the essentials:
 - **Auto-discovery.** Every `programs/<name>.nix` or `programs/<name>/default.nix` becomes
   `programs.<name>` with no registration. It's only *active* when listed in `user.nix`.
 - **Profiles** (in `user.nix`):
-  - `minimal` — `default`, `pywal`, `hypr`, `mime`, `vim`, `git`, `zsh`, `tmux`, `yazi`
+  - `minimal` — `default`, `pywal`, `qt`, `hypr`, `mime`, `vim`, `git`, `zsh`, `tmux`, `yazi`
   - `full` — adds `mpv`, `daw`, `news`, `pass`, `auto`, `anki`, `music`, `infra`, `claude`,
     `neovim`, `devenv`, `firefox`, `obsidian`
   - currently disabled — `virt`, `wine`, `zapzap`, `email.*`, `keyboard.*`, `discord.*`
 - **Inputs.**
   - `nixpkgs` follows **nixos-unstable**.
   - `nixpkgs-stable` (**26.11**) is used only for `kubectl` and `hadolint`.
-  - `nixpkgs-old` (25.11) is used by the neovim nightly overlay.
+  - `nixpkgs-old` (25.11) is declared but currently unused.
   - Hyprland comes from its own flake input, so it downloads ready-made from cachix.
 - **Custom packages** live in `pkgs/` (e.g. `shyfox`, `niflveil`, `mermaid-ascii`, `guitarpro`)
   and **patches** in `overlays/`.
@@ -175,7 +175,6 @@ the stowed modules in `config/hypr/configs/`:
 | `keybindings.lua` | all binds (§9) |
 | `layouts.lua` / `monitors.lua` | layout options, outputs |
 | `rules.lua` | window / layer rules: opacity, floating terminals (`FloaTerm` class + title), mpv video / image rules |
-| `pywal.lua` | border colours from pywal |
 
 **Floating terminal convention.** Launchers open terminals with class `FloaTerm` and a title such
 as `MusicTerm`, `TopTerm` or `FileTerm`; `rules.lua` gives each title its size and placement.
@@ -191,8 +190,9 @@ alternative was benchmarked and rejected (see `CAVA.md`).
 - **pywal16** generates the palette from the current wallpaper into `~/.cache/wal/`. Templates in
   `config/wal` feed waybar, rofi, dunst, kitty, btop, mpv, yazi, fzf, Obsidian, Firefox (ShyFox),
   Anki, k9s, Qt (Kvantum) and more.
-- Many home-manager modules read the wal cache at activation, so **after changing the rice, run a
-  switch** for those apps to pick it up.
+- Each app's theme files and reload command are declared in its Nix module as
+  `wal.targets.<name>` and applied by `wal.sh`; a wallpaper change needs no switch. See
+  [`config/home-manager/README.md`](config/home-manager/README.md) §2.14.
 - **Rices** live in `~/.config/dots/rices/<name>/` (wallpapers plus per-rice settings);
   `executer/wal.sh` switches them.
 - **MoonWall** (`local/bin/MoonWall`) re-reads the sky hourly and swaps the wallpaper when the
