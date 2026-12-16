@@ -7,24 +7,44 @@ suspend() { MediaControl --stop && systemctl suspend; }
 reboot() { systemctl reboot; }
 poweroff() { systemctl poweroff; }
 
-declare -A ACTIONS=(
-  ["󰍁"]=lock
-  ["󰗽"]=logout
-  [""]=suspend
-  ["󰜉"]=reboot
-  ["󰐥"]=poweroff
+# old:
+# declare -A ACTIONS=(
+#   ["󰍁"]=lock
+#   ["󰗽"]=logout
+#   [""]=suspend
+#   ["󰜉"]=reboot
+#   ["󰐥"]=poweroff
+# )
+#
+# # stupid but it gets same order as keys
+# mapfile -t fixed < <(printf "%s\n" "${!ACTIONS[@]}" | tac)
+# tmp=${fixed[0]}
+# fixed[0]=${fixed[3]}
+# fixed[3]=$tmp
+#
+# chosen=$(
+#   printf "%s\n" "${fixed[@]}" |
+#     rofi -dmenu -no-click-to-exit \
+#       -theme "$HOME/.config/rofi/PowerMenu.rasi"
+# )
+#
+# [[ -n "$chosen" ]] && "${ACTIONS[$chosen]}"
+
+# "icon function", in the order rofi shows them
+ACTIONS=(
+  "󰍁 lock"
+  "󰗽 logout"
+  " suspend"
+  "󰜉 reboot"
+  "󰐥 poweroff"
 )
 
-# stupid but it gets same order as keys
-mapfile -t fixed < <(printf "%s\n" "${!ACTIONS[@]}" | tac)
-tmp=${fixed[0]}
-fixed[0]=${fixed[3]}
-fixed[3]=$tmp
-
-chosen=$(
-  printf "%s\n" "${fixed[@]}" |
-    rofi -dmenu -no-click-to-exit \
+i=$(
+  printf "%s\n" "${ACTIONS[@]% *}" |
+    rofi -dmenu -format i -no-custom -no-click-to-exit \
       -theme "$HOME/.config/rofi/PowerMenu.rasi"
-)
+) || exit 0
 
-[[ -n "$chosen" ]] && "${ACTIONS[$chosen]}"
+# rofi prints -1 for no match, and ${ACTIONS[-1]} would be poweroff
+[[ $i =~ ^[0-9]+$ ]] || exit 0
+"${ACTIONS[i]#* }"

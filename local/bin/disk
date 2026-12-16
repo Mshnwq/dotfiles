@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-dfrs -c --local | grep -v '/boot' |
-  sed -E 's|/var/home|/|; s|/var||' |
-  tac | awk '!seen[$1]++' | tac
+# old:
+# dfrs -c --local | grep -v '/boot' |
+#   sed -E 's|/var/home|/|; s|/var||' |
+#   tac | awk '!seen[$1]++' | tac
+#
+# [[ $1 == "--hold" ]] && read -r
 
-[[ $1 == "--hold" ]] && read -r
+# home, plus every filesystem mounted from its own root (drives, wherever they are
+# mounted); the btrfs subvolume and ostree bind mounts are not
+mapfile -t drives < <(findmnt --real -lno FSROOT,TARGET | sed -nE '\#^/ +/boot#d; s#^/ +##p')
+dfrs -c /var/home "${drives[@]}" | sed 's| /var/| /|; s| /home$| /|'
+
+if [[ $1 == "--hold" ]]; then read -r; fi

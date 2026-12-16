@@ -46,14 +46,19 @@ mapfile -t opts < <(_opts "$script")
   exit 0
 }
 
+# shellcheck disable=SC2016 # $SCRIPT is expanded by fzf's preview shell
+preview='highlight -O ansi "$SCRIPT"'
+# shellcheck disable=SC2016
+[[ $selected == "wal" ]] && preview='"$SCRIPT" --show {}'
+
 _fzf() {
   # shellcheck disable=SC2016
-  SCRIPT="$script" PROMPT="${1:-Opt}" \
+  SCRIPT="$script" PROMPT="${1:-Opt}" PREVIEW="$preview" \
     TMP="$tmpfile" OPTS="$tmpfile.opts" \
     _alacritty ExecTerm -e sh -c '
       source "$HOME/.cache/wal/custom-fzf.sh"
       cat "$OPTS" | fzf --prompt="$PROMPT: " \
-        --preview="highlight -O ansi $SCRIPT" \
+        --preview="$PREVIEW" \
         --preview-window=right:84%:wrap > "$TMP"
     '
   cat "$tmpfile"

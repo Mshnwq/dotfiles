@@ -496,7 +496,38 @@ _supervised() {
   set -e
 }
 
+# What --theme <name> would run, for the Executer's fzf preview.
+_show() {
+  local name="$1" override="$HOOKS_D/$1.sh" mode=manual from=hook pair f last result=""
+  local -a pairs
+  [[ " ${auto[*]} " == *" $name "* ]] && mode=auto
+  [[ -f $override ]] && from="hooks.d/$name.sh"
+  {
+    echo "# $name · $mode · $from"
+    read -ra pairs <<<"${wal_files[$name]:-}"
+    for pair in "${pairs[@]}"; do
+      echo "# file: ${pair%%=*} -> ${pair#*=}"
+    done
+    [[ -f $WAL_STATE/$name/wallpaper ]] && echo "# pinned: $(<"$WAL_STATE/$name/wallpaper")"
+    for f in "$LOG_ROOT"/2*/summary.tsv; do
+      [[ -f $f ]] || continue
+      last=$(awk -F'\t' -v n="$name" '$1 == n { print $2 ", " $4 "s" }' "$f")
+      [[ -n $last ]] && result=$last
+    done
+    [[ -n $result ]] && echo "# last run: $result"
+    echo
+    if [[ -f $override ]]; then
+      cat "$override"
+    else
+      declare -f "_$name" || echo "# no hook"
+    fi
+  } | highlight -O ansi --syntax=bash
+}
+
 case $1 in
+--show)
+  _show "$2"
+  ;;
 --get)
   # unlisted (files-only targets, from targets.sh) still run and take --theme
   for theme in "${auto[@]}" "${manual[@]}"; do
