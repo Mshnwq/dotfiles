@@ -7,18 +7,21 @@
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
       "https://nix-community.cachix.org"
+      "https://mshnwq.cachix.org"
     ];
     extra-trusted-substituters = [
       "https://hyprland.cachix.org"
       "https://devenv.cachix.org"
       "https://yazi.cachix.org"
       "https://nix-community.cachix.org"
+      "https://mshnwq.cachix.org"
     ];
     extra-trusted-public-keys = [
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      "mshnwq.cachix.org-1:+7Aj6+Qohs0uH/I+Y+5YSZXqYLdEqHceWuRuvNPTNHM="
     ];
     trusted-users = [
       "root"
@@ -148,6 +151,11 @@
       lib = nixpkgs.lib.extend (
         nixpkgs.lib.composeManyExtensions (import ./lib/default.nix inputs')
       );
+      # Input-only packages for CI and mshnwq.cachix.org; see pkgs/packages.nix.
+      packages.x86_64-linux = import ./pkgs/packages.nix {
+        inherit inputs;
+        system = "x86_64-linux";
+      };
       home-manager.sharedModules = [
         inputs.sops-nix.homeManagerModules.sops
       ];

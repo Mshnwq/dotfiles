@@ -19,3 +19,8 @@ final: prev: {
     mkWindowsAppNoCC = inputs.erosanix.lib.${final.system}.mkWindowsAppNoCC;
   };
 }
+# Input-only packages (CI-built, mshnwq.cachix.org): plain import, see packages.nix.
+// import ./packages.nix {
+  inherit inputs;
+  system = final.stdenv.hostPlatform.system;
+}
