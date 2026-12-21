@@ -9,6 +9,8 @@
       envVars ? "",
       extraArgs ? "",
       nixGLVariant ? "nixGL",
+      # Shell run before the exec (must not fail the launch: add `|| true`).
+      preCommand ? "",
     }:
     let
       arg0 = builtins.baseNameOf command;
@@ -18,7 +20,7 @@
         executable = true;
         text = ''
           #!/usr/bin/env bash
-          exec -a "${arg0}" ${
+          ${lib.optionalString (preCommand != "") "${preCommand}\n"}exec -a "${arg0}" ${
             lib.optionalString (envVars != "") "env ${envVars} "
           }${nixGLVariant} ${command} ${extraArgs} "$@"
         '';
