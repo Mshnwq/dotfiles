@@ -51,15 +51,15 @@ in
     };
     # YAML GitHub can't parse (a run with no jobs and no log), bad expressions, and
     # shellcheck findings in `run:` scripts.
-    # actionlint.enable = true;
-    # yamlfmt = {
-    #   enable = true;
-    #   files = "^\\.github/.*\\.ya?ml$";
-    #   settings = {
-    #     configPath = "${yamlfmtConf}";
-    #     lint-only = false;
-    #   };
-    # };
+    actionlint.enable = true;
+    yamlfmt = {
+      enable = true;
+      files = "^\\.github/.*\\.ya?ml$";
+      settings = {
+        configPath = "${yamlfmtConf}";
+        lint-only = false;
+      };
+    };
   };
 
   # devenv runs this (`prek run -a`) before enterTest, which `devenv shell` also reaches:

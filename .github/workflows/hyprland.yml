@@ -18,6 +18,11 @@ concurrency:
 permissions:
   contents: read
 
+# Explicit bash = `bash -eo pipefail`: without it a failed `nix build | tee` passes.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,7 +49,8 @@ jobs:
             ./config/home-manager#packages.x86_64-linux.hyprland-patched | tee out-path
 
       - name: Push
-        run: cachix push mshnwq $(cat out-path)
+        run: xargs cachix push mshnwq < out-path
 
       - name: Summary
-        run: echo "hyprland-patched: \`$(cat out-path)\`" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "hyprland-patched: \`$(cat out-path)\`" >> "$GITHUB_STEP_SUMMARY"
