@@ -37,4 +37,12 @@ The repo path is read from `~/.config/dotdir`. Scripts must not hard-code it.
   is what lets them download from cachix instead of compiling.
 - Keep `targets.genericLinux.nixGL.packages = pkgs.nixgl // pkgs.nixgl.auto`.
 - Bash scripts in `local/bin` follow `local/bin/style.md`.
+- Git hooks are devenv `git-hooks.*` in the root `devenv.nix` (prek, installed into
+  `.git/hooks` by `devenv shell`): `zwc` keeps `config/zsh/**/*.zsh` committed with its
+  `.zwc`, actionlint + yamlfmt check `.github/`. Keep `core.hooksPath` unset: devenv installs
+  into whatever it points to.
+- Input-only packages (`config/home-manager/pkgs/packages.nix`: patched Hyprland, patched
+  `yazi-unwrapped`) are built by `.github/workflows/packages.yml` and pulled from
+  mshnwq.cachix.org. Never build them locally; `setup/hm.sh` refuses to switch while one is
+  missing from the cache (`ALLOW_LOCAL_BUILD=1` overrides).
 - `**/.claude/` is gitignored. Reports and the task list live in `config/home-manager/.claude/`.

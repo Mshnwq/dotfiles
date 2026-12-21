@@ -9,31 +9,14 @@
 }:
 let
   cfg = config.yazi;
-  # Patched build (hide _templates/_attachments dirs) disabled: it compiled Yazi from source.
-  # Using the prebuilt pkgs.yazi instead (cache.nixos.org).
-  # # https://github.com/sxyazi/yazi/issues/694
-  # # https://forum.obsidian.md/t/enable-use-access-to-hidden-files-and-folders-starting-with-a-dot-dotfiles-dotfolders-within-obsidian/26908
-  # patched-yazi =
-  #   let
-  #     yazi-unwrapped-patched =
-  #       inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi-unwrapped.overrideAttrs
-  #         (old: {
-  #           postPatch = (old.postPatch or "") + ''
-  #             awk '
-  #               /starts_with\("\."\)/ {
-  #                 print "\t\t\tif _name.as_strand().starts_with(\".\") || (_meta.is_dir() && (_name.as_strand().starts_with(\"_templates\") || _name.as_strand().starts_with(\"_attachments\"))) {"
-  #                 next
-  #               }
-  #               { print }
-  #             ' yazi-fs/src/cha/kind.rs > kind.rs.tmp && mv kind.rs.tmp yazi-fs/src/cha/kind.rs
-  #             echo "=== PATCHED kind.rs ===" >&2
-  #             cat yazi-fs/src/cha/kind.rs >&2
-  #           '';
-  #         });
-  #   in
-  #   inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi.override {
-  #     yazi-unwrapped = yazi-unwrapped-patched;
-  #   };
+  # Our nixpkgs' wrapper around the patched yazi-unwrapped (pkgs/yazi-patched: Obsidian vault
+  # dirs hidden), which CI builds and mshnwq.cachix.org serves. Plain pkgs.yazi where the
+  # overlay is absent (this module is also exported by the root flake).
+  yaziPackage =
+    if pkgs ? yazi-unwrapped-patched then
+      pkgs.yazi.override { yazi-unwrapped = pkgs.yazi-unwrapped-patched; }
+    else
+      pkgs.yazi;
 
   # Import plugin definitions
   pluginDefs = import ./plugins.nix { inherit pkgs inputs; };
@@ -140,11 +123,10 @@ in
 
     programs.yazi = {
       enable = true;
-      # Not the yazi flake package: it is built against an older glibc than our nixpkgs, so its
-      # ffmpeg/ffprobe fail to start under nixGL's LD_LIBRARY_PATH (no audio/video previews).
-      # package = inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      # package = patched-yazi;
-      package = pkgs.yazi;
+      # Not the yazi flake's wrapped package: it is built against an older glibc than our
+      # nixpkgs, so its ffmpeg/ffprobe fail to start under nixGL's LD_LIBRARY_PATH (no
+      # audio/video previews). Only its unwrapped binary is used, see yaziPackage.
+      package = yaziPackage;
       enableZshIntegration = false;
       enableBashIntegration = false;
       plugins = pluginsConfig;

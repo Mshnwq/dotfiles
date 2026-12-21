@@ -1,0 +1,68 @@
+# Builds the input-only packages of config/home-manager/pkgs/packages.nix and pushes them to
+# mshnwq.cachix.org, so the laptop downloads them instead of compiling.
+# See config/home-manager/.claude/CI.md.
+name: packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - config/home-manager/flake.nix
+      - config/home-manager/pkgs/packages.nix
+      - config/home-manager/pkgs/hyprland-patched/**
+      - config/home-manager/pkgs/yazi-patched/**
+      - .github/workflows/packages.yml
+  workflow_dispatch:
+
+concurrency:
+  group: packages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Explicit bash = `bash -eo pipefail`: without it a failed `nix build | tee` passes.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Attribute names in pkgs/packages.nix; one runner each, in parallel.
+        package:
+          - hyprland-patched
+          - yazi-unwrapped-patched
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      # Adds mshnwq + the upstream caches as substituters. Pushing is done explicitly below,
+      # so only the result's closure goes up, not incidental build-time paths. An unchanged
+      # package is a cache hit here and pushes nothing new.
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: mshnwq
+          extraPullNames: hyprland,yazi
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+
+      # flake.lock is gitignored: inputs lock fresh here. Each package depends only on its
+      # pinned flake input and its patch, so it matches the laptop's store path.
+      - name: Build
+        run: |
+          nix build -L --print-out-paths --no-link \
+            "./config/home-manager#packages.x86_64-linux.${{ matrix.package }}" | tee out-path
+
+      - name: Push
+        run: xargs cachix push mshnwq < out-path
+
+      - name: Summary
+        run: |
+          echo "${{ matrix.package }}: \`$(cat out-path)\`" >> "$GITHUB_STEP_SUMMARY"

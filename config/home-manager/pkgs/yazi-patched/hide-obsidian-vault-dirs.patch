@@ -1,0 +1,75 @@
+diff --git a/yazi-fs/src/cha/cha.rs b/yazi-fs/src/cha/cha.rs
+index 18defd9..f832616 100644
+--- a/yazi-fs/src/cha/cha.rs
++++ b/yazi-fs/src/cha/cha.rs
+@@ -141,6 +141,17 @@ impl Cha {
+ 		let retain = self.kind & (ChaKind::HIDDEN | ChaKind::SYSTEM | ChaKind::REPARSE);
+ 		followed.unwrap_or(self).attach(retain | ChaKind::FOLLOW)
+ 	}
++
++	/// Hide an Obsidian vault's `_attachments/` and `_templates/`: only directories with one of
++	/// those names that have a `.obsidian/` directory next to them. Follows symlinks, and the
++	/// flag survives `follow`. https://github.com/sxyazi/yazi/issues/694
++	pub(crate) fn obsidian(self, path: &std::path::Path) -> Self {
++		let vault_dir =
++			matches!(path.file_name().and_then(|n| n.to_str()), Some("_attachments" | "_templates"))
++				&& path.is_dir()
++				&& path.parent().is_some_and(|p| p.join(".obsidian").is_dir());
++		if vault_dir { self.attach(ChaKind::HIDDEN) } else { self }
++	}
+ }
+ 
+ impl Cha {
+diff --git a/yazi-fs/src/engine/local/dir_entry.rs b/yazi-fs/src/engine/local/dir_entry.rs
+index fa9746c..7c15cf1 100644
+--- a/yazi-fs/src/engine/local/dir_entry.rs
++++ b/yazi-fs/src/engine/local/dir_entry.rs
+@@ -32,11 +32,11 @@ impl FileHolder for DirEntry {
+ 	}
+ 
+ 	async fn metadata(&self) -> io::Result<Cha> {
+-		let meta = match self {
+-			Self::Regular(dent) | Self::Others { dent, .. } => dent.metadata().await?,
++		let (meta, path) = match self {
++			Self::Regular(dent) | Self::Others { dent, .. } => (dent.metadata().await?, dent.path()),
+ 		};
+ 
+-		Ok(Cha::new(self.name(), meta)) // TODO: use `file_name_os_str` when stabilized
++		Ok(Cha::new(self.name(), meta).obsidian(&path)) // TODO: use `file_name_os_str` when stabilized
+ 	}
+ 
+ 	fn name(&self) -> StrandCow<'_> {
+diff --git a/yazi-fs/src/engine/local/local.rs b/yazi-fs/src/engine/local/local.rs
+index e90ce21..93ba362 100644
+--- a/yazi-fs/src/engine/local/local.rs
++++ b/yazi-fs/src/engine/local/local.rs
+@@ -80,7 +80,10 @@ impl<'a> Engine for Local<'a> {
+ 
+ 	#[inline]
+ 	async fn metadata(&self) -> io::Result<Cha> {
+-		Ok(Cha::new(self.path.file_name().unwrap_or_default(), tokio::fs::metadata(self.path).await?))
++		Ok(
++			Cha::new(self.path.file_name().unwrap_or_default(), tokio::fs::metadata(self.path).await?)
++				.obsidian(self.path),
++		)
+ 	}
+ 
+ 	#[inline]
+@@ -208,10 +211,13 @@ impl<'a> Engine for Local<'a> {
+ 
+ 	#[inline]
+ 	async fn symlink_metadata(&self) -> io::Result<Cha> {
+-		Ok(Cha::new(
+-			self.path.file_name().unwrap_or_default(),
+-			tokio::fs::symlink_metadata(self.path).await?,
+-		))
++		Ok(
++			Cha::new(
++				self.path.file_name().unwrap_or_default(),
++				tokio::fs::symlink_metadata(self.path).await?,
++			)
++			.obsidian(self.path),
++		)
+ 	}
+ 
+ 	async fn trash(&self) -> io::Result<()> {
