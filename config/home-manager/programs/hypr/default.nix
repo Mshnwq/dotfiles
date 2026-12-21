@@ -1,4 +1,4 @@
-# programs/hypr.nix
+# programs/hypr/default.nix
 {
   inputs,
   config,
@@ -8,7 +8,16 @@
 }:
 let
   hyprPkgs = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system};
+
+  # Aquamarine without the max bpc request. Built in CI and fetched from
+  # mshnwq.cachix.org, see pkgs/hyprland-patched and .claude/CI.md.
+  hyprland = pkgs.hyprland-patched;
   hyprConfDir = "${config.xdg.configHome}/hypr/configs";
+
+  # Queues the reads of a cold Hyprland start in one go; see the C file.
+  hyprPreload = pkgs.writeCBin "hypr-preload" (
+    builtins.readFile ./hypr-preload.c
+  );
 in
 {
   # pywal target for Hyprland (modules/wal.nix). The copy lives in ~/.config/hypr, a
@@ -51,6 +60,15 @@ in
     ydotool
     cliphist
     brightnessctl
+    # start-hyprland runs Hyprland once to read its version, only to decide whether to
+    # add nixGL. nixGL.wrap below already did, so skip that. hiPrio: shadows the
+    # start-hyprland of the Hyprland package, which the OS session script looks up.
+    (lib.hiPrio (
+      writeShellScriptBin "start-hyprland" ''
+        (${hyprPreload}/bin/hypr-preload $$ "$HOME/.cache/hypr-preload.ranges" < /dev/null > /dev/null 2>&1 &)
+        exec ${config.wayland.windowManager.hyprland.finalPackage}/bin/start-hyprland --no-nixgl "$@"
+      ''
+    ))
   ];
 
   # ydotoold, supervised, as the user. Replaces the sudo launch in
@@ -77,7 +95,7 @@ in
 
   wayland.windowManager.hyprland = {
     enable = true;
-    package = config.lib.nixGL.wrap hyprPkgs.hyprland;
+    package = config.lib.nixGL.wrap hyprland;
     # xdph 1.5.0 (hyprland 0.57.2) dropped its `hyprland` argument -- it is no longer in
     # buildInputs -- but home-manager's module still calls
     #   portalPackage.override { hyprland = finalPackage; }
