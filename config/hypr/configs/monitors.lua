@@ -1,6 +1,6 @@
 hl.monitor({
 	output = "eDP-1",
-	mode = "1920x1080@60",
+	mode = "preferred", -- was 1920x1080@60; the panel's real mode is 60.06 Hz (startup timing test)
 	position = "auto",
 	scale = "auto",
 })

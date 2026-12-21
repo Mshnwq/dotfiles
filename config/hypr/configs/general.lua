@@ -6,7 +6,7 @@
 -- ── Pywal colors ─────────────────────────────────────────────
 -- Fallback palette (Tokyo Night) used when no wal output exists.
 -- The wal colours come from ~/.config/hypr/pywal.lua, the wal.targets.hyprland
--- copy of custom-hyprland.lua (programs/hypr.nix), else from the global render
+-- copy of custom-hyprland.lua (programs/hypr/default.nix), else from the global render
 -- in ~/.cache/wal. dofile, not require: a fresh read on every `hyprctl reload`.
 
 color0 = "rgba(1a1b26ff)"
