@@ -194,19 +194,27 @@ in
           # own memory-capped cgroup, killed before the desktop starves; see .claude/OOMD.md
           firefox.cgroup.enable = true;
         }
-        telegram # sandboxed with NixPak; see programs/telegram.nix
-        {
-          telegram.wal.enable = true;
-        }
-        qbittorrent # sandboxed with NixPak; see programs/qbittorrent.nix
-        obs # sandboxed with NixPak; see programs/obs.nix
-        ktailctl # sandboxed with NixPak; see programs/ktailctl.nix
+        # GUI apps in NixPak sandboxes
+        (nixpak {
+          qbittorrent = {
+            enable = true;
+            wal.enable = true;
+          };
+          obs.enable = true;
+          ktailctl.enable = false;
+          telegram = {
+            enable = true;
+            wal.enable = true;
+          };
+          signal.enable = false;
+          wechat.enable = false;
+        })
         # waydroid
         distrobox
         {
           # Firefox behind its own Tailscale exit node; see programs/distrobox.nix
           distrobox.vpnbox = {
-            enable = true;
+            enable = false;
             whichKey = "b";
           };
         }

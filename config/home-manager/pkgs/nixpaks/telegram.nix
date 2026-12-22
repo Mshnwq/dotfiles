@@ -1,38 +1,28 @@
-# pkgs/obs-sandboxed.nix
+# pkgs/nixpaks/telegram.nix
 #
-# OBS Studio in a bubblewrap sandbox built by NixPak, installed by
-# programs/obs.nix. Same approach as pkgs/qbittorrent-sandboxed.nix.
+# Telegram Desktop in a bubblewrap sandbox built by NixPak, installed by
+# programs/nixpak/telegram.nix. Same approach as pkgs/nixpaks/qbittorrent.nix; the study
+# behind it is .claude/FLATPAK.md.
 #
 # What it can reach, and nothing else in $HOME:
-#   rw  ~/.var/app/com.obsproject.Studio   config, with the Flatpak's layout, so
-#       scenes and profiles from the old Flatpak are picked up
-#   rw  ~/Videos/OBS                       recordings, and the place for images
-#       and clips used in scenes. Files elsewhere: pick them in the file dialog
-#       (the portal grants that one file) or copy them here.
-#   plus the network, Wayland, PulseAudio, the GPU and a filtered D-Bus.
-# Screen and camera come through the portals, which ask; there is no /dev/video*
-# and no PipeWire socket. Unlike the Flatpak it cannot run commands on the host
-# (org.freedesktop.Flatpak), which only the virtual camera needs.
-#
-# RECORDING PATH. OBS defaults to $HOME, which in here is a tmpfs: a recording
-# saved there is gone when OBS exits. So HOME is ~/Videos/OBS inside the sandbox,
-# and the launcher moves old profiles that still record to the real $HOME.
-#
-# GPU. Mesa and Intel's VA-API driver are mounted at /run/opengl-driver, where
-# nixpkgs' libraries look, so nixGL is not needed. Hardware encoding is VA-API
-# (Settings > Output > Advanced); QSV and NVENC do not start in here.
-#
-# Plugins: app.package = pkgs.wrapOBS { plugins = with pkgs.obs-studio-plugins; [ ... ]; };
+#   rw  ~/.var/app/org.telegram.desktop   login, chats and settings, where the Flatpak
+#       keeps them. Never run both at once.
+#   rw  ~/Downloads/Telegram Desktop      Telegram's default save folder
+#   rw  files picked in the file dialog, and those picked earlier in the Flatpak (the wal
+#       theme is one): the portal grants them to the app ID.
+#   plus the network, Wayland, PulseAudio, the GPU and a filtered D-Bus. No X11.
+# No webcam, as calls are not used here: for video calls and video messages add
+# bubblewrap.bind.dev = [ "/dev/video0" "/dev/video1" ]. Voice messages work (PulseAudio).
 {
   lib,
   pkgs,
   nixpak,
-  # Extra NixPak module, for tests (`override { extraModule = ...; }`).
+  # For tests (`override { ... }`).
   extraModule ? { },
+  package ? pkgs.telegram-desktop,
 }:
 let
-  appId = "com.obsproject.Studio";
-  recordings = "/Videos/OBS";
+  appId = "org.telegram.desktop";
 
   sandboxed =
     (import "${nixpak}/modules" { inherit lib pkgs; } {
@@ -40,26 +30,31 @@ let
         { sloth, ... }:
         let
           runtime = sloth.concat' sloth.runtimeDir;
-          recordingsDir = sloth.concat' sloth.homeDir recordings;
         in
         {
           imports = [ extraModule ];
 
-          app.package = pkgs.obs-studio;
+          app.package = package;
           flatpak.appId = appId;
 
+          # The portals by name: `org.freedesktop.portal.*` would include Flatpak's own.
           dbus.policies = {
+            ${appId} = "own";
             "org.freedesktop.DBus" = "talk";
-            "org.freedesktop.portal.*" = "talk";
+            "org.freedesktop.portal.Desktop" = "talk";
+            "org.freedesktop.portal.Documents" = "talk";
             "org.freedesktop.Notifications" = "talk";
+            "org.gnome.Mutter.IdleMonitor" = "talk";
             "org.kde.StatusNotifierWatcher" = "talk";
           };
 
+          # At /run/opengl-driver, where nixpkgs' libraries look; no nixGL needed. Without
+          # Intel's VA-API driver videos are decoded on the CPU.
           gpu = {
             enable = true;
             provider = "bundle";
             bundlePackage = pkgs.buildEnv {
-              name = "obs-gpu-drivers";
+              name = "telegram-gpu-drivers";
               paths = [
                 pkgs.mesa
                 pkgs.intel-media-driver
@@ -73,6 +68,8 @@ let
           timeZone.enable = true;
 
           bubblewrap = {
+            # Also needed for links: a second launch finds the first through an abstract
+            # socket, which belongs to the network namespace.
             network = true;
             newSession = true;
             clearEnv = true;
@@ -83,8 +80,7 @@ let
 
             bind.rw = [
               (sloth.mkdir sloth.appDir)
-              (sloth.mkdir recordingsDir)
-              # files picked in the portal's file chooser
+              (sloth.mkdir (sloth.concat' sloth.homeDir "/Downloads/Telegram Desktop"))
               [
                 (runtime "/doc/by-app/${appId}")
                 (runtime "/doc")
@@ -98,7 +94,8 @@ let
             tmpfs = [ "/tmp" ];
 
             env = {
-              HOME = recordingsDir;
+              FLATPAK_ID = appId; # Telegram takes its window class from it
+              HOME = sloth.homeDir;
               XDG_RUNTIME_DIR = sloth.runtimeDir;
               XDG_CONFIG_HOME = sloth.appConfigDir;
               XDG_DATA_HOME = sloth.appDataDir;
@@ -121,25 +118,5 @@ let
           };
         };
     }).config;
-
-  launcher = pkgs.writeShellScript "obs" ''
-    set -euo pipefail
-    shopt -s nullglob
-    for ini in "$HOME/.var/app/${appId}/config/obs-studio/basic/profiles/"*/basic.ini; do
-      if ${lib.getExe pkgs.gnugrep} -qE "^(FilePath|RecFilePath|FFFilePath)=$HOME/?$" "$ini"; then
-        ${lib.getExe pkgs.gnused} -i -E \
-          "s|^(FilePath\|RecFilePath\|FFFilePath)=$HOME/?$|\1=$HOME${recordings}|" "$ini"
-      fi
-    done
-    exec ${sandboxed.script}/bin/obs "$@"
-  '';
 in
-pkgs.symlinkJoin {
-  name = "obs-sandboxed-${pkgs.obs-studio.version}";
-  paths = [ sandboxed.env ];
-  postBuild = ''
-    rm "$out/bin/obs"
-    ln -s ${launcher} "$out/bin/obs"
-  '';
-  meta.mainProgram = "obs";
-}
+sandboxed.env.overrideAttrs { meta.mainProgram = "Telegram"; }

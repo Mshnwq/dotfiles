@@ -1,6 +1,6 @@
 # pkgs/ktailctl/default.nix
 # KTailctl (Tailscale GUI) from its GitHub releases, ahead of nixpkgs (0.22.4 in our
-# channel on 2026-12-23). Used by ../ktailctl-sandboxed.nix.
+# channel on 2026-12-23). Used by ../nixpaks/ktailctl.nix.
 #
 # Built in CI and served from mshnwq.cachix.org; listed in ../packages.nix. The compiler, Go,
 # Qt and KDE libraries come from the pinned `nixpkgs-ktailctl` input, because our own nixpkgs

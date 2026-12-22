@@ -1,7 +1,7 @@
-# pkgs/qbittorrent-sandboxed.nix
+# pkgs/nixpaks/qbittorrent.nix
 #
 # qBittorrent in a bubblewrap sandbox built by NixPak, installed by
-# programs/qbittorrent.nix.
+# programs/nixpak/qbittorrent.nix.
 #
 # What it can reach, and nothing else in $HOME:
 #   rw  ~/.var/app/org.qbittorrent.qBittorrent   config and data. The same

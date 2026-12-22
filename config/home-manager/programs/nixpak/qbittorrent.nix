@@ -1,6 +1,6 @@
-# programs/qbittorrent.nix
+# programs/nixpak/qbittorrent.nix
 #
-# qBittorrent from Nix in a NixPak sandbox; pkgs/qbittorrent-sandboxed.nix lists
+# qBittorrent from Nix in a NixPak sandbox; pkgs/nixpaks/qbittorrent.nix lists
 # what it can reach. It replaced the Flatpak on 2026-12-23 and still uses the
 # Flatpak's profile, ~/.var/app/org.qbittorrent.qBittorrent: do not delete that
 # directory, and do not run both if the Flatpak is ever installed again.
@@ -11,6 +11,7 @@
   ...
 }:
 let
+  cfg = config.nixpak.qbittorrent;
   package = pkgs.qbittorrent-sandboxed;
 
   # Qt 5 rcc for the qbit wal hook, pinned by exact store path but with the
@@ -20,13 +21,16 @@ let
   qtbaseDev = builtins.unsafeDiscardStringContext "${pkgs.qt5.qtbase.dev}";
 in
 {
-  options.qbittorrent.wal.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "Theme qBittorrent from pywal (wal.targets.qbit, modules/wal.nix).";
+  options.nixpak.qbittorrent = {
+    enable = lib.mkEnableOption "qBittorrent, sandboxed";
+    wal.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Theme qBittorrent from pywal (wal.targets.qbit, modules/wal.nix).";
+    };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     home.packages = [ package ];
 
     programs.which-key.entries = [
@@ -44,7 +48,7 @@ in
     # goes to wal's per-target state; qBittorrent's CustomUIThemePath is pointed
     # there while qBittorrent is closed (it rewrites its conf on exit). The
     # sandbox sees that directory read-only.
-    wal.targets.qbit = lib.mkIf config.qbittorrent.wal.enable {
+    wal.targets.qbit = lib.mkIf cfg.wal.enable {
       mode = lib.mkDefault "auto";
       timeout = lib.mkDefault 300; # first run after a GC fetches Qt's rcc
       hook = lib.mkDefault ''

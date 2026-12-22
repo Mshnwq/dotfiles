@@ -1,6 +1,7 @@
 # pkgs/overlays.nix
 { lib, inputs }:
-final: prev: {
+final: prev:
+{
   mermaid-ascii = final.callPackage ./mermaid-ascii.nix { };
   niflveil = final.callPackage ./niflveil.nix { };
   shyfox = final.callPackage ./shyfox.nix { };
@@ -10,15 +11,6 @@ final: prev: {
   agenttrail = final.callPackage ./agenttrail.nix { };
   workmux = final.callPackage ./workmux.nix { };
   wal-telegram = final.callPackage ./wal-telegram.nix { };
-  ktailctl-sandboxed = final.callPackage ./ktailctl-sandboxed.nix {
-    inherit (inputs) nixpak;
-  };
-  obs-sandboxed = final.callPackage ./obs-sandboxed.nix {
-    inherit (inputs) nixpak;
-  };
-  qbittorrent-sandboxed = final.callPackage ./qbittorrent-sandboxed.nix {
-    inherit (inputs) nixpak;
-  };
   guitarpro = final.callPackage ./guitarpro.nix {
     wine = final.wineWowPackages.stableFull;
     makeDesktopItem = final.makeDesktopItem;
@@ -28,6 +20,11 @@ final: prev: {
     mkWindowsAppNoCC = inputs.erosanix.lib.${final.system}.mkWindowsAppNoCC;
   };
 }
+# Sandboxed GUI apps: pkgs.<name>-sandboxed.
+// import ./nixpaks {
+  inherit lib;
+  inherit (inputs) nixpak;
+} final
 # Input-only packages (CI-built, mshnwq.cachix.org): plain import, see packages.nix.
 // import ./packages.nix {
   inherit inputs;

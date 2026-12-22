@@ -1,6 +1,6 @@
-# programs/telegram.nix
+# programs/nixpak/telegram.nix
 #
-# Telegram from Nix in a NixPak sandbox; pkgs/telegram-sandboxed.nix lists what it can
+# Telegram from Nix in a NixPak sandbox; pkgs/nixpaks/telegram.nix lists what it can
 # reach. Uses the Flatpak's profile, ~/.var/app/org.telegram.desktop: do not delete it.
 # It replaced the Flatpak on 2026-12-23.
 {
@@ -10,16 +10,20 @@
   ...
 }:
 let
+  cfg = config.nixpak.telegram;
   package = pkgs.telegram-sandboxed;
 in
 {
-  options.telegram.wal.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "Theme Telegram from pywal (wal.targets.telegram, modules/wal.nix).";
+  options.nixpak.telegram = {
+    enable = lib.mkEnableOption "Telegram, sandboxed";
+    wal.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Theme Telegram from pywal (wal.targets.telegram, modules/wal.nix).";
+    };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     home.packages = [ package ];
 
     programs.which-key.entries = [
@@ -34,7 +38,7 @@ in
     # In Telegram, pick ~/.cache/wal/wal.tdesktop-theme once.
     # Both are mkDefault, so a plain `wal.targets.telegram.hook = ...` (or mode)
     # in user.nix replaces them instead of being appended (hook is types.lines).
-    wal.targets.telegram = lib.mkIf config.telegram.wal.enable {
+    wal.targets.telegram = lib.mkIf cfg.wal.enable {
       mode = lib.mkDefault "auto";
       hook = lib.mkDefault ''
         # https://legacy.imagemagick.org/Usage/blur/#blur_args.

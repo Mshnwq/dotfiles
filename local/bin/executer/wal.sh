@@ -414,7 +414,7 @@ _prune_builtin() {
 }
 
 # TARGETS: modules/wal.nix generates this from the wal.targets option. It adds
-# _<name> functions and appends to auto/manual (e.g. telegram, programs/telegram.nix).
+# _<name> functions and appends to auto/manual (e.g. telegram, programs/nixpak/telegram.nix).
 TARGETS="$CFG_HOME/wal/targets.sh"
 # shellcheck source=/dev/null
 [[ -f $TARGETS ]] && source "$TARGETS"

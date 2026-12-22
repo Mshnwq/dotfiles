@@ -1,7 +1,7 @@
-# pkgs/ktailctl-sandboxed.nix
+# pkgs/nixpaks/ktailctl.nix
 #
 # KTailctl (Tailscale GUI) in a bubblewrap sandbox built by NixPak, installed by
-# programs/ktailctl.nix. Same approach as pkgs/qbittorrent-sandboxed.nix.
+# programs/nixpak/ktailctl.nix. Same approach as pkgs/nixpaks/qbittorrent.nix.
 #
 # What it can reach, and nothing else in $HOME:
 #   rw  ~/.var/app/org.fkoehler.KTailctl   settings, with the old Flatpak's layout
