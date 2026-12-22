@@ -5,7 +5,6 @@
   config,
   ...
 }:
-# TODO: make better looking in ters of size
 let
   cfg = config.programs.firefox;
 
@@ -18,9 +17,21 @@ let
     ln -sfn "${config.xdg.configHome}/pywalfox" "$dir/wal"
     XDG_CACHE_HOME="$dir" exec ${pkgs.pywalfox-native}/bin/pywalfox "$@"
   '';
+
+  # ShyFox (/pkgs/) with ./chrome appended, so the overrides win: frame
+  # colour fix, transparent page area (new tab always, elsewhere by the
+  # Transparency toggle), glass websites. The store copy is read-only, hence
+  # --no-preserve=mode.
+  chrome = pkgs.runCommand "shyfox-chrome" { } ''
+    cp -r --no-preserve=mode ${pkgs.shyfox} $out
+    cat ${./chrome/userChrome.css} >> $out/userChrome.css
+    cat ${./chrome/userContent.css} >> $out/userContent.css
+  '';
 in
 {
-  home.file."${cfg.profilesPath}/${profile}/chrome".source = pkgs.shyfox; # from /pkgs/;
+  home.file."${cfg.profilesPath}/${profile}/chrome".source = chrome;
+  # firefox-wal-sync (default.nix) writes wal colours into this profile's Dark Reader.
+  firefox.wal.darkreaderProfiles = [ profile ];
   programs.firefox.nativeMessagingHosts = [
     (pkgs.writeTextDir "lib/mozilla/native-messaging-hosts/pywalfox.json" (
       builtins.toJSON {
@@ -50,6 +61,15 @@ in
       "widget.gtk.rounded-bottom-corners.enabled" = true;
       "widget.gtk.ignore-bogus-leave-notify" = 1;
       "svg.context-properties.content.enabled" = true;
+      # Transparent page area (chrome/userChrome.css): the content area may be
+      # transparent, and without widget.transparent-windows the window surface
+      # itself stays opaque.
+      "browser.tabs.allow_transparent_browser" = true;
+      "widget.transparent-windows" = true;
+      # Websites render light; Dark Reader then repaints them fully in wal
+      # colours. Left dark (pywalfox theme), sites like GitHub keep their own
+      # dark palette and Dark Reader only nudges it. 0 dark, 1 light, 2 browser.
+      "layout.css.prefers-color-scheme.content-override" = 1;
       # obsidian Web CLipper
       "network.protocol-handler.expose.obsidian" = true;
     };
@@ -76,39 +96,54 @@ in
         closePopup = true;
         useLastWindowToggles = false;
         keepToggles = false;
+        # Each toggle adds its invisible prefix to the window title
+        # (titlepreface); ShyFox's CSS matches on it. For Styles 1-4 the prefix
+        # HIDES a bar: with it off, the bar is shown and the page is inset by its
+        # width. Names are display-only (the toggle's popup); the CSS keys on
+        # the prefix. Shortcuts are the commands in extension-settings.json below.
         toggles = [
+          # Style 1, U+180E, Ctrl+E: hide the sidebar (Sidebery). On at start.
           {
-            name = "Style 1";
+            name = "Hide sidebar";
             enabled = true;
             prefix = "᠎";
             default_state = true;
           }
+          # Style 2, U+200B, Ctrl+Alt+S: hide the toolbar (the vertical bar of
+          # extension and toolbar buttons on the right). On at start.
           {
-            name = "Style 2";
+            name = "Hide toolbar";
             enabled = true;
             prefix = "​";
             default_state = true;
           }
+          # Style 3, U+200C, Ctrl+Alt+H: hide the navbar (urlbar, top). Off at start.
           {
-            name = "Style 3";
+            name = "Hide navbar";
             enabled = true;
             prefix = "‌";
             default_state = false;
           }
+          # Style 4, U+200D, Ctrl+Alt+C: clean mode, hides all bars and ignores
+          # pointer events on them. Off at start.
           {
-            name = "Style 4";
+            name = "Clean mode";
             enabled = true;
             prefix = "‍";
             default_state = false;
           }
+          # Style 5, U+200E, Ctrl+Alt+T: transparency (chrome/userChrome.css; command
+          # "5" in extension-settings.json below). Needs allowMultiple, or
+          # turning it on turns Style 1/2 off.
           {
-            name = "Style 5";
-            enabled = false;
+            name = "Transparency";
+            enabled = true;
             prefix = "‎";
             default_state = false;
           }
+          # Style 6, U+200F: not used by ShyFox or our CSS; disabled.
           {
-            name = "Style 6";
+            name = "Unused";
             enabled = false;
             prefix = "‏";
             default_state = false;
@@ -417,6 +452,20 @@ in
     };
   };
 
+  # Firefox's own shortcut overrides (about:keyboard, Firefox >= 147). An empty
+  # entry clears a built-in key.
+  # viewOpenTabsSidebarKb (Ctrl+Alt+U) opens the "Open tabs" sidebar, which is
+  # only registered with sidebar.revamp = true. With the legacy sidebar ShyFox
+  # needs, SidebarController.toggle() falls back to DEFAULT_SIDEBAR_ID, so it
+  # opened Bookmarks, duplicating Ctrl+B.
+  # Store link, so about:keyboard cannot save changes here; add them below.
+  home.file."${cfg.profilesPath}/${profile}/customKeys.json" = {
+    force = true;
+    text = builtins.toJSON {
+      viewOpenTabsSidebarKb = { };
+    };
+  };
+
   home.file."${cfg.profilesPath}/${profile}/extension-settings.json" = {
     force = true;
     text = builtins.toJSON {
@@ -465,6 +514,18 @@ in
               "installDate" = 1000;
               "value" = {
                 "shortcut" = "Ctrl+Alt+C";
+              };
+              "enabled" = true;
+            }
+          ];
+        };
+        "5" = {
+          "precedenceList" = [
+            {
+              "id" = "userchrome-toggle-extended@n2ezr.ru";
+              "installDate" = 1000;
+              "value" = {
+                "shortcut" = "Ctrl+Alt+T";
               };
               "enabled" = true;
             }

@@ -130,6 +130,61 @@ let
       builtins.readFile config.sops.secrets."browser-pinned".path
     else
       ''[{"url":"https://www.youtube.com/","baseDomain":"youtube.com"},{"url":"https://github.com/","baseDomain":"github.com"}]'';
+
+  # Dark Reader's dark-scheme colours from wal, for every ShyFox profile.
+  # Dark Reader reads storage.local (browser-extension-data/<id>/storage.js,
+  # since ExtensionStorageIDB is off) only at startup and rewrites it on exit,
+  # so this only writes while no Firefox runs; a running one gets the colours
+  # at its next start. Not declared via extensions.settings: that would be a
+  # read-only store link that can't follow wal. Colours come from
+  # ~/.config/pywalfox/colors.json (the firefox wal target's copy), mapped as
+  # pywalfox maps them for the browser (background color0, text color7), so
+  # pages match the frame even if special.* differs. Lowercased:
+  # Dark Reader rejects anything but #rrggbb.
+  # syncSettings=false makes Dark Reader use storage.local only;
+  # detectDarkTheme=false recolours already-dark sites too.
+  walSync = pkgs.writeShellApplication {
+    name = "firefox-wal-sync";
+    runtimeInputs = with pkgs; [
+      coreutils
+      procps
+      jq
+    ];
+    text = ''
+      colors="${config.xdg.configHome}/pywalfox/colors.json"
+      [[ -r $colors ]] || exit 0
+      # comm of the main process is .firefox-wrapped (15-char cut); -x on comm
+      # cannot match this script's own command line, unlike pgrep -f.
+      if pgrep -u "$(id -u)" -x 'firefox|firefox-bin|\.firefox-wrappe' >/dev/null; then
+        exit 0
+      fi
+      status=0
+      for profile in ${lib.escapeShellArgs config.firefox.wal.darkreaderProfiles}; do
+        dir="${config.home.homeDirectory}/${config.programs.firefox.profilesPath}/$profile/browser-extension-data/addon@darkreader.org"
+        file="$dir/storage.js"
+        mkdir -p "$dir"
+        [[ -s $file ]] || echo '{}' >"$file"
+        if jq --slurpfile wal "$colors" '
+          ($wal[0].colors | map_values(ascii_downcase)) as $c
+          | .schemeVersion = 2 | .syncSettings = false | .fetchNews = false
+          | .detectDarkTheme = false
+          | .theme = ((.theme // {}) + {
+              darkSchemeBackgroundColor: $c.color0,
+              darkSchemeTextColor: $c.color7,
+              lightSchemeBackgroundColor: $c.color7,
+              lightSchemeTextColor: $c.color0,
+              selectionColor: $c.color4
+            })' "$file" >"$file.tmp"; then
+          mv -- "$file.tmp" "$file"
+        else
+          rm -f -- "$file.tmp"
+          echo "firefox-wal-sync: $file not updated" >&2
+          status=1
+        fi
+      done
+      exit "$status"
+    '';
+  };
 in
 {
   sops.secrets = {
@@ -169,6 +224,7 @@ in
     ];
   };
   home.sessionVariables.BROWSER = "firefox";
+  home.packages = [ walSync ];
   # home.packages = [ pkgs.firefoxpwa ];
   # programs.firefox.nativeMessagingHosts = [
   #   pkgs.firefoxpwa
@@ -195,10 +251,20 @@ in
             default = true;
             description = "Re-theme Firefox (pywalfox) per wal run (wal.targets.firefox).";
           };
+          options.firefox.wal.darkreaderProfiles = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Profile dirs whose Dark Reader firefox-wal-sync recolours (set by shyfox.nix).";
+          };
+          # Websites (Dark Reader) recolour at the next Firefox start: the sync
+          # skips while Firefox runs.
           config.wal.targets.firefox = {
             mode = lib.mkDefault (if config.firefox.wal.enable then "auto" else "off");
             files."pywalfox/colors.json" = "colors.json";
-            hook = lib.mkDefault "${pkgs.pywalfox-native}/bin/pywalfox update";
+            hook = lib.mkDefault ''
+              ${pkgs.pywalfox-native}/bin/pywalfox update
+              ${walSync}/bin/firefox-wal-sync
+            '';
           };
         }
       )
@@ -207,6 +273,8 @@ in
         command = "firefox";
         nixGLVariant = "nixGLIntel";
         envVars = "LIBVA_DRIVER_NAME=\"iHD\" DISPLAY=\"\" MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1";
+        # Plain `firefox` ($BROWSER) skips this; OpenApps and the desktop entry use Firefox.
+        preCommand = "${walSync}/bin/firefox-wal-sync || true";
       })
     ];
 

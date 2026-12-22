@@ -1,0 +1,71 @@
+/*== overrides appended after ShyFox's userContent.css (shyfox.nix) ===
+ * No @import here: an @import after rules is ignored. */
+
+/* Transparent new tab / home / blank page (see userChrome.css). */
+@-moz-document url("about:home"), url("about:newtab"),
+	url("about:blank"), url("about:privatebrowsing") {
+  :root,
+  body {
+    background: transparent !important;
+    --newtab-background-color: transparent !important;
+  }
+}
+
+/* Website fixes on top of Dark Reader. Use its variables, which carry the
+ * wal colours firefox-wal-sync gave it, so they follow wal too:
+ * --darkreader-neutral-background / -text / --darkreader-selection-background
+ */
+
+/* GitHub's logged-out header is black in light mode too, and Dark Reader
+ * keeps black black: clear it (the glass rules below show the window). */
+@-moz-document domain("github.com") {
+  header.HeaderMktg {
+    background-color: transparent !important;
+  }
+}
+
+/* Glass websites: drop the page's own root background (Dark Reader's wal
+ * colour) so the window behind shows through: tinted wallpaper when the
+ * Transparency toggle is on, the solid frame colour (same wal colour) when
+ * it's off, so pages look unchanged then. background-color only, so
+ * background images survive. Site containers that still paint follow. */
+@-moz-document regexp("https?://.*")
+{
+  html,
+  body {
+    background-color: transparent !important;
+  }
+}
+
+/* Page-sized containers that repaint the page background (measured: each
+ * was exactly Dark Reader's neutral background). Raised surfaces (boxes,
+ * infobox, inputs) stay solid for readability. */
+@-moz-document domain("github.com") {
+  header.GlobalNav,
+	/* class-less backdrop behind the logged-out header */
+	.header-wrapper react-partial div:not([class]) {
+    background-color: transparent !important;
+  }
+}
+
+@-moz-document domain("wikipedia.org") {
+  /* Vector paints body with a white->grey gradient *image* (the general
+	 * rule only clears colours); Dark Reader turns it into a solid dark one */
+  body {
+    background-image: none !important;
+  }
+
+  .mw-page-container,
+  header.vector-header,
+  .vector-header-container,
+  .vector-pinned-container {
+    background-color: transparent !important;
+  }
+}
+
+@-moz-document domain("youtube.com") {
+  ytd-app,
+  ytd-masthead #background {
+    background-color: transparent !important;
+  }
+}

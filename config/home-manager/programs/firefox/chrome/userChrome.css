@@ -1,0 +1,56 @@
+
+/*== overrides appended after ShyFox's userChrome.css (shyfox.nix) ====
+ * No @import here: an @import after rules is ignored. */
+
+:root {
+	/* KNOB: tint behind transparent pages. 0% = clear glass, 100% = opaque.
+	 * The blur is Hyprland's (decoration.blur), not CSS. */
+	--glass-tint: 60%;
+	--glass-tint-col: var(--bg-col);
+}
+
+/* Transparent page area: always on new-tab pages, elsewhere only while
+ * toggled on.
+ * New tab: #identity-box.localResource is set for about:newtab, :home and
+ * :privatebrowsing only (not settings pages, not websites, and it doesn't
+ * change while typing in the urlbar).
+ * Toggle: userchrome-toggle-extended "Transparency" (Style 5, prefix
+ * U+200E, Ctrl+Alt+T, off at start, per window; shyfox.nix).
+ * Needs prefs browser.tabs.allow_transparent_browser and
+ * widget.transparent-windows (shyfox.nix).
+ *
+ * #browser can't stay opaque (a child can't see through its parent), so
+ * it goes transparent and the frame around the page is repainted with one
+ * inset shadow per side, sized by ShyFox's margin vars, so it follows the
+ * sidebar/navbar/toolbar toggles. ShyFox's #tabbrowser-tabpanels::after
+ * still fills the rounded corners with --bg-col. */
+#main-window:is([titlepreface*="\200E"], :has(#identity-box.localResource)) {
+	--tabpanel-background-color: transparent !important;
+
+	&,
+	& > body,
+	& #browser,
+	& #appcontent .browserStack,
+	& .browserContainer,
+	& .browserSidebarContainer,
+	& #tabbrowser-tabbox,
+	& #tabbrowser-tabpanels browser[type="content"] {
+		background: transparent !important;
+	}
+
+	& #browser {
+		box-shadow:
+			inset var(--left-margin) 0 0 0 var(--bg-col),
+			inset calc(-1 * var(--right-margin)) 0 0 0 var(--bg-col),
+			inset 0 var(--top-margin) 0 0 var(--bg-col),
+			inset 0 calc(-1 * var(--bottom-margin)) 0 0 var(--bg-col)
+			!important;
+		transition: var(--transition) !important;
+	}
+
+	/* The tint. Corners are covered by ShyFox's tabpanels ::after. */
+	& #tabbrowser-tabpanels {
+		background: color-mix(in srgb, var(--glass-tint-col) var(--glass-tint),
+			transparent) !important;
+	}
+}
