@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-_start() { { _kill "$1"; } && sleep 0.5; }
+# Wait only if there was something to stop; at login there is not.
+_start() { ! pkill -f "$1" --older 1 &>/dev/null || sleep 0.5; }
 _kill() { pkill -f "$1" --older 1 &>/dev/null || true; }
 _status() { dunstify -u low "${1^} Status" "$(pgrep -f "$app" --older 1 &>/dev/null && echo "On" || echo "Off")"; }
 
@@ -26,10 +27,7 @@ case $1 in
 --ydotoold)
   { "_$action" "$app"; }
   [[ $action == "${actions[1]}" ]] && {
-    [[ -n $YDOTOOL_SOCKET ]] && sudo \
-      --background "$app" \
-      --socket-path="$YDOTOOL_SOCKET" \
-      --socket-own="$(id -u):$(id -g)" &>/dev/null &
+    systemctl --user start --no-block ydotoold.service
   }
   ;;
 --kmonad)

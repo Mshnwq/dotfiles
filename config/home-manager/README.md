@@ -171,7 +171,7 @@ This `lib` has **no `lib.hm`**. That lives in home-manager's own `lib`, which mo
 through `programs/default.nix` never see ([§2.7](#27-module-shapes-and-where-their-arguments-come-from)).
 
 nixGL is wired in two ways. `user.nix` sets up home-manager's `targets.genericLinux.nixGL`
-(Mesa by default, plus PRIME offload when `ENABLE_NVIDIA=true`), and `hypr.nix` uses its
+(Mesa by default, plus PRIME offload when `ENABLE_NVIDIA=true`), and `hypr/default.nix` uses its
 `config.lib.nixGL.wrap`. The capitalised launchers come from `lib.nixgl.mkNixGLWrapper`.
 
 ### 2.5 `pkgs`: the overlay stack
@@ -208,7 +208,7 @@ No registration list exists. `lib.importDir'` turns a directory into an attrset,
 ```mermaid
 flowchart LR
   subgraph disk["programs/ on disk"]
-    a["hypr.nix"]
+    a["hypr/"]
     b["mpv/default.nix<br/>+ scripts.nix, ondemand.lua"]
     c["keyboard.nix"]
     d["email/default.nix"]
@@ -249,14 +249,14 @@ gets:
 ```mermaid
 flowchart TD
   ua["user.nix's args<br/>self · config · lib = self.lib · pkgs · inputs = inputs'"]
-  ua -->|"programs/default.nix calls<br/>each top-level function"| p1["programs/hypr.nix, mpv/, flatpak.nix, zsh/, …<br/>lib has NO lib.hm<br/>only those five names exist"]
+  ua -->|"programs/default.nix calls<br/>each top-level function"| p1["programs/hypr/default.nix, mpv/, flatpak.nix, zsh/, …<br/>lib has NO lib.hm<br/>only those five names exist"]
   hmargs["home-manager's module args<br/>config · lib (with lib.hm) · pkgs · options · inputs'"]
   hmargs -->|"home-manager calls the function itself"| p2["modules/which-key.nix<br/>email.aerc, email.thunderbird<br/>discord.stable, discord.canary<br/>sops-nix, nix4nvchad"]
 ```
 
 | shape | example | how `user.nix` names it | called by |
 |---|---|---|---|
-| function returning a module | `hypr.nix`, `mpv/default.nix`, `flatpak.nix` | `hypr` | `programs/default.nix` |
+| function returning a module | `hypr/default.nix`, `mpv/default.nix`, `flatpak.nix` | `hypr` | `programs/default.nix` |
 | function returning variants | `keyboard.nix` → `{ vial; kmonad; }` | `keyboard.vial` | `programs/default.nix` |
 | attrset of module functions | `email/default.nix`, `discord.nix` | `email.aerc` | home-manager |
 | plain attrset | the inline ones in `programs/default.nix` | `git` | (nothing to call) |
@@ -534,7 +534,7 @@ target is listed as `manual`. Move it into Nix once it works, then delete the fi
 | `greetd` | `programs/greetd.nix` | `greetd.wal.enable` | — (writes `colors` and `wall.ppm` to `/var/lib/greetd-pywal`, outside `~` because the greeter runs before login) | `wal-greetd`: the palette plus the wallpaper at 480x270, dimmed; shown at the next logout. Does nothing without that directory, which the NixBootc image creates |
 | `desktop` | `programs/qt.nix` | `qt-theme.wal.enable` | `Kvantum/Pywal/Pywal.{kvconfig,svg}`, `Kvantum/PywalNT/PywalNT.{kvconfig,svg}`, `gtk-3.0/gtk.css` (`gtk-4.0/gtk.css` links to the same copy) | in order: `wal-papirus-apply` (icon theme `~/.local/share/icons/Papirus-Pywal`, size dirs link to `~/.local/state/wal/targets/desktop/`; copies the rendered folder SVGs under Papirus's own names plus aliases, nixpkgs Papirus is never edited), merge `Plasma/color-scheme.colors` into `~/.config/kdeglobals` (a normal file; sets `[Icons]` and `[UiSettings] ColorScheme=Pywal`), then `systemctl --user try-restart xdg-desktop-portal-gtk` (Save As caches icons and CSS). Running KDE apps need a restart |
 | `gtt` | `programs/anki.nix` | `gtt.wal.enable` | `gtt/theme.yaml` | none |
-| `hyprland` | `programs/hypr.nix` | `hypr.wal.enable` | `hypr/pywal.lua` (read by `configs/general.lua`) | `hyprctl reload config-only` |
+| `hyprland` | `programs/hypr/default.nix` | `hypr.wal.enable` | `hypr/pywal.lua` (read by `configs/general.lua`) | `hyprctl reload config-only` |
 | `k9s` | `programs/infra.nix` | `k9s.wal.enable` | `k9s/skins/pywal.yaml` | none |
 | `kitty` | `programs/default.nix` | `kitty.wal.enable` | `kitty/custom-kitty.conf` | `load-config` on every kitty socket |
 | `mpv` | `programs/mpv/default.nix` | `mpv.wal.enable` | `mpv/themes/pywal.conf` | none |

@@ -34,7 +34,7 @@ This is used at two levels:
 Files under `programs/` follow one of three shapes:
 
 - **Plain attrset** — a ready-made home-manager module, e.g. `vim`, `git`, `daw`, `auto`, `devenv` (all defined directly inside `programs/default.nix`).
-- **Function returning a single module** — `{config, lib, pkgs, inputs, ...}: {...}`, used directly as one `imports` entry, e.g. `programs/obsidian/default.nix`, `programs/neovim/default.nix`, `programs/hypr.nix`, `programs/infra.nix`, `programs/mime.nix`.
+- **Function returning a single module** — `{config, lib, pkgs, inputs, ...}: {...}`, used directly as one `imports` entry, e.g. `programs/obsidian/default.nix`, `programs/neovim/default.nix`, `programs/hypr/default.nix`, `programs/infra.nix`, `programs/mime.nix`.
 - **Function/attrset returning *nested variants*** — keyed by sub-name, referenced in `user.nix` as `programs.<name>.<variant>`. Examples: `discord.stable` / `discord.canary` (`programs/discord.nix`, via a shared `mkDiscordVariant` builder) and `keyboard.vial` / `keyboard.kmonad` (`programs/keyboard.nix`).
 
 Larger programs live in their own subdirectory (`neovim/`, `obsidian/`, `firefox/`, `tmux/`, `yazi/`) split into `default.nix` (the module home-manager sees) plus plain helper files it `import`s directly (e.g. `obsidian/plugins.nix`, `obsidian/hotkeys.nix`, `obsidian/snippets.nix`, `neovim/builds.nix`, `yazi/keymap.nix`, `yazi/settings.nix`, `tmux/config.nix`, `tmux/plugins.nix`). Only the subdirectory's `default.nix` is auto-discovered as a program; the sibling files are implementation detail, not separately registered.
@@ -63,7 +63,7 @@ README §2.14 has the full table of targets and the recipe for theming a new app
 - unset/false (default): `secrets/dummy.yaml`, encrypted with the `dummy` age key in `.sops.yaml` — safe placeholder values, lets the flake evaluate/build without the real key.
 - `ENABLE_SOPS=true`: `secrets/primary.yaml`, encrypted with the `primary` age key — the real secrets, requires the actual age key file on disk.
 
-Individual modules declare their own `sops.secrets.<name>` (e.g. `programs/hypr.nix` for keyboard layout config, `programs/keyboard.nix` for the kmonad device id, `programs/obsidian/default.nix` for the notebook-navigator config) and read them back via `config.sops.secrets.<name>.path`, generally guarding with `builtins.pathExists` for the dummy-secrets case where a file may not actually exist yet.
+Individual modules declare their own `sops.secrets.<name>` (e.g. `programs/hypr/default.nix` for keyboard layout config, `programs/keyboard.nix` for the kmonad device id, `programs/obsidian/default.nix` for the notebook-navigator config) and read them back via `config.sops.secrets.<name>.path`, generally guarding with `builtins.pathExists` for the dummy-secrets case where a file may not actually exist yet.
 
 ## Open work (`TASK.md`)
 
