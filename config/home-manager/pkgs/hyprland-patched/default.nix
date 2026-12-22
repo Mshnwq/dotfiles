@@ -35,7 +35,11 @@ let
       override = lib.setFunctionArgs (args: patch (drv.override args)) (lib.functionArgs drv.override);
       inherit (drv) version;
       passthru = drv.passthru or { };
-      meta = drv.meta or { };
+      # Upstream's outputsToInstall is [ "out" "man" ]; the rewritten derivation only has
+      # `out`, and `nix build .#…` builds outputsToInstall (CI failed on the missing `man`).
+      meta = (drv.meta or { }) // {
+        outputsToInstall = [ "out" ];
+      };
     };
 in
 patch hyprland
