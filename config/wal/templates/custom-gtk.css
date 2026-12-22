@@ -1,0 +1,101 @@
+/* pywal: GTK 3 (Adwaita) and GTK 4 (libadwaita) named colours. Covers file choosers,
+   portal dialogs and other GTK windows. */
+@define-color accent_color {color4};
+@define-color accent_bg_color {color4};
+@define-color accent_fg_color {background};
+@define-color window_bg_color {background};
+@define-color window_fg_color {foreground};
+@define-color view_bg_color {background};
+@define-color view_fg_color {foreground};
+@define-color headerbar_bg_color {color0};
+@define-color headerbar_fg_color {foreground};
+@define-color headerbar_border_color {color8};
+@define-color card_bg_color {color0};
+@define-color card_fg_color {foreground};
+@define-color popover_bg_color {color0};
+@define-color popover_fg_color {foreground};
+@define-color dialog_bg_color {background};
+@define-color dialog_fg_color {foreground};
+@define-color sidebar_bg_color {color0};
+@define-color sidebar_fg_color {foreground};
+@define-color sidebar_backdrop_color {color0};
+@define-color sidebar_border_color {color8};
+
+@define-color theme_bg_color {background};
+@define-color theme_fg_color {foreground};
+@define-color theme_base_color {background};
+@define-color theme_text_color {foreground};
+@define-color theme_selected_bg_color {color4};
+@define-color theme_selected_fg_color {background};
+@define-color theme_unfocused_bg_color {background};
+@define-color theme_unfocused_fg_color {foreground};
+@define-color theme_unfocused_base_color {background};
+@define-color theme_unfocused_text_color {foreground};
+@define-color insensitive_bg_color {color0};
+@define-color insensitive_fg_color {color8};
+@define-color borders {color8};
+@define-color unfocused_borders {color8};
+@define-color content_view_bg {background};
+
+/* GTK 3.24's compiled Adwaita ignores the named colours above for most widgets, so
+   colour them directly. Scoped to dialogs (the `dialog` node): this file is read by every GTK3
+   app, including Waybar, and unscoped `button`/`label` rules leaked into it. */
+dialog {{ background-color: {background}; color: {foreground}; }}
+dialog headerbar,
+dialog .titlebar,
+dialog actionbar {{ background: {color0}; color: {foreground}; border-color: {color8}; box-shadow: none; }}
+dialog headerbar label,
+dialog .titlebar label {{ color: {foreground}; }}
+dialog placessidebar,
+dialog placessidebar .sidebar,
+dialog .sidebar,
+dialog stacksidebar {{ background-color: {color0}; color: {foreground}; }}
+dialog placessidebar row:selected,
+dialog row:selected,
+dialog treeview:selected,
+dialog iconview:selected,
+dialog .view:selected,
+dialog *:selected,
+dialog selection {{
+  background-color: {color4}; color: {background}; }}
+dialog placessidebar row:hover,
+dialog row:hover {{ background-color: {color8}; }}
+dialog treeview,
+dialog treeview.view,
+dialog .view,
+dialog iconview,
+dialog textview text,
+dialog list,
+dialog listview {{ background-color: {background}; color: {foreground}; }}
+dialog treeview header button,
+dialog treeview header button label {{ background: {color0}; color: {foreground}; border-color: {color8}; }}
+dialog button,
+dialog button.text-button,
+menubutton > button,
+dialog combobox button {{
+  background: {color0}; background-image: none; color: {foreground}; border-color: {color8}; box-shadow: none; text-shadow: none; }}
+dialog button:hover {{ background: {color8}; background-image: none; }}
+dialog button:disabled,
+dialog button:disabled label {{ color: {color8}; }}
+dialog button.suggested-action,
+dialog button.suggested-action label {{ background: {color4}; background-image: none; color: {background}; }}
+dialog button.destructive-action {{ background: {color1}; background-image: none; color: {background}; }}
+dialog entry,
+dialog spinbutton,
+dialog searchbar entry {{ background: {background}; background-image: none; color: {foreground}; border-color: {color8}; box-shadow: none; }}
+dialog entry:focus {{ border-color: {color4}; }}
+dialog entry selection {{ background-color: {color4}; color: {background}; }}
+menu,
+.menu,
+popover,
+popover.background,
+.popup,
+.context-menu {{ background-color: {color0}; color: {foreground}; border-color: {color8}; }}
+menuitem:hover,
+modelbutton:hover {{ background-color: {color8}; }}
+dialog separator {{ background-color: {color8}; }}
+dialog scrollbar slider {{ background-color: {color8}; }}
+dialog scrollbar,
+dialog scrollbar trough {{ background-color: transparent; }}
+dialog label {{ color: {foreground}; }}
+dialog label:disabled {{ color: {color8}; }}

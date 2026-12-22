@@ -173,8 +173,7 @@ in
       ];
 
       fullModules = with programs; [
-        qt # Papirus-Pywal, Kvantum, kdeglobals, qt6ct (Dolphin: full)
-        { qt-theme.dolphin.enable = true; }
+        qt
         mpv
         daw
         news

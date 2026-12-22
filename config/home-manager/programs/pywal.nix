@@ -10,7 +10,6 @@ let
   entryAfter = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ];
 
   share = config.xdg.dataHome;
-  state = config.xdg.stateHome;
   cfg = config.xdg.configHome;
   cache = config.xdg.cacheHome;
 
@@ -136,7 +135,7 @@ let
   # "Wallpaper setting not supported for 'tty' session type" -- which is why
   # setupRice above passes -n and generates colours only.
   #
-  # hypr.nix runs `dbus-update-activation-environment --systemd --all`, so
+  # programs/hypr runs `dbus-update-activation-environment --systemd --all`, so
   # WAYLAND_DISPLAY reaches the systemd user environment and a unit bound to
   # graphical-session.target can talk to the compositor. Doing it as a unit
   # rather than a hyprland `exec-once` keeps it in the journal, where a
@@ -155,12 +154,12 @@ let
     fi
     # awww-daemon is started by hyprland's own autostart, not by systemd, so
     # it may not be accepting clients yet when this unit runs.
-    for _ in $(${pkgs.coreutils}/bin/seq 1 15); do
+    for _ in $(${pkgs.coreutils}/bin/seq 1 150); do
       if ${pkgs.awww}/bin/awww img "$wall"; then
         echo "wallpaper set: $wall"
         exit 0
       fi
-      sleep 1
+      sleep 0.1
     done
     echo "awww-daemon did not accept a client within 15s" >&2
     exit 1

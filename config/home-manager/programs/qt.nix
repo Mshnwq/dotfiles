@@ -1,14 +1,14 @@
 # Qt / KDE theming from pywal, plus Dolphin.
 #
-# Pieces (each a wal target in modules/wal.nix, so --wallpaper / --pin reach them):
-#   papirus   Papirus-Pywal: an icon theme that only holds the pywal-coloured folder icons
-#             (config/wal/templates/Papirus) and inherits everything else from the
-#             unmodified Papirus-Dark in nixpkgs. Replaces the downloaded Papirus copy that
-#             papirus-folders used to edit in place.
-#   kvantum   the Kvantum themes Pywal / PywalNT (config/wal/templates/Plasma/*).
-#   kde       the KDE colour scheme (Plasma/color-scheme.colors) merged into kdeglobals,
-#             which KDE apps read for their colours; kdeglobals stays a normal file
-#             because KDE apps write their own keys into it.
+# One wal target, `desktop` (modules/wal.nix, so --wallpaper / --pin reach it), refreshes:
+#   - Papirus-Pywal: an icon theme that only holds the pywal-coloured folder icons
+#     (config/wal/templates/Papirus) and inherits everything else from the unmodified
+#     Papirus-Dark in nixpkgs.
+#   - the Kvantum themes Pywal / PywalNT (config/wal/templates/Plasma/*).
+#   - the KDE colour scheme (Plasma/color-scheme.colors) merged into kdeglobals, which KDE
+#     apps read; kdeglobals stays a normal file because KDE apps write their own keys.
+#   - gtk.css for GTK 3 and 4 (config/wal/templates/custom-gtk.css), then restarts
+#     xdg-desktop-portal-gtk, which draws Firefox's Save As and caches icons and CSS.
 # qt6ct.conf and kvantum.kvconfig are plain declarative files.
 #
 # Qt plugins: Nix Qt apps only see the plugins on their own QT_PLUGIN_PATH, and a global
@@ -24,8 +24,6 @@
 let
   inherit (inputs.home-manager.lib.hm) dag;
   cfg = config.qt-theme;
-  configDir = config.xdg.configHome;
-  dataDir = config.xdg.dataHome;
   stateDir = "${config.xdg.stateHome}/wal/targets";
   walCache = "${config.xdg.cacheHome}/wal";
   outOfStore = config.lib.file.mkOutOfStoreSymlink;
@@ -160,9 +158,13 @@ in
     wal.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Recolour Papirus-Pywal, Kvantum and kdeglobals per wal run (wal.targets.papirus / kvantum / kde).";
+      description = "Recolour Papirus-Pywal, Kvantum, kdeglobals and GTK 3/4 per wal run (wal.targets.desktop).";
     };
-    dolphin.enable = lib.mkEnableOption "Dolphin, wrapped with Kvantum and qt6ct";
+    dolphin.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Dolphin, wrapped with Kvantum and qt6ct";
+    };
   };
 
   config = lib.mkMerge [
@@ -178,35 +180,52 @@ in
       }
       // lib.listToAttrs (
         lib.concatMap (s: [
-          (lib.nameValuePair "icons/${iconTheme}/${s}" { source = outOfStore "${stateDir}/papirus/${s}"; })
+          (lib.nameValuePair "icons/${iconTheme}/${s}" {
+            source = outOfStore "${stateDir}/desktop/${s}";
+          })
           (lib.nameValuePair "icons/${iconTheme}/${s}@2x" {
-            source = outOfStore "${stateDir}/papirus/${s}";
+            source = outOfStore "${stateDir}/desktop/${s}";
           })
         ]) sizes
       );
 
-      wal.targets.papirus = {
-        mode = lib.mkDefault walMode;
-        # touch: GTK rescans an icon theme whose directory mtime changed.
-        hook = lib.mkDefault ''
-          ${papirusApply} "$WAL_CACHE/Papirus/Pywal" "$WAL_STATE/papirus"
-          touch "''${XDG_DATA_HOME:-$HOME/.local/share}/icons/${iconTheme}"
-        '';
-      };
-
-      # GTK apps: the icon theme they used to get by Papirus-Dark being edited in place.
-      dconf.settings."org/gnome/desktop/interface".icon-theme = iconTheme;
-
-      # --- Kvantum ---------------------------------------------------------------
-      wal.targets.kvantum = {
+      # One target for everything that makes the desktop look themed: Papirus-Pywal icons,
+      # kdeglobals (KDE apps), Kvantum (Qt style) and gtk.css (GTK 3/4: Firefox Save As, …).
+      # `wal.sh --theme desktop [--wallpaper img]` refreshes all of them together.
+      # Hook order matters: icons first, kdeglobals, then the portal restart last, so the
+      # restarted file chooser (it caches icons and gtk.css) sees the new ones.
+      wal.targets.desktop = {
         mode = lib.mkDefault walMode;
         files = {
           "Kvantum/Pywal/Pywal.kvconfig" = "Plasma/Pywal/Pywal.kvconfig";
           "Kvantum/Pywal/Pywal.svg" = "Plasma/Pywal/Pywal.svg";
           "Kvantum/PywalNT/PywalNT.kvconfig" = "Plasma/PywalNT/PywalNT.kvconfig";
           "Kvantum/PywalNT/PywalNT.svg" = "Plasma/PywalNT/PywalNT.svg";
+          "gtk-3.0/gtk.css" = "custom-gtk.css";
         };
+        # touch: GTK rescans an icon theme whose directory mtime changed.
+        hook = lib.mkDefault ''
+          ${papirusApply} "$WAL_CACHE/Papirus/Pywal" "$WAL_STATE/desktop"
+          touch "''${XDG_DATA_HOME:-$HOME/.local/share}/icons/${iconTheme}"
+          ${kdeglobalsApply ''"$WAL_CACHE/Plasma/color-scheme.colors"'' ''"$CFG_HOME/kdeglobals"''}
+          systemctl --user try-restart xdg-desktop-portal-gtk.service || true
+        '';
       };
+      # GTK 4 reads the same rendered file (a target cannot list two files named gtk.css).
+      xdg.configFile."gtk-4.0/gtk.css" = {
+        force = true;
+        source = outOfStore (
+          if walMode == "off" then
+            "${walCache}/custom-gtk.css"
+          else
+            "${stateDir}/desktop/gtk.css"
+        );
+      };
+
+      # GTK apps: the icon theme they used to get by Papirus-Dark being edited in place.
+      dconf.settings."org/gnome/desktop/interface".icon-theme = iconTheme;
+
+      # --- Kvantum ---------------------------------------------------------------
       # PywalNT: the theme without translucency, for apps that draw badly with it.
       xdg.configFile."Kvantum/kvantum.kvconfig" = {
         force = true;
@@ -216,14 +235,6 @@ in
 
           [Applications]
           PywalNT=gwenview, systemsettings
-        '';
-      };
-
-      # --- KDE colours (kdeglobals) ---------------------------------------------
-      wal.targets.kde = {
-        mode = lib.mkDefault walMode;
-        hook = lib.mkDefault ''
-          ${kdeglobalsApply ''"$WAL_CACHE/Plasma/color-scheme.colors"'' ''"$CFG_HOME/kdeglobals"''}
         '';
       };
 
@@ -238,21 +249,6 @@ in
           standard_dialogs=default
           style=kvantum
         '';
-      };
-
-      home.activation = {
-        # # Seed the icons and kdeglobals from the global cache, so the theme never points
-        # # at an empty directory before the first wal run.
-        # qtThemeSeed = dag.entryAfter [ "writeBoundary" ] (
-        #   lib.optionalString (walMode != "off") ''
-        #     if [ ! -d "${stateDir}/papirus/48x48/places" ] && [ -d "${walCache}/Papirus/Pywal" ]; then
-        #       run ${papirusApply} "${walCache}/Papirus/Pywal" "${stateDir}/papirus"
-        #     fi
-        #     if [ -f "${walCache}/Plasma/color-scheme.colors" ]; then
-        #       run ${kdeglobalsApply ''"${walCache}/Plasma/color-scheme.colors"'' ''"${configDir}/kdeglobals"''}
-        #     fi
-        #   ''
-        # );
       };
     }
 
@@ -269,13 +265,6 @@ in
           <Include><All/></Include>
         </Menu>
       '';
-      programs.which-key.entries = [
-        {
-          key = "f";
-          desc = "Dolphin";
-          cmd = "dolphin";
-        }
-      ];
     })
   ];
 }
