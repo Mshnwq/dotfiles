@@ -14,18 +14,21 @@ let
   # source and .zwc the same mtime, and zsh uses a .zwc that is not older than
   # its source (verified). The file list is exactly what p10k itself compiles
   # when its root dir is writable. Full tree, so `p10k configure` still works.
-  p10kCompiled = pkgs.runCommand "powerlevel10k-zcompiled-${pkgs.zsh-powerlevel10k.version}" {
-    nativeBuildInputs = [ pkgs.zsh ];
-  } ''
-    cp -rL ${pkgs.zsh-powerlevel10k}/share/zsh/themes/powerlevel10k $out
-    chmod -R u+w $out
-    cd $out
-    for f in powerlevel9k.zsh-theme powerlevel10k.zsh-theme \
-             internal/{p10k,icons,configure,worker,parser}.zsh \
-             gitstatus/gitstatus.plugin.zsh gitstatus/install; do
-      zsh -fc "zcompile -R -- $f.zwc $f"
-    done
-  '';
+  p10kCompiled =
+    pkgs.runCommand "powerlevel10k-zcompiled-${pkgs.zsh-powerlevel10k.version}"
+      {
+        nativeBuildInputs = [ pkgs.zsh ];
+      }
+      ''
+        cp -rL ${pkgs.zsh-powerlevel10k}/share/zsh/themes/powerlevel10k $out
+        chmod -R u+w $out
+        cd $out
+        for f in powerlevel9k.zsh-theme powerlevel10k.zsh-theme \
+                 internal/{p10k,icons,configure,worker,parser}.zsh \
+                 gitstatus/gitstatus.plugin.zsh gitstatus/install; do
+          zsh -fc "zcompile -R -- $f.zwc $f"
+        done
+      '';
   zshConfigDebug = lib.mkBefore ''
     # https://kev.inburke.com/kevin/profiling-zsh-startup-time/
     # https://esham.io/2018/02/zsh-profiling
@@ -137,7 +140,7 @@ let
       zstyle ':fzf-tab:*' switch-group '<' '>'
       bindkey '^R' fzf-history-widget
     ''}
-    ${lib.optionalString (config.zsh.direnv.enable) ''
+    ${lib.optionalString (config.zsh.devenv.enable) ''
       # Devenv hook >=v2.1
       export DEVENV_STATUS_LINE=false # fork
       # PERF step 02a: `devenv hook zsh` prints a script baked into the binary at
@@ -169,7 +172,7 @@ let
             (( ''${#lines} )) && print -ru2 -- "''${(@F)lines}"
             return $rc
           fi
-          command devenv "$@"
+          command devenv --nix-option always-allow-substitutes false "$@"
         }
         # PERF step 02b: devenv only treats a directory as a project when it or an
         # ancestor contains devenv.yaml (verified against devenv 2.1.2: devenv.nix,
@@ -217,7 +220,8 @@ in
 {
   config = lib.mkMerge [
     (lib.mkIf (config.zsh.debug.enable) zshConfigDebug)
-    (lib.mkIf (config.zsh.pluginSettings.autosuggestions.enable or false) zshConfigAutosuggest)
+    (lib.mkIf (config.zsh.pluginSettings.autosuggestions.enable or false
+    ) zshConfigAutosuggest)
     zshConfigBefore
     zshConfigAfter
   ];

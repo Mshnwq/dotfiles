@@ -39,7 +39,7 @@ settings: {
     type = lib.types.bool;
     default = false;
   };
-  options.zsh.direnv.enable = lib.mkOption {
+  options.zsh.devenv.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
   };

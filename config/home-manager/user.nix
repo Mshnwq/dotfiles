@@ -127,7 +127,7 @@ in
         git
         (zsh {
           debug.enable = false;
-          direnv.enable = true;
+          devenv.enable = true;
           pluginSettings = {
             history-substring-search.enable = true;
             syntax-highlighting.enable = true;
