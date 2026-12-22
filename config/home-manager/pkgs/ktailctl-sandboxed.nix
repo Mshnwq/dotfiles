@@ -5,7 +5,8 @@
 #
 # What it can reach, and nothing else in $HOME:
 #   rw  ~/.var/app/org.fkoehler.KTailctl   settings, with the old Flatpak's layout
-#   ro  ~/.config/kdeglobals               colours
+#   ro  the pywal theme Dolphin uses too (programs/qt.nix): ~/.config/kdeglobals,
+#       ~/.config/{Kvantum,qt6ct} and ~/.local/state/wal/targets/desktop
 #   ro  /run/tailscale                     tailscaled's socket. This is full control of
 #       Tailscale for the operator user; the sandbox protects files, not the VPN.
 #   plus the network, Wayland, the GPU (Qt Quick draws with OpenGL) and a filtered D-Bus.
@@ -21,15 +22,39 @@
   extraModule ? { },
   package ? ktailctl-latest,
   mesa ? ktailctl-latest.mesa,
+  kdePackages ? ktailctl-latest.kdePackages,
   socketDir ? "/run/tailscale",
 }:
 let
   appId = "org.fkoehler.KTailctl";
 
+  # KTailctl switches to the icon theme "breeze" or "breeze-dark" when it sees
+  # /.flatpak-info, which NixPak provides for the portals. Papirus-Dark under those names
+  # keeps it like the other apps.
+  icons = pkgs.linkFarm "ktailctl-icons" (
+    map
+      (name: {
+        name = "share/icons/${name}";
+        path = "${pkgs.papirus-icon-theme}/share/icons/Papirus-Dark";
+      })
+      [
+        "breeze"
+        "breeze-dark"
+      ]
+  );
+
   sandboxed =
     (import "${nixpak}/modules" { inherit lib pkgs; } {
       config =
         { sloth, ... }:
+        let
+          home = sloth.concat' sloth.homeDir;
+          # Same file in the app's own XDG_CONFIG_HOME.
+          config = name: [
+            (home "/.config/${name}")
+            (sloth.concat' sloth.appConfigDir "/${name}")
+          ];
+        in
         {
           imports = [ extraModule ];
 
@@ -65,10 +90,10 @@ let
 
             bind.rw = [ (sloth.mkdir sloth.appDir) ];
             bind.ro = [
-              [
-                (sloth.concat' sloth.homeDir "/.config/kdeglobals")
-                (sloth.concat' sloth.appConfigDir "/kdeglobals")
-              ]
+              (config "kdeglobals")
+              (config "Kvantum")
+              (config "qt6ct")
+              (home "/.local/state/wal/targets/desktop") # Kvantum/Pywal links here
               # The app looks in /var/run, which is a link to /run outside.
               [
                 socketDir
@@ -87,14 +112,22 @@ let
               XDG_CURRENT_DESKTOP = sloth.envOr "XDG_CURRENT_DESKTOP" "Hyprland";
               XDG_SESSION_TYPE = "wayland";
               XDG_DATA_DIRS = lib.makeSearchPath "share" [
-                pkgs.kdePackages.breeze-icons
+                icons
+                pkgs.papirus-icon-theme
                 pkgs.adwaita-icon-theme
                 pkgs.hicolor-icon-theme
                 pkgs.shared-mime-info
               ];
               WAYLAND_DISPLAY = sloth.envOr "WAYLAND_DISPLAY" "wayland-0";
               QT_QPA_PLATFORM = "wayland";
-              QT_QPA_PLATFORMTHEME = "xdgdesktopportal";
+              QT_QPA_PLATFORMTHEME = "qt6ct";
+              # Not QT_STYLE_OVERRIDE=kvantum: Qt Quick would look for a QML style of that
+              # name and the window would not load. qt6ct.conf selects Kvantum.
+              QT_QUICK_CONTROLS_STYLE = "org.kde.desktop";
+              QT_PLUGIN_PATH = lib.makeSearchPath "lib/qt-6/plugins" [
+                kdePackages.qtstyleplugin-kvantum
+                kdePackages.qt6ct
+              ];
               XCURSOR_PATH = "${pkgs.adwaita-icon-theme}/share/icons";
               XCURSOR_SIZE = sloth.envOr "XCURSOR_SIZE" "24";
               LANG = sloth.envOr "LANG" "C.UTF-8";

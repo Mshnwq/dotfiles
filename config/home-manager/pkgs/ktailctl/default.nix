@@ -37,9 +37,10 @@ pkgs.ktailctl.overrideAttrs (
     postPatch = ''
       cp -r --reflink=auto ${goModules} src/tailscale/wrapper/vendor
     '';
-    # GPU driver built against the same glibc, for the sandbox.
+    # For the sandbox: the GPU driver and Qt theme plugins have to match this build's
+    # glibc and Qt. passthru does not change the store path.
     passthru = (old.passthru or { }) // {
-      inherit (pkgs) mesa;
+      inherit (pkgs) mesa kdePackages;
     };
   }
 )
