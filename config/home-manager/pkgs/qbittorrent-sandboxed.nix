@@ -72,6 +72,11 @@ let
                 (runtime "/doc/by-app/${appId}")
                 (runtime "/doc")
               ]
+              # the path the portal returns for them
+              [
+                (runtime "/doc/by-app/${appId}")
+                "/run/flatpak/doc"
+              ]
             ];
             bind.ro = [ (home "/.local/state/wal/targets/qbit") ];
             tmpfs = [ "/tmp" ];

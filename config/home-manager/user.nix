@@ -194,7 +194,7 @@ in
           # own memory-capped cgroup, killed before the desktop starves; see .claude/OOMD.md
           firefox.cgroup.enable = true;
         }
-        flatpak
+        telegram # sandboxed with NixPak; see programs/telegram.nix
         {
           telegram.wal.enable = true;
         }

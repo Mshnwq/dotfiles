@@ -201,7 +201,9 @@ in
 
   xdg.desktopEntries.firefox = {
     name = "Firefox";
-    exec = "Firefox %u";
+    # Absolute: ~/.local/bin is not on the PATH of the portal, which opens links for
+    # sandboxed apps. It skips an entry whose program it cannot find.
+    exec = "${config.home.homeDirectory}/.local/bin/Firefox %u";
     icon = "firefox";
     categories = [
       "Network"

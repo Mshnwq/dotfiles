@@ -9,7 +9,7 @@ let
   # Launcher entries to hide (desktop-file ids, without ".desktop").
   # Replaces setup/desktops.sh + desktops.txt. Most of these are not on the
   # current image; they are kept so they stay hidden if they come back
-  # (a flatpak, waydroid apps, a rebase).
+  # (waydroid apps, a rebase).
   hiddenDesktopEntries = [
     # system
     "Alacritty"
@@ -50,7 +50,7 @@ let
   # opening files. NoDisplay only removes it from launchers (rofi drun, menus).
   #
   # Runs at activation like desktops.sh did, because the sources are partly
-  # outside Nix (system, flatpak, waydroid). Idempotent:
+  # outside Nix (system, waydroid). Idempotent:
   #  - copies from the first source dir into ~/.local/share/applications and
   #    adds NoDisplay; re-copied on every switch so it never goes stale
   #  - entries already living in ~/.local/share/applications (waydroid) are
@@ -65,8 +65,6 @@ let
     src_dirs=(
       "$HOME/.local/state/nix/profile/share/applications"
       "$HOME/.nix-profile/share/applications"
-      "$HOME/.local/share/flatpak/exports/share/applications"
-      "/var/lib/flatpak/exports/share/applications"
       "/usr/local/share/applications"
       "/usr/share/applications"
     )
