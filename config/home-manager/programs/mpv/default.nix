@@ -9,6 +9,9 @@ let
   scripts = import ./scripts.nix { inherit pkgs lib; };
 in
 {
+  home.packages = with pkgs; [
+    syncplay-nogui
+  ];
   # https://wiki.archlinux.org/title/Mpv
   # https://home-manager.dev/manual/unstable/options.xhtml#opt-programs.mpv.enable
   programs.mpv = {
@@ -137,8 +140,18 @@ in
               # (see hiddenDesktopEntries in programs/mime.nix)
               # --idle=no: pseudo-gui implies idle=once, which leaves an empty window
               # after the last file ends. Images still stay (image-display-duration=inf).
-              [ "TryExec=mpv" "Exec=mpv" "--player-operation-mode=pseudo-gui" "[Desktop Entry]\n" ]
-              [ "TryExec=${MPV}" "Exec=${MPV}" "--player-operation-mode=pseudo-gui --idle=no" "[Desktop Entry]\nNoDisplay=true\n" ]
+              [
+                "TryExec=mpv"
+                "Exec=mpv"
+                "--player-operation-mode=pseudo-gui"
+                "[Desktop Entry]\n"
+              ]
+              [
+                "TryExec=${MPV}"
+                "Exec=${MPV}"
+                "--player-operation-mode=pseudo-gui --idle=no"
+                "[Desktop Entry]\nNoDisplay=true\n"
+              ]
               (builtins.readFile "${pkgs.mpv-unwrapped}/share/applications/mpv.desktop");
         };
     }

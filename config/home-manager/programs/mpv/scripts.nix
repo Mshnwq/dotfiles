@@ -11,7 +11,7 @@ let
     uosc = {
       # https://github.com/tomasklaen/uosc/blob/main/src/uosc.conf
       opts = ''
-        controls=menu,items,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,space,${onDemandButtons}<video,audio>speed,loop-file
+        controls=menu,items,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,space,${onDemandButtons}<video,audio>toggle:group:session@syncplay?Watch in two windows (y),<video,audio>speed,loop-file
         timeline_style=bar
         timeline_size=20
         #color=
@@ -203,6 +203,29 @@ let
     ) onDemand
   );
 
+  # Watch the open file in two synced windows (syncplay.lua).
+  mpv-syncplay = pkgs.writeShellApplication {
+    name = "mpv-syncplay";
+    bashOptions = [ "pipefail" ];
+    runtimeInputs = [
+      # For the second window: uosc, but not the other packaged scripts. Without
+      # this it is the bare mpv that a running one puts first in our PATH.
+      (pkgs.mpv.override { scripts = [ pkgs.mpvScripts.uosc ]; })
+    ]
+    ++ (with pkgs; [
+      syncplay-nogui
+      util-linux # flock, setpriv
+      findutils # xargs
+      coreutils
+    ]);
+    runtimeEnv = {
+      # The interpreter syncplay itself is built for.
+      SYNCPLAY_PYTHON = pkgs.python3.interpreter;
+      SYNCPLAY_ATTACH = ./syncplay-attach.py;
+    };
+    text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./mpv-syncplay.sh);
+  };
+
   mkScriptOpts =
     plugins:
     lib.mapAttrs' (
@@ -217,6 +240,10 @@ in
     {
       ".config/mpv/scripts/ondemand.lua".source = ./ondemand.lua;
       ".config/mpv/scripts/transparency.lua".source = ./transparency.lua;
+      ".config/mpv/scripts/syncplay.lua".source = ./syncplay.lua;
+      ".config/mpv/script-opts/syncplay.conf".text = ''
+        helper=${lib.getExe mpv-syncplay}
+      '';
       ".config/mpv/script-opts/ondemand.json".text = builtins.toJSON (
         lib.mapAttrs (_: s: { inherit (s) path key; }) onDemand
       );
