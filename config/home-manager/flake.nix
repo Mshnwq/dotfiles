@@ -90,12 +90,10 @@
       url = "github:runkids/skillshare/v0.38.6";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # https://github.com/dryvist/nix-claude-code/
-    # https://github.com/sadjow/claude-code-nix
-    # claude-code = {
-    #   url = "github:sadjow/claude-code-nix?ref=v2.1.215";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
+    claude-code = {
+      url = "github:sadjow/claude-code-nix?ref=v2.1.355";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     claude-desktop = {
       # url = "github:aaddrick/claude-desktop-debian";
       url = "github:patrickjaja/claude-desktop-bin";
