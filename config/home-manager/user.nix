@@ -200,6 +200,7 @@ in
         }
         qbittorrent # sandboxed with NixPak; see programs/qbittorrent.nix
         obs # sandboxed with NixPak; see programs/obs.nix
+        ktailctl # sandboxed with NixPak, plus Taildrop; see programs/ktailctl.nix
         # waydroid
         distrobox
         {

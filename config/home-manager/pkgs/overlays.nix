@@ -10,6 +10,9 @@ final: prev: {
   agenttrail = final.callPackage ./agenttrail.nix { };
   workmux = final.callPackage ./workmux.nix { };
   wal-telegram = final.callPackage ./wal-telegram.nix { };
+  ktailctl-sandboxed = final.callPackage ./ktailctl-sandboxed.nix {
+    inherit (inputs) nixpak;
+  };
   obs-sandboxed = final.callPackage ./obs-sandboxed.nix {
     inherit (inputs) nixpak;
   };

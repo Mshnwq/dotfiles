@@ -29,7 +29,7 @@ if [ "${ALLOW_LOCAL_BUILD:-0}" != 1 ] && command -v nix >/dev/null 2>&1; then
   flake="$(sed "s|^~|$HOME|" "$HOME/.config/dotdir")/config/home-manager"
   stamp="${XDG_STATE_HOME:-$HOME/.local/state}/hm-sh/cachix-ok"
   key="$(cd "$flake" && find flake.nix pkgs/packages.nix pkgs/hyprland-patched \
-    pkgs/hypr-swipe-live pkgs/woomer pkgs/yazi-patched \
+    pkgs/hypr-swipe-live pkgs/ktailctl pkgs/woomer pkgs/yazi-patched \
     -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
 
   _checked() {

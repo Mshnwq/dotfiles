@@ -62,14 +62,6 @@
     #   url = "github:emmanuelrosa/erosanix";
     #   inputs.nixpkgs.follows = "nixpkgs";
     # };
-    devenv = {
-      # url = "github:ruslanSorokin/devenv/backport/v2.1.2/feat/add-status-line-visibility-option";
-      # https://github.com/cachix/devenv/issues/2793 In v2.3
-      url = "github:cachix/devenv/v2.3.1";
-      # No `inputs.nixpkgs.follows`: devenv.cachix.org is built against devenv's own pinned
-      # nixpkgs. Following ours misses the cache (933 drvs built, 944 MiB fetched vs
-      # 0 built, 98 MiB fetched). Verified 2026-12-07 on v2.3.1.
-    };
     yazi = {
       url = "github:sxyazi/yazi/v26.9.1";
     };
@@ -98,6 +90,15 @@
       # url = "github:aaddrick/claude-desktop-debian";
       url = "github:patrickjaja/claude-desktop-bin";
     };
+    # Sandboxes for GUI apps (pkgs/qbittorrent-sandboxed.nix). Only its modules/
+    # are imported, against our pkgs, so its own flake inputs are not fetched.
+    nixpak = {
+      url = "github:nixpak/nixpak/376c73874660103037949f72718a0aa0b66c9eaf";
+      flake = false;
+    };
+    # Toolchain and Qt/KDE libraries for pkgs/ktailctl, which CI builds. Pinned, so CI and
+    # the laptop compute the same store path; don't make it follow nixpkgs.
+    nixpkgs-ktailctl.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     sops-nix = {
       url = "github:mic92/sops-nix";
     };

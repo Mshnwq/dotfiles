@@ -8,6 +8,7 @@
 {
   hyprland-patched = import ./hyprland-patched { inherit inputs system; };
   hypr-swipe-live = import ./hypr-swipe-live { inherit inputs system; };
+  ktailctl-latest = import ./ktailctl { inherit inputs system; };
   woomer-scaled = import ./woomer { inherit inputs system; };
   yazi-unwrapped-patched = import ./yazi-patched { inherit inputs system; };
 }

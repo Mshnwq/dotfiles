@@ -11,6 +11,7 @@ on:
       - config/home-manager/pkgs/packages.nix
       - config/home-manager/pkgs/hyprland-patched/**
       - config/home-manager/pkgs/hypr-swipe-live/**
+      - config/home-manager/pkgs/ktailctl/**
       - config/home-manager/pkgs/woomer/**
       - config/home-manager/pkgs/yazi-patched/**
       - .github/workflows/packages.yml
@@ -40,6 +41,7 @@ jobs:
         package:
           - hyprland-patched
           - hypr-swipe-live
+          - ktailctl-latest
           - woomer-scaled
           - yazi-unwrapped-patched
     steps:
