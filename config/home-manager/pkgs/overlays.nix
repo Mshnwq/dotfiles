@@ -10,6 +10,12 @@ final: prev: {
   agenttrail = final.callPackage ./agenttrail.nix { };
   workmux = final.callPackage ./workmux.nix { };
   wal-telegram = final.callPackage ./wal-telegram.nix { };
+  obs-sandboxed = final.callPackage ./obs-sandboxed.nix {
+    inherit (inputs) nixpak;
+  };
+  qbittorrent-sandboxed = final.callPackage ./qbittorrent-sandboxed.nix {
+    inherit (inputs) nixpak;
+  };
   guitarpro = final.callPackage ./guitarpro.nix {
     wine = final.wineWowPackages.stableFull;
     makeDesktopItem = final.makeDesktopItem;

@@ -52,13 +52,12 @@ in
   config = {
     flatpak.apps = [
       "org.telegram.desktop"
-      # qBittorrent: from Nix, sandboxed (programs/qbittorrent.nix).
+      # From Nix instead: qBittorrent and OBS, sandboxed (programs/qbittorrent.nix,
+      # programs/obs.nix), and DistroShelf (programs/distrobox.nix).
       # Dropped 2026-12-08, were in the ujust list; add back as needed:
       # "org.winehq.Wine/x86_64/stable-26.08"
       # "io.github.flattool.Warehouse"
       # "com.github.tchx84.Flatseal"
-      # "com.ranfdev.DistroShelf"
-      # "com.obsproject.Studio"
       # "org.fkoehler.KTailctl"
       # "com.freerdp.FreeRDP"   # what WinApps would use for RDP
       # "org.kde.kdenlive"

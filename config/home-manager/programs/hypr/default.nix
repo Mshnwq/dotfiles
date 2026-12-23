@@ -14,15 +14,60 @@ let
   hyprland = pkgs.hyprland-patched;
   hyprConfDir = "${config.xdg.configHome}/hypr/configs";
 
+  availablePlugins = import ./plugins.nix { inherit pkgs; };
+
   # Queues the reads of a cold Hyprland start in one go; see the C file.
   hyprPreload = pkgs.writeCBin "hypr-preload" (
     builtins.readFile ./hypr-preload.c
   );
 in
-{
+# user.nix passes the hypr.* options: (hypr { ... })
+settings: {
   # pywal target for Hyprland (modules/wal.nix). The copy lives in ~/.config/hypr, a
   # real dir: ~/.config/hypr/configs is the stowed repo dir and must not get links.
   imports = [
+    { hypr = settings; }
+    # Hyprland plugins (plugins.nix). A fixed path, so a switch doesn't make the running
+    # Hyprland swap in a plugin built for the next one; updates load at login.
+    (
+      { config, ... }:
+      {
+        options.hypr.plugins = lib.mapAttrs (_: plugin: {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = plugin.defaultEnable;
+            inherit (plugin) description;
+          };
+        }) availablePlugins;
+        config.xdg.configFile = lib.mapAttrs' (
+          name: plugin:
+          lib.nameValuePair "hypr/plugins/${name}.so" {
+            enable = config.hypr.plugins.${name}.enable;
+            source = plugin.file;
+          }
+        ) availablePlugins;
+      }
+    )
+    # Screen zoom and flashlight, on MOD+Z (config/hypr/configs/keybindings.lua).
+    (
+      { config, ... }:
+      {
+        options.hypr.woomer.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Zoom into a screenshot of the focused monitor (pkgs/woomer).";
+        };
+        config.home.packages = lib.mkIf config.hypr.woomer.enable [
+          (config.lib.nixGL.wrap pkgs.woomer-scaled)
+          # Plain `woomer` captures all monitors and opens on the first one. A second call closes it.
+          (pkgs.writeShellScriptBin "woomer-focused" ''
+            ${pkgs.procps}/bin/pkill -x woomer && exit
+            monitor=$(hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused).name')
+            exec woomer --monitor "$monitor" --output "$monitor" "$@"
+          '')
+        ];
+      }
+    )
     (
       { config, ... }:
       {
@@ -49,7 +94,6 @@ in
     slurp
     swappy
     waybar
-    # woomer
     niflveil # from /pkgs/
     hypridle
     hyprlock
@@ -92,6 +136,20 @@ in
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };
+
+  # Screen sharing (OBS, Firefox). D-Bus finds the portal in the Nix profile and asks
+  # systemd for its unit, but the user systemd does not search the profile, so the
+  # portal never started and ScreenCast was missing in every app. Link the unit in.
+  xdg.configFile."systemd/user/xdg-desktop-portal-hyprland.service".source =
+    "${config.wayland.windowManager.hyprland.portalPackage}/share/systemd/user/xdg-desktop-portal-hyprland.service";
+
+  # The portal's window picker draws with OpenGL and aborts without the GPU drivers.
+  # systemd starts it outside the session's nixGL environment, so add it here.
+  xdg.configFile."systemd/user/xdg-desktop-portal-hyprland.service.d/nixgl.conf".text = ''
+    [Service]
+    ExecStart=
+    ExecStart=${lib.getExe' pkgs.nixgl.nixGLIntel "nixGLIntel"} ${config.wayland.windowManager.hyprland.portalPackage}/libexec/xdg-desktop-portal-hyprland
+  '';
 
   wayland.windowManager.hyprland = {
     enable = true;

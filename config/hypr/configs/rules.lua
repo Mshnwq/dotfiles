@@ -68,6 +68,13 @@ for _, rule in ipairs({
 		size = { 720, 480 },
 		float = true,
 	},
+	-- Screen-share picker of xdg-desktop-portal-hyprland (OBS, Firefox)
+	{
+		name = "hyprland-share-picker",
+		match = { class = "^hyprland-share-picker$" },
+		center = true,
+		float = true,
+	},
 	-- qBittorrent removal dialog
 	{
 		name = "qbittorrent",
