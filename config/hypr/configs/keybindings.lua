@@ -110,6 +110,7 @@ hl.bind("F4", hl.dsp.exec_cmd("hyprctl hyprsunset temperature +500"), { repeatin
 hl.bind("F5", hl.dsp.exec_cmd("hyprctl hyprsunset identity"))
 
 hl.bind(M .. " + F7", hl.dsp.exec_cmd("hyprpicker | wl-copy"))
+hl.bind(M .. " + z", hl.dsp.exec_cmd("woomer-focused")) -- zoom / flashlight (hypr.woomer.enable)
 hl.bind(M .. " + XF86AudioMute", hl.dsp.exec_cmd(open .. " --soundmixer"))
 hl.bind(M .. " + F9", hl.dsp.exec_cmd(open .. " --soundcontrol"))
 

@@ -118,7 +118,10 @@ in
         default
         greetd
         pywal
-        hypr
+        (hypr {
+          woomer.enable = true; # MOD+Z
+          plugins.swipe-live.enable = true;
+        })
         mime
         vim
         git
@@ -195,7 +198,8 @@ in
         {
           telegram.wal.enable = true;
         }
-        # qbittorrent # sandboxed, next to the Flatpak; see programs/qbittorrent.nix
+        qbittorrent # sandboxed with NixPak; see programs/qbittorrent.nix
+        obs # sandboxed with NixPak; see programs/obs.nix
         # waydroid
         distrobox
         {
