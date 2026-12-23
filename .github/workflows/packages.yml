@@ -11,6 +11,7 @@ on:
       - config/home-manager/pkgs/packages.nix
       - config/home-manager/pkgs/hyprland-patched/**
       - config/home-manager/pkgs/hypr-swipe-live/**
+      - config/home-manager/pkgs/woomer/**
       - config/home-manager/pkgs/yazi-patched/**
       - .github/workflows/packages.yml
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
         package:
           - hyprland-patched
           - hypr-swipe-live
+          - woomer-scaled
           - yazi-unwrapped-patched
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
