@@ -19,7 +19,12 @@ let
   mkPlugin =
     attr:
     let
-      inherit (sources.${attr}) repo version pname hashes;
+      inherit (sources.${attr})
+        repo
+        version
+        pname
+        hashes
+        ;
       versionPrefix = sources.${attr}.versionPrefix or "";
       fetchAsset =
         name: hash:
@@ -236,6 +241,19 @@ in
   editorTransparency = {
     pkg = pkgs.runCommandLocal "editor-transparency" { } ''
       cp -r ${./editor-transparency} $out
+    '';
+  };
+
+  # Local: loads `deferred` (plugin entries, in order) after the layout is ready
+  # (see ./lazy-loader). Only used with obsidian.lazyLoad.enable.
+  lazyLoader = deferred: {
+    pkg = pkgs.runCommandLocal "lazy-loader" { nativeBuildInputs = [ pkgs.jq ]; } ''
+      cp -r ${./lazy-loader} $out
+      chmod -R u+w $out
+      ids=$(jq -c -s 'map(.id)' ${
+        lib.concatMapStringsSep " " (p: "${p.pkg}/manifest.json") deferred
+      })
+      substituteInPlace $out/main.js --replace-fail '@pluginIds@' "$ids"
     '';
   };
 

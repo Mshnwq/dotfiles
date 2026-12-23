@@ -62,6 +62,36 @@ let
     inherit pkgs config;
     jupyterPython = lib.getExe' jupyterEnv "python3";
   };
+  # Loaded after the layout is ready when obsidian.lazyLoad.enable is set, in
+  # this order: the indexing ones (tasks, dataView, omnisearch) go late, or they
+  # slow down the rest. Plugins not listed here still load at startup.
+  lazyPlugins = with plugins; [
+    shikiHighlighter
+    jsEngine
+    metaBind
+    jupymd
+    lovelyBases
+    tasknotes
+    templater
+    advancedUri
+    nodeFactor
+    tasks
+    dataView
+    omnisearch
+    git
+  ];
+  # Deferred plugins stay installed but leave community-plugins.json; the
+  # lazy-loader plugin enables them instead.
+  deferPlugins =
+    enabled:
+    let
+      isLazy = plugin: builtins.elem plugin lazyPlugins;
+      deferred = builtins.filter (plugin: builtins.elem plugin enabled) lazyPlugins;
+    in
+    map (
+      plugin: plugin // lib.optionalAttrs (isLazy plugin) { enable = false; }
+    ) enabled
+    ++ [ (plugins.lazyLoader deferred) ];
   obsidian-dir = "Documents/Obsidian";
   inbox-dir = "0_Inbox";
   daily-dir = "1_Notes/Daily";
@@ -78,16 +108,17 @@ let
   };
   vaultDirs = map (v: builtins.baseNameOf v.target) (builtins.attrValues vaults);
 in
-{
-  options.syncthing.enable = lib.mkOption {
+# user.nix passes the obsidian.* options: (obsidian { nvim.enable = true; })
+settings: {
+  options.obsidian.syncthing.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
   };
-  options.nvim.enable = lib.mkOption {
+  options.obsidian.nvim.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
   };
-  options.which-key.enable = lib.mkOption {
+  options.obsidian.which-key.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
   };
@@ -96,8 +127,14 @@ in
     default = true;
     description = "Re-theme Obsidian per wal run (wal.targets.obsidian, modules/wal.nix).";
   };
+  options.obsidian.lazyLoad.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = "Load the slower community plugins after the window is usable (./lazy-loader).";
+  };
 
   config = lib.mkMerge [
+    { obsidian = settings; }
     {
       home.packages = with pkgs; [
         # https://github.com/charmbracelet/glow/issues/342#issuecomment-3731554599
@@ -119,29 +156,34 @@ in
         vaults = vaults;
         # global settings
         defaultSettings = {
-          communityPlugins = with plugins; [
-            editorTransparency
-            collapsibleCodeBlocks
-            frontmatterViewmode
-            notebookNavigator
-            shikiHighlighter
-            styleSettings
-            metadataHider
-            lovelyBases
-            advancedUri
-            # excalidraw
-            omnisearch
-            nodeFactor
-            tasknotes
-            templater
-            metaBind
-            jsEngine
-            dataView
-            # liveSync
-            jupymd
-            tasks
-            git
-          ];
+          communityPlugins =
+            (if config.obsidian.lazyLoad.enable then deferPlugins else lib.id)
+              (
+                with plugins;
+                [
+                  editorTransparency
+                  collapsibleCodeBlocks
+                  frontmatterViewmode
+                  notebookNavigator
+                  shikiHighlighter
+                  styleSettings
+                  metadataHider
+                  lovelyBases
+                  advancedUri
+                  # excalidraw
+                  omnisearch
+                  nodeFactor
+                  tasknotes
+                  templater
+                  metaBind
+                  jsEngine
+                  dataView
+                  # liveSync
+                  jupymd
+                  tasks
+                  git
+                ]
+              );
           hotkeys = import ./hotkeys.nix { };
           cssSnippets = import ./snippets.nix { inherit pkgs; };
           appearance = {
@@ -332,7 +374,7 @@ in
       };
     }
 
-    (lib.mkIf config.syncthing.enable {
+    (lib.mkIf config.obsidian.syncthing.enable {
       # Lifecycle: socket triggers → proxy starts → container starts → idle timeout → all stop
       systemd.user.sockets.syncthing-proxy = {
         Unit = {
@@ -392,7 +434,7 @@ in
       '';
     })
 
-    (lib.mkIf config.nvim.enable {
+    (lib.mkIf config.obsidian.nvim.enable {
       xdg.mimeApps = {
         # for advanced uri to work
         defaultApplications = {
@@ -455,7 +497,7 @@ in
       ];
     })
 
-    (lib.mkIf config.which-key.enable {
+    (lib.mkIf config.obsidian.which-key.enable {
       programs.which-key = {
         entries = [
           {
