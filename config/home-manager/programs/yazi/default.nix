@@ -82,7 +82,10 @@ let
     ${lib.concatStringsSep "\n" pluginsInitLua}
   '';
 in
-{
+# user.nix passes the yazi.* options: (yazi { ... })
+settings: {
+  imports = [ { yazi = settings; } ];
+
   options.yazi.pluginSettings = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {

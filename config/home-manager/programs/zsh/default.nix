@@ -14,8 +14,12 @@ let
     lib.filterAttrs (name: plugin: cfg.pluginSettings.${name}.enable or false) availablePlugins
   );
 in
-{
-  imports = [ ./distrobox.nix ];
+# user.nix passes the zsh.* options: (zsh { ... })
+settings: {
+  imports = [
+    ./distrobox.nix
+    { zsh = settings; }
+  ];
 
   options.zsh.pluginSettings = lib.mkOption {
     type = lib.types.attrsOf (

@@ -32,7 +32,10 @@ let
     )
   );
 in
-{
+# user.nix passes the tmux.* options: (tmux { ... })
+settings: {
+  imports = [ { tmux = settings; } ];
+
   options.tmux.pluginSettings = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {

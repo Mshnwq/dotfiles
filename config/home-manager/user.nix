@@ -122,54 +122,45 @@ in
         mime
         vim
         git
-        zsh
-        {
-          zsh = {
-            debug.enable = false;
-            direnv.enable = true;
-            pluginSettings = {
-              history-substring-search.enable = true;
-              syntax-highlighting.enable = true;
-              autosuggestions.enable = true;
-              nix-shell.enable = true;
-              fzf-tab.enable = true;
-              fzf.enable = true;
-            };
+        (zsh {
+          debug.enable = false;
+          direnv.enable = true;
+          pluginSettings = {
+            history-substring-search.enable = true;
+            syntax-highlighting.enable = true;
+            autosuggestions.enable = true;
+            nix-shell.enable = true;
+            fzf-tab.enable = true;
+            fzf.enable = true;
           };
-        }
-        tmux
-        {
-          tmux = {
-            tmuxp.enable = false;
-            server.enable = false;
-            systemShell.enable = true;
-            pluginSettings = {
-              resurrect.enable = true;
-              continuum.enable = true;
-              dracula.enable = true;
-              floax.enable = true;
-              yank.enable = true;
-              fzf.enable = true;
-            };
+        })
+        (tmux {
+          tmuxp.enable = false;
+          server.enable = false;
+          systemShell.enable = true;
+          pluginSettings = {
+            resurrect.enable = true;
+            continuum.enable = true;
+            dracula.enable = true;
+            floax.enable = true;
+            yank.enable = true;
+            fzf.enable = true;
           };
-        }
-        yazi
-        {
-          yazi = {
-            sops.enable = true;
-            pluginSettings = {
-              relative-motions.enable = true;
-              jump-to-char.enable = true;
-              preview-epub.enable = true;
-              mediainfo.enable = true;
-              projects.enable = true;
-              restore.enable = true;
-              dupes.enable = true;
-              yamb.enable = true;
-              zoom.enable = false;
-            };
+        })
+        (yazi {
+          sops.enable = true;
+          pluginSettings = {
+            relative-motions.enable = true;
+            jump-to-char.enable = true;
+            preview-epub.enable = true;
+            mediainfo.enable = true;
+            projects.enable = true;
+            restore.enable = true;
+            dupes.enable = true;
+            yamb.enable = true;
+            zoom.enable = false;
           };
-        }
+        })
       ];
 
       fullModules = with programs; [
@@ -196,10 +187,15 @@ in
         neovim
         devenv
         firefox
+        {
+          # own memory-capped cgroup, killed before the desktop starves; see .claude/OOMD.md
+          firefox.cgroup.enable = true;
+        }
         flatpak
         {
           telegram.wal.enable = true;
         }
+        # qbittorrent # sandboxed, next to the Flatpak; see programs/qbittorrent.nix
         # waydroid
         distrobox
         {
@@ -215,12 +211,12 @@ in
         # keyboard.vial
         # keyboard.kmonad
         # discord.stable
-        obsidian
-        {
+        (obsidian {
           nvim.enable = true;
-          syncthing.enable = true;
+          lazyLoad.enable = true;
           which-key.enable = true;
-        }
+          syncthing.enable = false;
+        })
       ];
     in
     minimalModules
