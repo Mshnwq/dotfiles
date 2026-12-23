@@ -15,10 +15,27 @@ hl.config({
 -- gestures {
 --     workspace_swipe_use_r = true
 -- }
+-- 3-finger workspace swipe: the swipe-live plugin (config/home-manager/pkgs/hypr-swipe-live)
+-- keeps the previewed workspace live and wraps between the first and last one. Without it
+-- (not switched yet, or built for another Hyprland) this is the built-in swipe.
+local function register_workspace_swipe()
+	local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/plugins/swipe-live.so"
+	local file = io.open(path, "r")
+	if file then
+		file:close()
+		hl.plugin.load(path)
+		-- The first pass only queues the load; Hyprland then reloads the config with it present.
+		if hl.plugin.swipe_live and hl.plugin.swipe_live.enable(3) then
+			return
+		end
+	end
+	hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+end
+register_workspace_swipe()
+
 local function register_gestures()
   -- stylua: ignore start
 	local gestures = {
-		{ 3, "horizontal", "workspace" },
     -- 3-finger up/down: niflveil restore / minimise. These used to come from the
     -- libinput-gestures daemon (a Python process + a raw libinput reader, ~13 MB);
     -- Hyprland's native gestures do the same with no extra process.

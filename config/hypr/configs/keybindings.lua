@@ -8,6 +8,7 @@ local media = home .. "/.local/bin/MediaControl"
 local moon = home .. "/.local/bin/MoonWall"
 local waybar = home .. "/.config/waybar/scripts"
 local execute = home .. "/.local/bin/executer"
+local window = home .. "/.config/hypr/scripts/window.sh"
 local M = "SUPER"
 
 -- ─────────────────────────────────────────────
@@ -132,6 +133,11 @@ hl.bind(M .. " + CTRL + l", hl.dsp.layout("togglesplit")) -- dwindle
 
 -- Node flags
 hl.bind(M .. " + CTRL + s", hl.dsp.window.pin()) -- sticky
+
+-- Looks
+hl.bind(M .. " + CTRL + y", hl.dsp.exec_cmd(window .. " --copy-size")) -- click source, then target (floating)
+hl.bind(M .. " + CTRL + b", hl.dsp.exec_cmd(window .. " --border")) -- active window
+hl.bind(M .. " + CTRL + g", hl.dsp.exec_cmd(window .. " --gaps")) -- active workspace
 
 --Hide / restore (niflveil plugin)
 hl.bind(M .. " + CTRL + h", hl.dsp.exec_cmd("niflveil minimize"))
