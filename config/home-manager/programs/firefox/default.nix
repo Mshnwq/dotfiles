@@ -256,6 +256,7 @@ in
             default = [ ];
             description = "Profile dirs whose Dark Reader firefox-wal-sync recolours (set by shyfox.nix).";
           };
+          options.firefox.cgroup.enable = lib.mkEnableOption "a memory-capped cgroup for Firefox, killed by oomd before it starves the desktop (.claude/OOMD.md)";
           # Websites (Dark Reader) recolour at the next Firefox start: the sync
           # skips while Firefox runs.
           config.wal.targets.firefox = {
@@ -275,6 +276,14 @@ in
         envVars = "LIBVA_DRIVER_NAME=\"iHD\" DISPLAY=\"\" MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1";
         # Plain `firefox` ($BROWSER) skips this; OpenApps and the desktop entry use Firefox.
         preCommand = "${walSync}/bin/firefox-wal-sync || true";
+        # MemoryMax does not count swapped pages, hence the separate zram cap.
+        scopeProperties = lib.optionals config.firefox.cgroup.enable [
+          "MemoryHigh=5G"
+          "MemoryMax=6G"
+          "MemorySwapMax=3G"
+          "ManagedOOMMemoryPressure=kill"
+          "ManagedOOMMemoryPressureLimit=50%"
+        ];
       })
     ];
 
