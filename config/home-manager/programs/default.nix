@@ -299,7 +299,10 @@ args@{
   devenv = {
     programs.devenv = {
       enable = true;
-      package = inputs.devenv.packages.x86_64-linux.devenv;
+      # From nixpkgs (cache.nixos.org), not inputs.devenv: devenv's own flake evaluates every
+      # Rust crate, ~20 s of each switch, for a package that is downloaded anyway.
+      # See .claude/SPEED.md.
+      package = pkgs.devenv;
       settings = {
         shell = {
           prompt_prefix = false;
