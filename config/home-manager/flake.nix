@@ -65,26 +65,16 @@
     yazi = {
       url = "github:sxyazi/yazi/v26.9.1";
     };
+    # Keystroke overlay (hypr.kcaster.enable). Local checkout pinned to v1.1.2 for testing;
+    # once pushed: "github:Mshnwq/keynad/v1.1.2".
+    kcaster = {
+      url = "git+file:///var/home/mshnwq/Desktop/Projects/Functional/Haskell/keynad?ref=main&rev=5fa4f4e78507981eb36dcc8f036fb94280eb56af";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # waifu-cursors.url = "github:maotseantonio/waifu-cursors";
     nvchad-starter = {
       url = "github:Mshnwq/nvchad/3864b5f";
       flake = false;
-    };
-    nix4nvchad = {
-      url = "github:nix-community/nix4nvchad";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nvchad-starter.follows = "nvchad-starter";
-    };
-    # skillshare CLI (tb-window's `skills` dashboard in programs/claude/agentic.nix).
-    # Pinned to a release tag: flake.lock
-    # is gitignored. Built from source (Go); its package.nix carries vendorHash.
-    skillshare = {
-      url = "github:runkids/skillshare/v0.38.6";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    claude-code = {
-      url = "github:sadjow/claude-code-nix?ref=v2.1.355";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-desktop = {
       # url = "github:aaddrick/claude-desktop-debian";

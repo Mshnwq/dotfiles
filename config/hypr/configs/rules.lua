@@ -21,7 +21,7 @@ end
 -- ── Workspace assignments ─────────────────────────────────────
 for _, rule in ipairs({
 	{ match = { class = "InitTerm" }, workspace = "2" },
-	{ match = { class = "discord" }, workspace = "4" },
+	{ match = { class = "vesktop" }, workspace = "4" },
 	{ match = { class = "anki" }, workspace = "5" },
 	{ match = { class = "md.obsidian.Obsidian", title = ".*Obsidian.*" }, workspace = "6" },
 }) do
