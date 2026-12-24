@@ -1,0 +1,72 @@
+/**
+ * @name Pywal
+ * @description Vesktop colours from the current pywal palette; wallpaper added by wal.targets.vesktop.
+ */
+
+:root,
+.theme-dark,
+.theme-darker,
+.theme-midnight,
+.theme-light {{
+	/* app surfaces: see-through, the wallpaper shade below tints them */
+	--background-base-lowest: {background}66 !important;
+	--background-base-lower: {background}33 !important;
+	--background-base-low: {background}33 !important;
+	--chat-background-default: transparent !important;
+	--channel-background-default: transparent !important;
+	--home-background: transparent !important;
+	--app-frame-background: transparent !important;
+	--channeltextarea-background: {color0}b3 !important;
+
+	/* popouts, menus and modals: opaque */
+	--background-surface-high: {background} !important;
+	--background-surface-higher: {background} !important;
+	--background-surface-highest: {background} !important;
+	--modal-background: {background} !important;
+	--modal-footer-background: {background} !important;
+	--card-background-default: {color0}b3 !important;
+	--input-background-default: {color0}b3 !important;
+	--background-code: {color0}cc !important;
+
+	--background-mod-subtle: {color4}26 !important;
+	--background-mod-normal: {color4}40 !important;
+	--background-mod-strong: {color4}59 !important;
+	--interactive-background-hover: {color4}33 !important;
+	--interactive-background-selected: {color4}59 !important;
+	--interactive-background-active: {color4}66 !important;
+
+	--border-subtle: {color8}4d !important;
+	--border-normal: {color8}80 !important;
+	--app-frame-border: {color8}4d !important;
+
+	--background-brand: {color4} !important;
+	--brand-500: {color4} !important;
+	--text-brand: {color6} !important;
+	--text-link: {color6} !important;
+
+	--text-default: {foreground} !important;
+	--text-strong: {foreground} !important;
+	--text-muted: {color6} !important;
+	--text-subtle: {color6} !important;
+	--channels-default: {color6} !important;
+	--channel-icon: {color6} !important;
+	--interactive-text-default: {color6} !important;
+	--interactive-text-hover: {foreground} !important;
+	--interactive-text-active: {foreground} !important;
+
+	--scrollbar-thin-thumb: {color4} !important;
+	--scrollbar-auto-thumb: {color4} !important;
+}}
+
+body {{
+	background:
+		linear-gradient({background}bf, {background}bf),
+		var(--wal-wallpaper, none) center / cover fixed,
+		{background} !important;
+}}
+
+#app-mount,
+#app-mount [class^="appMount"],
+#app-mount [class^="bg_"] {{
+	background: transparent !important;
+}}
