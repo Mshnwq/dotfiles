@@ -137,13 +137,17 @@ settings: {
       settings = mergedSettings;
     };
 
-    sops.secrets.yazi-goto.mode = "0400";
     # keymap.toml is the generated keymap, with the yazi-goto secret appended when sops
     # is on: sops-nix renders that at runtime, so the secret stays out of the store.
     xdg.configFile."yazi/keymap.toml" = lib.mkIf (!cfg.sops.enable) {
       force = true;
       source = keymapToml;
     };
+  }
+  # Guarded: this module is also exported as a homeModule (root flake.nix), where sops-nix
+  # and modules/wal.nix may be absent.
+  // lib.optionalAttrs (options ? sops) {
+    sops.secrets = lib.mkIf cfg.sops.enable { yazi-goto.mode = "0400"; };
     sops.templates = lib.mkIf cfg.sops.enable {
       "yazi-keymap.toml" = {
         path = "${config.xdg.configHome}/yazi/keymap.toml";
@@ -154,7 +158,6 @@ settings: {
       };
     };
   }
-  # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
   // lib.optionalAttrs (options ? wal) {
     wal.targets.yazi = {
       # off: theme.toml still links to the global ~/.cache/wal render, with no restart.

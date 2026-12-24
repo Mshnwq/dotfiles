@@ -179,21 +179,19 @@ in
         music
         infra
         zapzap
-        claude
-        {
+        (claude {
           # lead + OpenCode workers in workmux worktrees, terminal-browser, agenttrail;
           # see programs/claude/agentic.nix and .claude/AGENTIC-WORKFLOW.md
-          claude.agentic.enable = true;
+          agentic.enable = true;
           # worktree + tmux window per agent; see programs/claude/workmux.nix
-          claude.workmux.enable = true;
-        }
+          workmux.enable = true;
+        })
         neovim
         devenv
-        firefox
-        {
+        (firefox {
           # own memory-capped cgroup, killed before the desktop starves; see .claude/OOMD.md
-          firefox.cgroup.enable = true;
-        }
+          cgroup.enable = true;
+        })
         # GUI apps in NixPak sandboxes
         (nixpak {
           qbittorrent = {
@@ -206,18 +204,17 @@ in
             enable = true;
             wal.enable = true;
           };
-          signal.enable = false;
-          wechat.enable = false;
+          signal.enable = true;
+          wechat.enable = true;
         })
         # waydroid
-        distrobox
-        {
+        (distrobox {
           # Firefox behind its own Tailscale exit node; see programs/distrobox.nix
-          distrobox.vpnbox = {
+          vpnbox = {
             enable = false;
             whichKey = "b";
           };
-        }
+        })
         # omarchy-vm
         # email.aerc
         # email.thunderbird

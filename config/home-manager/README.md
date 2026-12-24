@@ -2,7 +2,7 @@
 
 This Nix flake builds this machine's user environment. That covers the packages, the generated
 dotfiles (`.zshrc`, `mpv.conf`, `hyprland.lua`, `mimeapps.list` and others), and activation
-hooks for things Nix can't own: Flatpak apps, pywal themes, fonts and Obsidian vaults. It's
+hooks for things Nix can't own: pywal themes, fonts and Obsidian vaults. It's
 **standalone home-manager on Fedora Atomic** (`targets.genericLinux`), not NixOS.
 
 The [top-level README](../../README.md) covers installing on a new machine and day-to-day use.
@@ -165,14 +165,14 @@ stock nixpkgs `lib` except two additions:
 | name | file | what it does |
 |---|---|---|
 | `lib.importDir' dir self` | `lib/import-dir.nix` | turns a directory into an attrset of imported `.nix` files ([§2.6](#26-how-modules-are-found)). Ported from `spikespaz/bird-nix-lib`, which is no longer an input |
-| `lib.nixgl.mkNixGLWrapper { name, command, … }` | `lib/nixgl-wrapper.nix` | a module that writes `~/.local/bin/<name>`, a script that `exec`s the command under nixGL. Used for `Firefox`, `Mpv` and `Qemu` |
+| `lib.nixgl.mkNixGLWrapper { name, command, … }` | `lib/nixgl-wrapper.nix` | a module that writes `~/.local/bin/<name>`, a script that `exec`s the command under nixGL. Used for `Qemu`; `firefox` and `mpv` wrap their package instead |
 
 This `lib` has **no `lib.hm`**. That lives in home-manager's own `lib`, which modules called
 through `programs/default.nix` never see ([§2.7](#27-module-shapes-and-where-their-arguments-come-from)).
 
 nixGL is wired in two ways. `user.nix` sets up home-manager's `targets.genericLinux.nixGL`
-(Mesa by default, plus PRIME offload when `ENABLE_NVIDIA=true`), and `hypr/default.nix` uses its
-`config.lib.nixGL.wrap`. The capitalised launchers come from `lib.nixgl.mkNixGLWrapper`.
+(Mesa by default, plus PRIME offload when `ENABLE_NVIDIA=true`), and `hypr/default.nix`,
+`firefox` and `mpv` use its `config.lib.nixGL.wrap`. `Qemu` comes from `lib.nixgl.mkNixGLWrapper`.
 
 ### 2.5 `pkgs`: the overlay stack
 
@@ -249,14 +249,14 @@ gets:
 ```mermaid
 flowchart TD
   ua["user.nix's args<br/>self · config · lib = self.lib · pkgs · inputs = inputs'"]
-  ua -->|"programs/default.nix calls<br/>each top-level function"| p1["programs/hypr/default.nix, mpv/, flatpak.nix, zsh/, …<br/>lib has NO lib.hm<br/>only those five names exist"]
+  ua -->|"programs/default.nix calls<br/>each top-level function"| p1["programs/hypr/default.nix, mpv/, qt.nix, zsh/, …<br/>lib has NO lib.hm<br/>only those five names exist"]
   hmargs["home-manager's module args<br/>config · lib (with lib.hm) · pkgs · options · inputs'"]
   hmargs -->|"home-manager calls the function itself"| p2["modules/which-key.nix<br/>email.aerc, email.thunderbird<br/>discord.stable, discord.canary<br/>sops-nix, nix4nvchad"]
 ```
 
 | shape | example | how `user.nix` names it | called by |
 |---|---|---|---|
-| function returning a module | `hypr/default.nix`, `mpv/default.nix`, `flatpak.nix` | `hypr` | `programs/default.nix` |
+| function returning a module | `mpv/default.nix`, `qt.nix` | `mpv` | `programs/default.nix` |
 | function returning variants | `keyboard.nix` → `{ vial; kmonad; }` | `keyboard.vial` | `programs/default.nix` |
 | attrset of module functions | `email/default.nix`, `discord.nix` | `email.aerc` | home-manager |
 | plain attrset | the inline ones in `programs/default.nix` | `git` | (nothing to call) |
@@ -284,13 +284,13 @@ flowchart LR
 | profile | modules |
 |---|---|
 | `minimal` | `default` `pywal` `qt` `greetd` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
-| `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `flatpak` `obsidian` |
+| `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `nixpak` `distrobox` `obsidian` |
 | disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` `discord.stable` |
 
 `pywal` is not optional: it runs the first pywal render, which every themed file starts from
-([§2.14](#214-pywal-themes-waltargets)). The
-`{ nvim.enable; syncthing.enable; which-key.enable; }` block has to stay next to `obsidian`,
-because `programs/obsidian/default.nix` is what declares those options.
+([§2.14](#214-pywal-themes-waltargets)).
+`zsh`, `tmux`, `yazi` and `obsidian` are functions that take their options,
+`(obsidian { nvim.enable = true; … })`; with no options it's `(obsidian { })`.
 
 `ujust install-home-manager` (on the image) runs the first switch with `minimal` and dummy
 secrets. Once the age key is in place, `hm.sh` with its defaults moves the machine to `full`.
@@ -387,12 +387,12 @@ build, read from its `activate` script:
 backupNvChad  checkFilesChanged  checkLinkTargets  writeBoundary
 linkGeneration                      <- the new ~/.config symlinks appear here
 claudeCodeSettings  sops-nix  claudeCodeDenyRules  copyNvChad  installPackages  dconfSettings
-extractTmuxp  flatpaks  hideDesktopEntries  installAnkiAddons
+extractTmuxp  hideDesktopEntries  installAnkiAddons
 keepassxcConfig  obsidian  obsidianInit  onFilesChange
 reloadSystemd  setupRice  terminalBrowserSkillChoice  walTargetFiles  wlrWhichKey  workmuxWal
 ```
 
-In earlier generations `flatpaks` ran before `linkGeneration`; here it runs after. **A hook
+A hook's place in this order can change between generations. **A hook
 that needs the new generation's files in `~` must say `entryAfter [ "linkGeneration" ]`.**
 Don't rely on where its name happens to sort.
 
@@ -405,7 +405,6 @@ Where the hooks come from:
 | `qt` | `dconfSettings` comes from home-manager (GTK icon theme) |
 | `wal` (`modules/wal.nix`) | `walTargetFiles`: creates missing per-target theme copies from `~/.cache/wal` ([§2.14](#214-pywal-themes-waltargets)) |
 | `which-key` / `claude.workmux` | `wlrWhichKey` / `workmuxWal`: re-render the menu and the workmux config, keeping their current colours |
-| `flatpak` | `flatpaks`: installs and removes the apps in `flatpak.apps` (see the header of `programs/flatpak.nix`) |
 | `greetd` | `greetdTheme`: writes the login screen theme when it is missing ([§2.14](#214-pywal-themes-waltargets)) |
 | `mime` | `hideDesktopEntries` |
 | `neovim` | `copyNvchadStyleToml` (`backupNvChad` and `copyNvChad` come from nix4nvchad) |
@@ -435,9 +434,9 @@ flowchart LR
 | option | declared in | set by |
 |---|---|---|
 | `programs.which-key.entries` | `modules/which-key.nix` | any module that wants a launcher entry |
-| `flatpak.apps` | `programs/flatpak.nix` | the list there. Another module can append its own app |
-| `zsh.*`, `tmux.*`, `yazi.*` | their own modules | `user.nix`, next to the module name |
-| `nvim.enable`, `syncthing.enable`, `which-key.enable` | `programs/obsidian/default.nix` | `user.nix`, next to `obsidian` |
+| `zsh.*`, `tmux.*`, `yazi.*` | their own modules | `user.nix`, as `(zsh { … })` |
+| `nixpak.<app>.enable` | `programs/nixpak/<app>.nix` | `user.nix`, as `(nixpak { … })`: sandboxed GUI apps |
+| `obsidian.{nvim,lazyLoad,which-key,syncthing}.enable` | `programs/obsidian/default.nix` | `user.nix`, as `(obsidian { … })` |
 | `wal.targets.<name>` | `modules/wal.nix` | the module of each themed app ([§2.14](#214-pywal-themes-waltargets)); `user.nix` can override any field |
 
 ### 2.14 Pywal themes: `wal.targets`
@@ -540,10 +539,10 @@ target is listed as `manual`. Move it into Nix once it works, then delete the fi
 | `mpv` | `programs/mpv/default.nix` | `mpv.wal.enable` | `mpv/themes/pywal.conf` | none |
 | `obsidian` | `programs/obsidian/default.nix` | `obsidian.wal.enable` | `obsidian/pywal-theme.css` | re-create each vault's `theme.css` link (Obsidian then re-themes live); tasknotes priority colour |
 | `p10k` | `programs/zsh/default.nix` | `zsh.wal.enable` | `zsh/p10k-pywal.zsh`, `zsh/fzf-pywal.sh` | none: each zsh re-sources them at its next prompt (`precmd`) |
-| `qbit` | `programs/flatpak.nix` | `qbittorrent.wal.enable` | — | `rcc` (fetched on first use) into `~/.local/state/wal/targets/qbit/`, points qBittorrent's `CustomUIThemePath` there while it is closed, relaunch |
+| `qbit` | `programs/nixpak/qbittorrent.nix` | `nixpak.qbittorrent.wal.enable` | — | `rcc` (fetched on first use) into `~/.local/state/wal/targets/qbit/`, points qBittorrent's `CustomUIThemePath` there while it is closed, relaunch |
 | `rmpc` | `programs/music.nix` | `rmpc.wal.enable` | `rmpc/themes/pywal.ron` | `rmpc remote set theme`, per running PID |
 | `rofi` | `programs/default.nix` | `rofi.wal.enable` | `rofi/shared.rasi` | none |
-| `telegram` | `programs/flatpak.nix` | `telegram.wal.enable` | — | `wal-telegram` (`pkgs/`), relaunch |
+| `telegram` | `programs/nixpak/telegram.nix` | `nixpak.telegram.wal.enable` | — | `wal-telegram` (`pkgs/`), relaunch |
 | `tmux` | `programs/tmux/default.nix` | `tmux.wal.enable` | `tmux/pywal.conf` | `tmux source-file` |
 | `waybar` | `programs/default.nix` | `waybar.wal.enable` | `waybar/colors-waybar.css`, `waybar/clock-date.jsonc` (an `include`) | `SIGUSR2` |
 | `wlr` | `modules/which-key.nix` | `programs.which-key.wal.enable` | — (renders `config.yaml` itself) | `wlr-which-key-render` |
@@ -586,8 +585,8 @@ nix store diff-closures ~/.local/state/nix/profiles/home-manager ./result
   byte-identical.
 - To compare against the **lock file**, use a `path:` flake (it reads `flake.lock` and sees
   untracked files). For example: `nix eval --impure 'path:.#homeConfigurations.mshnwq.activationPackage.drvPath'`.
-- `setup/hm.sh -n` runs the activation as a dry run, which shows what hooks such as `flatpaks`
-  would install or remove.
+- `setup/hm.sh -n` runs the activation as a dry run, which shows what the hooks
+  would do.
 
 ---
 
@@ -609,9 +608,9 @@ Then `git add` it (the flake can't see untracked files) and add `foo` to `minima
 **Add a launcher to the Super+W menu.** In the module, add
 `programs.which-key.entries = [ { key = "f"; desc = "Foo"; cmd = "foo"; } ];`.
 
-**Add a Flatpak app.** Add its ID (or `ID/arch/branch`) to `flatpak.apps` in
-`programs/flatpak.nix`. Removing it from the list uninstalls it on the next switch, along with
-any runtime nothing else uses. Apps installed by hand are left alone.
+**Add a sandboxed GUI app.** Copy the closest `pkgs/nixpaks/<app>.nix` and add its name to the list
+in `pkgs/nixpaks/default.nix`. Do the same in `programs/nixpak/`, then enable it in `user.nix`.
+`.claude/FLATPAK.md` §7 has the steps, §5 the traps.
 
 **Add a secret.**
 
@@ -639,8 +638,10 @@ Use `[ "linkGeneration" ]` if the hook reads files that this generation links in
 1. Add a template, `config/wal/templates/custom-foo.conf`. pywal renders it into
    `~/.cache/wal/custom-foo.conf` on every run. Write colours as `{color4}`, `{background}` or
    `{cursor}`, and double any literal brace (`{{`, `}}`).
+
 2. Try the reload command as `config/wal/hooks.d/foo.sh` and run `wal.sh --theme foo`; this
    needs no switch.
+
 3. Declare the target in the app's module, then delete the `hooks.d` file:
 
    ```nix
@@ -700,7 +701,7 @@ home-manager/
 │   └── which-key.nix      programs.which-key option (Super+W menu; colours via wal.targets.wlr)
 ├── programs/              one module per program, auto-discovered (§2.6)
 │   ├── default.nix        importDir' + the small inline modules
-│   ├── <name>.nix         single-file modules (hypr, mime, flatpak, pywal, qt, pass, …)
+│   ├── <name>.nix         single-file modules (hypr, mime, pywal, qt, pass, …)
 │   └── <name>/            bigger ones: default.nix + private helpers
 │                          (mpv, neovim, obsidian, firefox, tmux, yazi, zsh, claude, email)
 ├── secrets/               primary.yaml (real) and dummy.yaml (placeholders)
@@ -724,7 +725,6 @@ home-manager follows the `flake.nix` symlink, `hm.sh` doesn't need `--flake`.
 | [`OBSIDIAN.md`](OBSIDIAN.md) | how Obsidian and its plugins are managed, and how to update the plugins |
 | [`TASK.md`](TASK.md) | open work, in order, each task with how to do it and how to check it |
 | [`TACK.md`](TACK.md) | plan: move the flake inputs to tack, with groups updated together (trial-tested, not done) |
-| [`programs/flatpak.nix`](programs/flatpak.nix) | its header explains how Flatpak apps are synced |
 | [`programs/waydroid.nix`](programs/waydroid.nix) | its header explains the split: Waydroid's root side is in the NixBootc image, the launchers are here |
 | [`programs/distrobox.nix`](programs/distrobox.nix) | distrobox from Nix, driving the image's podman; why `pkgs.podman` is refused |
 | [`programs/omarchy-vm.nix`](programs/omarchy-vm.nix) | an Omarchy VM on plain qemu (`omarchy-vm install`); how to keep its disk small, and why not microvm.nix or quickemu |
@@ -740,8 +740,8 @@ You can search through these if it may help...
 Other folders inside ~/Documents/Obsidian/Home/ ARE STRICTLY OFF LIMITS TO SEARCH THROUGH
 Also ~/Documents/Obsidian/Backup IS STRICTLY OFF LIMITS TO SEARCH THROUGH
 
-Anywhere else in ~/Documents/Obsidian/ that you need to search for file like 
-~/Documents/Obsidian/jupython 
+Anywhere else in ~/Documents/Obsidian/ that you need to search for file like
+~/Documents/Obsidian/jupython
 ~/Documents/Obsidian/Agent
 Whatever wait for my approval for the command.
 

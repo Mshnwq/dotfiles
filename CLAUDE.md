@@ -26,7 +26,7 @@ The repo path is read from `~/.config/dotdir`. Scripts must not hard-code it.
   new generation against the active one (`nix store diff-closures`) and change one thing at a
   time.
 - **Cap full evaluations** with `systemd-run … MemoryMax`. On this 11 GiB machine an uncapped
-  eval running next to another one froze the desktop. Check `pgrep -af opencode` first.
+  eval running next to another one froze the desktop.
 - **The flake is a git flake.** A new `.nix` file is invisible to it until it is tracked:
   `git add -N <file>`.
 - **`flake.lock` is gitignored**, so unpinned inputs re-resolve on every switch. Pin anything

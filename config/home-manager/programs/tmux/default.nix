@@ -104,7 +104,6 @@ settings: {
     home.sessionVariables = lib.mkIf config.tmux.tmuxp.enable {
       TMUXP_CONFIGDIR = "${config.xdg.configHome}/tmux/tmuxp";
     };
-    sops.secrets.tmuxp.mode = "0400";
     # One file per session, split out of the single `tmuxp` secret so the session
     # names stay private. After sops-nix, so it reads this generation's secret.
     home.activation.extractTmuxp = lib.mkIf config.tmux.tmuxp.enable (
@@ -114,7 +113,11 @@ settings: {
       ''
     );
   }
-  # Guarded: this module is also exported as a homeModule, where modules/wal.nix may be absent.
+  # Guarded: this module is also exported as a homeModule (root flake.nix), where sops-nix
+  # and modules/wal.nix may be absent.
+  // lib.optionalAttrs (options ? sops) {
+    sops.secrets = lib.mkIf config.tmux.tmuxp.enable { tmuxp.mode = "0400"; };
+  }
   // lib.optionalAttrs (options ? wal) {
     wal.targets.tmux = {
       # off: pywal.conf links straight to the global ~/.cache/wal render.

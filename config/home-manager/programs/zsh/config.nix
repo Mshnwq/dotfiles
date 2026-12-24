@@ -131,11 +131,11 @@ let
     zle -N edit-command-line; bindkey '^_' edit-command-line
 
     # Plugins & Optionals
-    ${lib.optionalString (config.zsh.pluginSettings.history-substring-search.enable) ''
+    ${lib.optionalString (config.zsh.pluginSettings.history-substring-search.enable or false) ''
       bindkey '^[[A' history-substring-search-up
       bindkey '^[[B' history-substring-search-down
     ''}
-    ${lib.optionalString (config.zsh.pluginSettings.fzf.enable) ''
+    ${lib.optionalString (config.zsh.pluginSettings.fzf.enable or false) ''
       zstyle ':fzf-tab:*' use-fzf-default-opts yes
       zstyle ':fzf-tab:*' switch-group '<' '>'
       bindkey '^R' fzf-history-widget

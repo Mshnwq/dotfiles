@@ -2,7 +2,7 @@
 #
 # Telegram palette from the pywal colours. Replaces the curl of the upstream
 # master branch into ~/.local/bin that programs/pywal.nix used to do.
-# Used by the telegram wal target in programs/telegram.nix.
+# Used by the telegram wal target in programs/nixpak/telegram.nix.
 {
   lib,
   stdenvNoCC,

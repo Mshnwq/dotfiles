@@ -31,10 +31,11 @@ This is used at two levels:
 
 ### Program module shapes
 
-Files under `programs/` follow one of three shapes:
+Files under `programs/` follow one of four shapes:
 
 - **Plain attrset** — a ready-made home-manager module, e.g. `vim`, `git`, `daw`, `auto`, `devenv` (all defined directly inside `programs/default.nix`).
-- **Function returning a single module** — `{config, lib, pkgs, inputs, ...}: {...}`, used directly as one `imports` entry, e.g. `programs/obsidian/default.nix`, `programs/neovim/default.nix`, `programs/hypr/default.nix`, `programs/infra.nix`, `programs/mime.nix`.
+- **Function returning a single module** — `{config, lib, pkgs, inputs, ...}: {...}`, used directly as one `imports` entry, e.g. `programs/neovim/default.nix`, `programs/infra.nix`, `programs/mime.nix`.
+- **Function returning a module that takes its options** — `{config, lib, ...}: settings: {...}`, called in `imports` as `(obsidian { nvim.enable = true; })`. Used by `zsh`, `tmux`, `yazi`, `hypr` and `obsidian`.
 - **Function/attrset returning *nested variants*** — keyed by sub-name, referenced in `user.nix` as `programs.<name>.<variant>`. Examples: `discord.stable` / `discord.canary` (`programs/discord.nix`, via a shared `mkDiscordVariant` builder) and `keyboard.vial` / `keyboard.kmonad` (`programs/keyboard.nix`).
 
 Larger programs live in their own subdirectory (`neovim/`, `obsidian/`, `firefox/`, `tmux/`, `yazi/`) split into `default.nix` (the module home-manager sees) plus plain helper files it `import`s directly (e.g. `obsidian/plugins.nix`, `obsidian/hotkeys.nix`, `obsidian/snippets.nix`, `neovim/builds.nix`, `yazi/keymap.nix`, `yazi/settings.nix`, `tmux/config.nix`, `tmux/plugins.nix`). Only the subdirectory's `default.nix` is auto-discovered as a program; the sibling files are implementation detail, not separately registered.
