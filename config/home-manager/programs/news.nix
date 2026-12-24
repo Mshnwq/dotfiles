@@ -23,10 +23,10 @@ let
     highlight article "\\[[0-9][0-9]*\\]" color6 color0 bold
   '';
   binds = ''
-    macro b set browser "Firefox %u" ; open-in-browser
+    macro b set browser "firefox %u" ; open-in-browser
     macro m set browser "w3m %u" ; open-in-browser
     macro c set browser "echo %u | wl-copy" ; open-in-browser
-    macro v set browser "sh -c 'nohup setsid Mpv %u --profile=transparent %u >/dev/null 2>&1 &'" ; open-in-browser
+    macro v set browser "sh -c 'nohup setsid mpv %u --profile=transparent %u >/dev/null 2>&1 &'" ; open-in-browser
     macro d set browser "yt-dlp -o '~/Downloads/News/%(title)s.%(ext)s' %u" ; open-in-browser
     # macro y set browser "~/.local/bin/executer/.kitty-yt-img.sh %u" ; open-in-browser
     bind-key G end

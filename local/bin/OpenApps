@@ -85,7 +85,7 @@ case ${1:-} in
     || dunstify "Music is not running."'
   ;;
 # Web
---firefox) Firefox -P "default" "${2:-about:newtab}" ;;
+--firefox) firefox -P "default" "${2:-about:newtab}" ;;
 --caishen) .caishen.sh ;;
 --github)
   DOTDIR="$(sed "s|^~|$HOME|" "$HOME/.config/dotdir")"

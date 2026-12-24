@@ -185,8 +185,51 @@ let
       exit "$status"
     '';
   };
+  # pkgs.firefox with bin/firefox replaced by a launcher, so every way of starting it
+  # (PATH, $BROWSER, desktop entry) gets the same treatment: Dark Reader sync, its own
+  # memory-capped scope (firefox.cgroup.enable) and nixGL.
+  wrapFirefox =
+    package:
+    let
+      # MemoryMax does not count swapped pages, hence the separate zram cap.
+      scopeProperties = lib.optionals config.firefox.cgroup.enable [
+        "MemoryHigh=5G"
+        "MemoryMax=6G"
+        "MemorySwapMax=3G"
+        "ManagedOOMMemoryPressure=kill"
+        "ManagedOOMMemoryPressureLimit=50%"
+      ];
+      # The shebang must stay `env bash`: that keeps the process name "bash". Named
+      # "firefox", walSync's pgrep would take this script for a running Firefox.
+      launcher = pkgs.writeScript "firefox-launcher" ''
+        #!/usr/bin/env bash
+        ${walSync}/bin/firefox-wal-sync || true
+        scope=()
+        # Without a reachable user manager Firefox still starts, just unscoped.
+        if [[ -n "${toString (scopeProperties != [ ])}" && -S "''${XDG_RUNTIME_DIR:-}/systemd/private" ]]; then
+          scope=(systemd-run --user --scope --quiet --collect --expand-environment=no
+            --slice=app.slice ${lib.concatMapStringsSep " " (p: "-p ${lib.escapeShellArg p}") scopeProperties} --)
+        fi
+        exec "''${scope[@]}" env LIBVA_DRIVER_NAME=iHD DISPLAY= MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1 \
+          ${config.lib.nixGL.wrap package}/bin/firefox "$@"
+      '';
+    in
+    pkgs.symlinkJoin {
+      inherit (package) name meta;
+      paths = [ package ];
+      postBuild = "ln -sfn ${launcher} $out/bin/firefox";
+    }
+    // {
+      inherit (package) version;
+      # home-manager calls .override to add policies; wrap the result again.
+      override = lib.setFunctionArgs (args: wrapFirefox (package.override args)) (
+        lib.functionArgs package.override
+      );
+    };
+
 in
-{
+# user.nix passes the firefox.* options: (firefox { ... })
+settings: {
   sops.secrets = {
     browser-pinned.mode = "0400";
     tampermonkey = {
@@ -201,9 +244,9 @@ in
 
   xdg.desktopEntries.firefox = {
     name = "Firefox";
-    # Absolute: ~/.local/bin is not on the PATH of the portal, which opens links for
-    # sandboxed apps. It skips an entry whose program it cannot find.
-    exec = "${config.home.homeDirectory}/.local/bin/Firefox %u";
+    # Absolute: the portal, which opens links for sandboxed apps, has its own PATH and
+    # skips an entry whose program it cannot find.
+    exec = "${config.programs.firefox.finalPackage}/bin/firefox %u";
     icon = "firefox";
     categories = [
       "Network"
@@ -234,12 +277,13 @@ in
   # ];
 
   programs.firefox.enable = true;
-  programs.firefox.package = pkgs.firefox;
+  programs.firefox.package = wrapFirefox pkgs.firefox;
   programs.firefox.configPath = ".mozilla/firefox";
 
   imports =
     (lib.flatten (lib.mapAttrsToList (key: p: p.imports key) profiles))
     ++ [
+      { firefox = settings; }
       # wal target (modules/wal.nix): tell the running pywalfox add-on to refetch
       # its colors.json (this target's copy; the native host is wrapped in
       # shyfox.nix to read it), as its Ctrl+Alt+F shortcut does. It talks to the
@@ -271,22 +315,6 @@ in
           };
         }
       )
-      (lib.nixgl.mkNixGLWrapper {
-        name = "Firefox";
-        command = "firefox";
-        nixGLVariant = "nixGLIntel";
-        envVars = "LIBVA_DRIVER_NAME=\"iHD\" DISPLAY=\"\" MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1";
-        # Plain `firefox` ($BROWSER) skips this; OpenApps and the desktop entry use Firefox.
-        preCommand = "${walSync}/bin/firefox-wal-sync || true";
-        # MemoryMax does not count swapped pages, hence the separate zram cap.
-        scopeProperties = lib.optionals config.firefox.cgroup.enable [
-          "MemoryHigh=5G"
-          "MemoryMax=6G"
-          "MemorySwapMax=3G"
-          "ManagedOOMMemoryPressure=kill"
-          "ManagedOOMMemoryPressureLimit=50%"
-        ];
-      })
     ];
 
   programs.firefox.profiles = lib.mapAttrs' (

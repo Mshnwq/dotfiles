@@ -20,6 +20,8 @@ let
     "rofi-theme-selector"
     # opened by keybinds / xdg-open instead of the menu
     # "firefox"
+    "syncplay"
+    "syncplay-server"
     # "mpv" # home-manager owns mpv.desktop; programs/mpv adds NoDisplay itself
     "vim"
     "nvim"
@@ -187,7 +189,7 @@ in
 
         ### VIDEO / AUDIO ###
         # mpv.desktop resolves to ~/.local/share/applications/mpv.desktop (set in
-        # programs/mpv), which runs the nixGL-wrapped ~/.local/bin/Mpv.
+        # programs/mpv), which runs the nixGL-wrapped mpv.
         "mpv" =
           builtins.map (s: "video/" + s) [
             "mp4"

@@ -2,6 +2,7 @@
 {
   lib,
   pkgs,
+  nixGL,
   ...
 }:
 let
@@ -210,7 +211,7 @@ let
     runtimeInputs = [
       # For the second window: uosc, but not the other packaged scripts. Without
       # this it is the bare mpv that a running one puts first in our PATH.
-      (pkgs.mpv.override { scripts = [ pkgs.mpvScripts.uosc ]; })
+      (nixGL (pkgs.mpv.override { scripts = [ pkgs.mpvScripts.uosc ]; }))
     ]
     ++ (with pkgs; [
       syncplay-nogui

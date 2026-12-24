@@ -6,7 +6,10 @@
   ...
 }:
 let
-  scripts = import ./scripts.nix { inherit pkgs lib; };
+  scripts = import ./scripts.nix {
+    inherit pkgs lib;
+    nixGL = config.lib.nixGL.wrap;
+  };
 in
 {
   home.packages = with pkgs; [
@@ -16,21 +19,27 @@ in
   # https://home-manager.dev/manual/unstable/options.xhtml#opt-programs.mpv.enable
   programs.mpv = {
     enable = true;
-    # Loaded at startup. mpvacious and videoclip are NOT here: they are off
-    # until their key or uosc button turns them on (onDemand in scripts.nix).
-    scripts = with pkgs.mpvScripts; [
-      uosc
-      thumbfast
-      occivink.crop
-      # https://github.com/occivink/mpv-image-viewer
-      # mpv-image-viewer.image-positioning
-      # mpv-image-viewer.freeze-window
-      # mpv-image-viewer.detect-image
-      # mpv-image-viewer.status-line
-      # mpv-image-viewer.equalizer
-      # mpv-image-viewer.minimap
-      # mpv-image-viewer.ruler
-    ];
+    # nixGL-wrapped, so `mpv` is GPU-accelerated however it is started. The scripts
+    # go into the package: programs.mpv.scripts cannot be combined with `package`.
+    # Those listed are loaded at startup. mpvacious and videoclip are NOT: they are
+    # off until their key or uosc button turns them on (onDemand in scripts.nix).
+    package = config.lib.nixGL.wrap (
+      pkgs.mpv.override {
+        scripts = with pkgs.mpvScripts; [
+          uosc
+          thumbfast
+          occivink.crop
+          # https://github.com/occivink/mpv-image-viewer
+          # mpv-image-viewer.image-positioning
+          # mpv-image-viewer.freeze-window
+          # mpv-image-viewer.detect-image
+          # mpv-image-viewer.status-line
+          # mpv-image-viewer.equalizer
+          # mpv-image-viewer.minimap
+          # mpv-image-viewer.ruler
+        ];
+      }
+    );
     # No `includes = [ ... ]`: home-manager appends those after the last profile,
     # which put the pywal theme inside [transparent], so it only loaded on `P`.
     extraInput = ''
@@ -119,18 +128,13 @@ in
         };
       }
     )
-    (lib.nixgl.mkNixGLWrapper {
-      name = "Mpv";
-      command = "mpv";
-      nixGLVariant = "nixGLIntel";
-    })
   ];
   home.file = lib.mkMerge [
     scripts.files
     {
       ".local/share/applications/mpv.desktop" =
         let
-          MPV = "${config.home.homeDirectory}/.local/bin/Mpv";
+          MPV = "${config.programs.mpv.finalPackage}/bin/mpv";
         in
         {
           force = true;

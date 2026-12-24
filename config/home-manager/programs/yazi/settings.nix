@@ -30,10 +30,9 @@
     ];
     open = [
       {
-        # Mpv is the nixGL wrapper from programs/mpv/default.nix; bare `mpv`
-        # would not be GPU-wrapped on this non-NixOS host. Stays open because
+        # Stays open because
         # image-display-duration is "inf" there.
-        run = ''Mpv %s'';
+        run = ''mpv %s'';
         desc = "mpv";
         for = "unix";
         when = ''extension in ["jpeg", "jpg", "png", "gif", "webp", "bmp", "tiff", "tif", "avif", "jxl"]'';

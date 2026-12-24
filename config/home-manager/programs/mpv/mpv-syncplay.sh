@@ -71,7 +71,7 @@ open() {
 	local pos=$1 file=$2 raw=$3 flags
 	# xargs splits on spaces and quotes, without running anything
 	readarray -t flags < <(xargs -r printf '%s\n' <<< "$raw")
-	exec "${MPV_SYNCPLAY_MPV:-$HOME/.local/bin/Mpv}" --pause --start="$pos" \
+	exec "${MPV_SYNCPLAY_MPV:-mpv}" --pause --start="$pos" \
 		"${flags[@]}" --script-opts-append=syncplay-join="$DIR" -- "$file"
 }
 
