@@ -58,6 +58,7 @@ case ${1:-} in
 --translate) _alacritty TranTerm -o font.size="10" -e .gtt.sh --launch ;;
 --cpu) CpuPower ;;
 --keyboard) KeyBoardL ;;
+--cheatsheet) CheatSheet "${@:2}" ;;
 --powermenu) PowerMenu ;;
 --android) AndroidMount ;;
 --wall) WallSelect ;;

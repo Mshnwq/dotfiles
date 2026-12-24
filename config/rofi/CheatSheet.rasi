@@ -1,0 +1,21 @@
+// Theme of local/bin/CheatSheet: the clipboard list, wider and denser.
+@import "Clipboard.rasi"
+
+window {
+    width:                       70%;
+    height:                      70%;
+    background-color:            @background;
+}
+
+textbox-prompt-colon {
+    str:                         "󰌌";
+}
+
+listview {
+    lines:                       20;
+    spacing:                     0px;
+}
+
+element {
+    padding:                     4px 8px;
+}

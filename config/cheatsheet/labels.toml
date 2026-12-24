@@ -1,0 +1,42 @@
+# Fallback names for the CheatSheet popup (local/bin/CheatSheet): only for binds
+# that have no line of their own in the dotfiles, i.e. defaults and plugin binds.
+# Your own tmux, kitty and zsh binds take a "#: text" comment above the bind.
+# "<what the key runs>" = "<what to show>", where * matches anything.
+
+[kitty]
+"load_config_file" = "Reload the config"
+"new_os_window" = "New OS window"
+"scroll_to_prompt -1" = "Scroll to the previous prompt"
+"scroll_to_prompt 1" = "Scroll to the next prompt"
+"change_font_size all +2.0" = "Bigger font"
+"change_font_size all -2.0" = "Smaller font"
+"change_font_size all 0" = "Reset the font size"
+"kitten hints --type path --program -" = "Pick a path on screen and insert it"
+"kitten hints --type path" = "Pick a path on screen and open it"
+"kitten hints --type line --program -" = "Pick a line on screen and insert it"
+"kitten hints --type word --program -" = "Pick a word on screen and insert it"
+"kitten hints --type hash --program -" = "Pick a git hash on screen and insert it"
+"kitten hints --type linenum" = "Pick a file:line on screen and open it"
+"kitten hints --type hyperlink" = "Pick a hyperlink on screen and open it"
+"kitten choose-files" = "Pick a file and insert its path"
+"kitten choose-files --mode=dir" = "Pick a directory and insert its path"
+"kitten unicode_input" = "Insert a unicode character"
+
+[tmux]
+"run-shell *source-file*tmux.conf*" = "Reload tmux.conf (tmux-sensible)"
+"run-shell *yank/scripts/copy_line.sh*" = "Copy the command line"
+"run-shell *yank/scripts/copy_pane_pwd.sh*" = "Copy the pane's directory"
+"run-shell *tmux-fzf/main.sh*" = "fzf menu for sessions, windows and panes"
+"run-shell *resurrect/scripts/save.sh*" = "Save the sessions (resurrect)"
+"run-shell *resurrect/scripts/restore.sh*" = "Restore the sessions (resurrect)"
+"send-keys -X copy-pipe-and-cancel wl-copy" = "Copy the selection"
+"send-keys -X copy-pipe-and-cancel *tr -d*" = "Copy the selection as one line"
+"send-keys -X copy-pipe-and-cancel *wl-copy; tmux paste-buffer*" = "Copy the selection and paste it"
+"send-keys -X copy-pipe-and-cancel *tmux paste-buffer*" = "Paste the selection at the prompt"
+
+[zsh]
+"fzf-file-widget" = "fzf: insert a file path"
+"fzf-cd-widget" = "fzf: cd into a directory"
+"fzf-tab-complete" = "Complete with fzf"
+"vi-cmd-mode" = "vi normal mode"
+"vi-quoted-insert" = "Insert the next key literally"

@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+"""Searchable popup of the shortcuts that work in the focused window.
+
+Nothing is listed by hand: each app is asked for its live bindings and for its
+own defaults, and whatever differs is a custom bind (★, listed first).
+
+  CheatSheet                 the focused window: app > tmux > kitty > Hyprland
+  CheatSheet --all           every app
+  CheatSheet --app NAME ...  these apps only
+  CheatSheet --print         write the rows to stdout instead of opening rofi
+
+In the popup, Alt+Delete hides the selected row for good (hidden.tsv).
+
+A tmux, kitty or zsh bind is described by a "#: text" comment on the line above
+it, in the dotfiles. labels.toml names the commands that have no such line: the
+defaults and the binds that plugins make.
+"""
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+from collections import namedtuple
+from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatchcase
+from pathlib import Path
+from shutil import which
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+LABELS = CONFIG / "cheatsheet/labels.toml"
+HIDDEN = CONFIG / "cheatsheet/hidden.tsv"
+THEME = CONFIG / "rofi/CheatSheet.rasi"
+HIDE_KEY = "Alt+Delete"
+
+# action: what the key runs, compared against the default. desc: "" = derive it.
+Bind = namedtuple("Bind", "mode key action desc")
+Row = namedtuple("Row", "app mode key desc custom was")
+
+
+def run(*cmd):
+    res = subprocess.run(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        errors="replace",
+        timeout=10,
+    )
+    return res.stdout
+
+
+def nice_key(name):
+    """One spelling for every app, so that searching "ctrl+" finds them all."""
+    names = {
+        "return": "Enter",
+        "cr": "Enter",
+        "escape": "Esc",
+        "bspace": "Backspace",
+        "pageup": "PgUp",
+        "ppage": "PgUp",
+        "page_up": "PgUp",
+        "npage": "PgDn",
+        "pagedown": "PgDn",
+        "page_down": "PgDn",
+        "comma": ",",
+        "period": ".",
+        "slash": "/",
+        "semicolon": ";",
+        "mouse:272": "LeftClick",
+        "mouse:273": "RightClick",
+    }
+    if name.lower() in names:
+        return names[name.lower()]
+    return name if len(name) == 1 or not name.islower() else name.capitalize()
+
+
+def comments(pattern, *globs):
+    """[(text, match)] for each "#: text" right above a line with a bind."""
+    found = []
+    repo = Path((CONFIG / "dotdir").read_text().strip()).expanduser()
+    for path in (p for g in globs for p in sorted((repo / "config").glob(g))):
+        lines = path.read_text(errors="replace").splitlines()
+        for above, line in zip(lines, lines[1:]):
+            text = above.strip()
+            if text.startswith("#:") and (m := re.search(pattern, line)):
+                found.append((text[2:].strip(), m))
+    return found
+
+
+# ── Hyprland ────────────────────────────────────────────────────────────────
+def hyprland():
+    mods = ((64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift"))
+    live = []
+    for b in json.loads(run("hyprctl", "binds", "-j")):
+        key = b["key"] or f"code:{b['keycode']}"
+        key = key.upper() if len(key) == 1 else nice_key(key)
+        combo = [name for bit, name in mods if b["modmask"] & bit] + [key]
+        desc = b["description"] or "(no desc in keybindings.lua)"
+        live.append(Bind(b["submap"], "+".join(combo), desc, desc))
+    return live, []
+
+
+# ── tmux ────────────────────────────────────────────────────────────────────
+def tmux_key(key):
+    mods = {"C": "Ctrl", "M": "Alt", "S": "Shift"}
+    out = []
+    while m := re.match(r"([CMS])-(.+)", key):
+        out.append(mods[m[1]])
+        key = m[2]
+    return "+".join([*out, nice_key(key)])
+
+
+def tmux_comments():
+    """(table, key) -> text; also for plugin options: set -g @x-bind '-n M-p'"""
+    notes = {}
+    option = r"set(?:-option)? -g @\S*(?:bind|key)\S* (?P<q>['\"])(?P<opt>.*)(?P=q)"
+    for text, m in comments(
+        rf"^\s*(?:bind(?:-key)? (?P<bind>.*)|{option})", "home-manager/programs/**/*.nix"
+    ):
+        try:
+            args = m["opt"].split() if m["opt"] else shlex.split(m["bind"])
+        except ValueError:  # the bind goes on over several lines
+            continue
+        table = "prefix"
+        while len(args) > 1 and re.fullmatch(r"-[a-zA-Z]+", args[0]):
+            flag = args.pop(0)
+            if flag == "-n":
+                table = "root"
+            elif flag in ("-T", "-N"):
+                value = args.pop(0)
+                table = value if flag == "-T" else table
+        notes[tmux_place(table, args[0])] = text
+    return notes
+
+
+def tmux_place(table, key):
+    key = tmux_key(key)
+    if table == "prefix":
+        key = f"Prefix {key}"
+    return "" if table in ("prefix", "root") else table, key
+
+
+def tmux():
+    fmt = "\t".join(f"#{{key_{f}}}" for f in ("table", "string", "note", "command"))
+    vi = run("tmux", "show", "-gwv", "mode-keys").strip() == "vi"
+    unused = "copy-mode" if vi else "copy-mode-vi"
+
+    def parse(text):
+        binds = []
+        for line in text.splitlines():
+            if line.count("\t") < 3:
+                continue
+            table, key, note, cmd = line.split("\t", 3)
+            # the mouse binds are whole context menus, not shortcuts
+            if table == unused or re.search(r"Mouse|Wheel|Click", key):
+                continue
+            binds.append(Bind(*tmux_place(table, key), cmd, note))
+        return binds
+
+    # a throwaway server without a config: it holds no session, so it exits
+    bare = ("tmux", "-L", "cheatsheet", "-f", "/dev/null")
+    default = run(*bare, "start-server", ";", "list-keys", "-F", fmt)
+    live = parse(run("tmux", "list-keys", "-F", fmt))
+    notes = tmux_comments()
+    live = [b._replace(desc=notes.get((b.mode, b.key), b.desc)) for b in live]
+    return live, parse(default)
+
+
+# ── kitty ───────────────────────────────────────────────────────────────────
+KITTY_DUMP = """
+import json
+from kitty.config import load_config
+from kitty.types import human_repr_of_single_key as name
+
+def dump(opts):
+    out = []
+    for mode, km in opts.keyboard_modes.items():
+        for defs in km.keymap.values():
+            for d in defs:
+                d = d.resolve_and_copy(opts.kitty_mod)
+                keys = [name(k, 0) for k in (d.trigger, *d.rest)]
+                out.append((mode, keys, d.definition))
+    return out
+
+print(json.dumps([dump(load_config(%r)), dump(load_config())]))
+"""
+
+
+def kitty():
+    found = comments(r"^\s*map\s+\S+\s+(.+?)\s*$", "kitty/*.conf")
+    notes = {m[1]: text for text, m in found}
+
+    def parse(dump):
+        binds = []
+        for mode, keys, action in dump:
+            names = [
+                [nice_key(k) for k in re.split(r"\+(?=.)", key) if k != "kitty_mod"]
+                for key in keys
+            ]
+            key = " ".join(map("+".join, names))
+            binds.append(Bind(mode, key, action, notes.get(action, "")))
+        # a later map wins over an earlier one for the same key
+        return list({(b.mode, b.key): b for b in binds}.values())
+
+    # kitty execs this inside a function, where dump() would not see the imports
+    code = KITTY_DUMP % str(CONFIG / "kitty/kitty.conf")
+    out = run("kitty", "+runpy", f"exec({code!r}, {{}})")
+    live, default = json.loads(out.splitlines()[-1])
+    return parse(live), parse(default)
+
+
+# ── yazi ────────────────────────────────────────────────────────────────────
+def yazi_key(on):
+    mods = {"C": "Ctrl", "A": "Alt", "S": "Shift", "D": "Super"}
+    out = []
+    for key in [on] if isinstance(on, str) else on:
+        if m := re.fullmatch(r"<((?:[CASD]-)*)(.+)>", key):
+            parts = [mods[c] for c in m[1].split("-") if c]
+            key = "+".join([*parts, nice_key(m[2])])
+        out.append(key)
+    return " ".join(out)
+
+
+def yazi_preset():
+    """The default keymap, which is embedded as plain TOML in the binary."""
+    path = Path(which("yazi")).resolve()
+    data = path.read_bytes()
+    if data.startswith(b"#!"):  # nix wrapper
+        real = re.findall(rb"/nix/store/[^\s\"']+/bin/\.?yazi[\w-]*", data)
+        data = Path(real[-1].decode()).read_bytes()
+    start = data.find(b"schemas/keymap.json")
+    m = re.compile(rb"(?:\[\w+\]\s+keymap = \[\n.*?\n\]\s*)+", re.S).search(
+        data, max(start, 0)
+    )
+    return tomllib.loads(m[0].decode()) if start >= 0 and m else {}
+
+
+def yazi():
+    preset = yazi_preset()
+    with open(CONFIG / "yazi/keymap.toml", "rb") as f:
+        user = tomllib.load(f)
+
+    def parse(sections):
+        binds = []
+        for mode, keys in sections.items():
+            for b in keys:
+                cmds = b["run"] if isinstance(b["run"], list) else [b["run"]]
+                action = " ; ".join(cmds)
+                mode_ = "" if mode == "mgr" else mode
+                binds.append(Bind(mode_, yazi_key(b["on"]), action, b.get("desc", "")))
+        return binds
+
+    default = {mode: s["keymap"] for mode, s in preset.items()}
+    live = {}
+    for mode in {**default, **user}:
+        s = user.get(mode, {})
+        live[mode] = [
+            *s.get("prepend_keymap", []),
+            *s.get("keymap", default.get(mode, [])),
+            *s.get("append_keymap", []),
+        ]
+    return parse(live), parse(default)
+
+
+# ── zsh ─────────────────────────────────────────────────────────────────────
+def zsh_key(seq):
+    for raw, name in {
+        "^[[A": "Up",
+        "^[[B": "Down",
+        "^[[C": "Right",
+        "^[[D": "Left",
+        "^[[H": "Home",
+        "^[[F": "End",
+        "^[[3~": "Delete",
+    }.items():
+        seq = seq.replace(raw, f"\0{name}\0")
+    out = []
+    alt = False
+    for m in re.finditer(r"\0(\w+)\0|\^\\?(.)|\\?(.)", seq):
+        named, ctrl, char = m.groups()
+        if ctrl == "[" and m.end() < len(seq):
+            alt = True
+            continue
+        if ctrl:
+            special = {"[": "Esc", "I": "Tab", "M": "Enter", "?": "Backspace"}
+            key = special.get(ctrl, f"Ctrl+{ctrl}")
+        else:
+            key = named or ("Space" if char == " " else char)
+        out.append(f"Alt+{key}" if alt else key)
+        alt = False
+    return " ".join(out)
+
+
+def zsh():
+    found = comments(
+        r"""\bbindkey\s+(?:-M \S+\s+)?(?:'[^']*'|"[^"]*")\s+([\w-]+)""",
+        *("home-manager/programs/**/*.nix", "zsh/**/*.zsh"),
+    )
+    notes = {m[1]: text for text, m in found}
+
+    def parse(text):
+        binds = []
+        for line in text.splitlines():
+            if not line.startswith("bindkey "):
+                continue
+            args = shlex.split(line)[1:]
+            mode = "vi-normal" if args[0] == "-a" else ""
+            args = [a for a in args if a not in ("-a", "-M", "viins", "emacs")]
+            # -R is a range of keys that just type themselves; ^[O is the other
+            # spelling terminals have for the arrows
+            if len(args) != 2 or args[0].startswith("^[O") or "-A" in args:
+                continue
+            seq, widget = args
+            if widget not in ("self-insert", "bracketed-paste", "digit-argument"):
+                desc = notes.get(widget, "")
+                binds.append(Bind(mode, zsh_key(seq), widget, desc))
+        return binds
+
+    # "main" is viins here; without vi mode it is emacs and there is no vicmd
+    live = run("zsh", "-ic", "bindkey -lL main; bindkey -L; bindkey -L -M vicmd")
+    vi = "bindkey -A viins main" in live
+    if not vi:
+        live = "\n".join(x for x in live.splitlines() if " -a " not in x)
+    keymap = "viins" if vi else "emacs"
+    default = run("zsh", "-fc", f"bindkey -L -M {keymap}; bindkey -L -M vicmd")
+    return parse(live), parse(default)
+
+
+SOURCES = {f.__name__: f for f in (yazi, zsh, tmux, kitty, hyprland)}
+
+
+# ── what is focused ─────────────────────────────────────────────────────────
+def processes():
+    """pid -> (comm, ppid, pgrp, tty, foreground pgrp of that tty)"""
+    procs = {}
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            text = stat.read_text(errors="replace")
+        except OSError:  # gone already
+            continue
+        head, tail = text.rsplit(")", 1)
+        f = tail.split()
+        comm = head.split("(", 1)[1].removeprefix(".").removesuffix("-wrapped")
+        procs[int(stat.parent.name)] = (comm, *(int(f[i]) for i in (1, 2, 4, 5)))
+    return procs
+
+
+def pts(tty):
+    major, minor = os.major(tty), os.minor(tty)
+    return f"/dev/pts/{(major - 136) * 256 + minor}"
+
+
+def last_used(tty):
+    try:
+        return os.stat(pts(tty)).st_atime
+    except OSError:
+        return 0
+
+
+def focused_apps():
+    """The apps whose shortcuts apply to the focused window, innermost first."""
+    window = json.loads(run("hyprctl", "activewindow", "-j") or "{}")
+    procs = processes()
+    root = window.get("pid")
+    if root not in procs:
+        return ["hyprland"]
+
+    family = {root}
+    while grown := {p for p, s in procs.items() if s[1] in family} - family:
+        family |= grown
+    ttys = {procs[p][3] for p in family - {root}} - {0, procs[root][3]}
+
+    def foreground(tty):
+        return {s[0] for s in procs.values() if s[3] == tty and s[2] == s[4]}
+
+    apps = []
+    names = set()
+    if ttys:
+        # several tabs: the one that was typed in last
+        tty = max(ttys, key=last_used)
+        names = foreground(tty)
+        if "tmux: client" in names:
+            apps = ["tmux"]
+            names = set()
+            clients = run("tmux", "list-clients", "-F", "#{client_tty} #{pane_tty}")
+            for line in clients.splitlines():
+                client, _, pane = line.partition(" ")
+                if client == pts(tty) and pane:
+                    names = foreground(os.stat(pane).st_rdev)
+    inner = [app for app in ("yazi", "zsh") if app in names][:1]
+    outer = ["kitty"] if procs[root][0] == "kitty" else []
+    return [*inner, *apps, *outer, "hyprland"]
+
+
+# ── rows ────────────────────────────────────────────────────────────────────
+def describe(bind, labels):
+    if bind.desc:
+        return bind.desc
+    action = " ".join(bind.action.split())
+    if action in labels:
+        return labels[action]
+    for pattern, label in labels.items():
+        if "*" in pattern and fnmatchcase(action, pattern):
+            return label
+    # new_window_with_cwd, vi-forward-char: the name says it
+    action = action.removeprefix("send-keys -X ")
+    name, _, args = action.partition(" ")
+    if re.fullmatch(r"_?[a-z]+([_-][a-z]+)*", name) and ("_" in name or not args):
+        name = re.sub(r"[_-]+", " ", name).strip().capitalize()
+        return f"{name} {args}".strip()
+    return action
+
+
+def rows_of(app, labels):
+    try:
+        live, default = SOURCES[app]()
+    except Exception as e:  # one broken app must not take the popup down
+        msg = f"could not read the bindings: {type(e).__name__}: {e}"
+        return [Row(app, "", "!", " ".join(msg.split()), True, "")]
+    labels = labels.get(app, {})
+    native = {}
+    for b in default:
+        native.setdefault((b.mode, b.key), b)
+    rows = {}
+    for b in live:
+        old = native.get((b.mode, b.key))
+        custom = bool(native) and (old is None or old.action != b.action)
+        if custom and old and old.desc and old.desc == b.desc:
+            custom = False  # the same thing in another syntax (arrow -1 / prev)
+        desc = describe(b, labels)
+        was = describe(old, labels) if custom and old else ""
+        row = Row(app, b.mode, b.key, desc, custom, was if was != desc else "")
+        rows.setdefault((b.mode, b.key), row)
+    # stable: custom first, then the main mode, else the app's own order
+    return sorted(rows.values(), key=lambda r: (not r.custom, r.mode != ""))
+
+
+def hide_id(row):
+    # a native key that gets remapped later is a new row, and shows up again
+    return "\t".join(
+        (row.app, row.mode, row.key, "custom" if row.custom else "native")
+    )
+
+
+def render(row):
+    star = "★" if row.custom else " "
+    app = f"{row.app}/{row.mode}" if row.mode else row.app
+    was = f"  (was: {row.was})" if row.was else ""
+    return " ".join(f"{star} {app:<17} {row.key:<20} {row.desc}{was}".splitlines())
+
+
+def popup(rows, prompt):
+    query, index = "", 0
+    while rows:
+        res = subprocess.run(
+            [
+                *("rofi", "-dmenu", "-i", "-no-custom", "-theme", str(THEME)),
+                *("-p", prompt, "-format", "i f", "-filter", query),
+                *("-selected-row", str(index), "-kb-custom-1", HIDE_KEY),
+                *("-mesg", f"★ custom    {HIDE_KEY}: hide this row    Esc: close"),
+            ],
+            input="\n".join(map(render, rows)),
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        if res.returncode != 10:  # 10 = kb-custom-1
+            return
+        picked, _, query = res.stdout.rstrip("\n").partition(" ")
+        index = int(picked)
+        if index < 0:
+            index = 0
+            continue
+        with open(HIDDEN, "a") as f:
+            f.write(hide_id(rows.pop(index)) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("--all", action="store_true", help="every app")
+    ap.add_argument("--app", nargs="+", choices=SOURCES, help="these apps only")
+    ap.add_argument("--print", action="store_true", help="rows to stdout")
+    args = ap.parse_args()
+
+    apps = args.app or (list(SOURCES) if args.all else focused_apps())
+    labels = tomllib.loads(LABELS.read_text()) if LABELS.exists() else {}
+    hidden = set(HIDDEN.read_text().splitlines()) if HIDDEN.exists() else set()
+    with ThreadPoolExecutor() as pool:
+        found = pool.map(lambda app: rows_of(app, labels), apps)
+    rows = [row for part in found for row in part if hide_id(row) not in hidden]
+    if args.print:
+        print("\n".join(map(render, rows)))
+    else:
+        popup(rows, "all" if args.all else apps[0])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

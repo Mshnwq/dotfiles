@@ -67,7 +67,9 @@ in
       defaultEnable = false;
       extraConfig = ''
         # M- means "hold Meta/Alt"
+        #: Floating pane
         set -g @floax-bind '-n M-p'
+        #: Floating pane menu
         set -g @floax-bind-menu 'P'
         set -g @floax-width '50%'
         set -g @floax-height '50%'

@@ -108,6 +108,7 @@ let
     fi
 
     # Keybindings
+    #: Space, expanding !history
     bindkey ' ' magic-space   # was set by /etc/zshrc
     bindkey '^A' beginning-of-line
     bindkey -r '^E'
@@ -122,22 +123,31 @@ let
     function zle_append_wl_copy { BUFFER="$BUFFER | wl-copy"; zle end-of-line }
     function zle_append_stdout { BUFFER="$BUFFER 2>&1"; zle end-of-line }
 
+    #: Clear and reload the prompt colours
     zle -N zle_refresh_p10k; bindkey "^E" zle_refresh_p10k
+    #: Copy the current directory
     zle -N zle_get_cwd; bindkey "^P" zle_get_cwd
+    #: Copy the command line
     zle -N zle_wl_copy; bindkey "^Y" zle_wl_copy
+    #: Append | wl-copy
     zle -N zle_append_wl_copy; bindkey '^\' zle_append_wl_copy
+    #: Append 2>&1
     zle -N zle_append_stdout; bindkey '^]' zle_append_stdout
     autoload -Uz edit-command-line
+    #: Edit the command line in the editor
     zle -N edit-command-line; bindkey '^_' edit-command-line
 
     # Plugins & Optionals
     ${lib.optionalString (config.zsh.pluginSettings.history-substring-search.enable or false) ''
+      #: Previous command containing what is typed
       bindkey '^[[A' history-substring-search-up
+      #: Next command containing what is typed
       bindkey '^[[B' history-substring-search-down
     ''}
     ${lib.optionalString (config.zsh.pluginSettings.fzf.enable or false) ''
       zstyle ':fzf-tab:*' use-fzf-default-opts yes
       zstyle ':fzf-tab:*' switch-group '<' '>'
+      #: fzf: search the history
       bindkey '^R' fzf-history-widget
     ''}
     ${lib.optionalString (config.zsh.devenv.enable) ''
