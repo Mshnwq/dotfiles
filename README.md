@@ -146,7 +146,7 @@ detail; the essentials:
   - `minimal` — `default`, `pywal`, `qt`, `hypr`, `mime`, `vim`, `git`, `zsh`, `tmux`, `yazi`
   - `full` — adds `mpv`, `daw`, `news`, `pass`, `auto`, `anki`, `music`, `infra`, `claude`,
     `neovim`, `devenv`, `firefox`, `obsidian`
-  - currently disabled — `virt`, `wine`, `zapzap`, `email.*`, `keyboard.*`, `discord.*`
+  - currently disabled — `virt`, `wine`, `zapzap`, `email.*`, `keyboard.*`
 - **Inputs.**
   - `nixpkgs` follows **nixos-unstable**.
   - `nixpkgs-stable` (**26.11**) is used only for `kubectl` and `hadolint`.

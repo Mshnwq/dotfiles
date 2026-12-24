@@ -135,7 +135,6 @@ flowchart LR
     hm["home-manager"]
     nur["nur"]
     nixgl["nixgl"]
-    n4n["nix4nvchad"]
   end
   U --> follows
   U --> main["pkgs: almost everything"]
@@ -150,6 +149,9 @@ flowchart LR
     cd["claude-desktop<br/>(only in comments)"]
   end
 ```
+
+Some sources come from [tack](.claude/TACK.md) instead of flake inputs (`.tack/pins.toml`); the ones built
+from source there (`claude-code`, `skillshare`) use our nixpkgs through `callPackage`.
 
 **Don't add `inputs.nixpkgs.follows` to hyprland, devenv or yazi.** For devenv that was
 measured: following ours compiled 933 derivations, while its own nixpkgs needed no builds and
@@ -251,14 +253,14 @@ flowchart TD
   ua["user.nix's args<br/>self · config · lib = self.lib · pkgs · inputs = inputs'"]
   ua -->|"programs/default.nix calls<br/>each top-level function"| p1["programs/hypr/default.nix, mpv/, qt.nix, zsh/, …<br/>lib has NO lib.hm<br/>only those five names exist"]
   hmargs["home-manager's module args<br/>config · lib (with lib.hm) · pkgs · options · inputs'"]
-  hmargs -->|"home-manager calls the function itself"| p2["modules/which-key.nix<br/>email.aerc, email.thunderbird<br/>discord.stable, discord.canary<br/>sops-nix, nix4nvchad"]
+  hmargs -->|"home-manager calls the function itself"| p2["modules/which-key.nix<br/>email.aerc, email.thunderbird<br/>sops-nix, nix4nvchad"]
 ```
 
 | shape | example | how `user.nix` names it | called by |
 |---|---|---|---|
 | function returning a module | `mpv/default.nix`, `qt.nix` | `mpv` | `programs/default.nix` |
 | function returning variants | `keyboard.nix` → `{ vial; kmonad; }` | `keyboard.vial` | `programs/default.nix` |
-| attrset of module functions | `email/default.nix`, `discord.nix` | `email.aerc` | home-manager |
+| attrset of module functions | `email/default.nix` | `email.aerc` | home-manager |
 | plain attrset | the inline ones in `programs/default.nix` | `git` | (nothing to call) |
 | path | `./modules/which-key.nix` | listed directly in `imports` | home-manager |
 
@@ -285,7 +287,7 @@ flowchart LR
 |---|---|
 | `minimal` | `default` `pywal` `qt` `greetd` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
 | `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `nixpak` `distrobox` `obsidian` |
-| disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` `discord.stable` |
+| disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` |
 
 `pywal` is not optional: it runs the first pywal render, which every themed file starts from
 ([§2.14](#214-pywal-themes-waltargets)).

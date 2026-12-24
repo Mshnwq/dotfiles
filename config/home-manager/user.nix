@@ -119,6 +119,7 @@ in
         greetd
         pywal
         (hypr {
+          kcaster.enable = true; # MOD+Ctrl+k, MOD+Ctrl+K
           woomer.enable = true; # MOD+Z
           plugins.swipe-live.enable = true;
         })
@@ -205,6 +206,10 @@ in
             wal.enable = true;
           };
           signal.enable = true;
+          vesktop = {
+            enable = true;
+            wal.enable = true;
+          };
           wechat.enable = true;
         })
         # waydroid
@@ -220,7 +225,6 @@ in
         # email.thunderbird
         # keyboard.vial
         # keyboard.kmonad
-        # discord.stable
         (obsidian {
           nvim.enable = true;
           lazyLoad.enable = true;

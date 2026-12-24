@@ -7,21 +7,11 @@
   ...
 }:
 let
-  veracrypt = pkgs.veracrypt.overrideAttrs (old: {
-    meta = old.meta // {
-      license = lib.licenses.unfree;
-    };
-  });
   pkgs-stable = import inputs.nixpkgs-stable {
     inherit (pkgs.stdenv.hostPlatform) system;
   };
 in
 {
-  nixpkgs.config.allowUnfreePredicate =
-    pkg:
-    builtins.elem (pkgs.lib.getName pkg) [
-      "veracrypt"
-    ];
   home.packages =
     with pkgs;
     [
@@ -38,7 +28,6 @@ in
       # tailscale
       kubectx
       k9s
-      # veracrypt
     ]
     # NOTE: kubectl must stay version-compatible with k3s on the servers, so it
     # tracks stable. Kubernetes supports kubectl one minor version either side of
