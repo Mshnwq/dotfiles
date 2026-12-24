@@ -16,6 +16,7 @@ settings: {
     ./qbittorrent.nix
     ./signal.nix
     ./telegram.nix
+    ./vesktop.nix
     ./wechat.nix
     { nixpak = settings; }
   ];

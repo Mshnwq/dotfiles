@@ -10,7 +10,6 @@
   ...
 }:
 let
-  # TODO: fix tray icon
   package = pkgs.signal-sandboxed;
 in
 {

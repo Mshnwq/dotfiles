@@ -25,7 +25,7 @@ let
     paths = [ package ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
-      wrapProgram $out/bin/signal-desktop --add-flags --password-store=basic
+      wrapProgram $out/bin/signal-desktop --add-flags "--password-store=basic --use-tray-icon"
     '';
     meta.mainProgram = "signal-desktop";
   };

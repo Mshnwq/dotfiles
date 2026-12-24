@@ -19,6 +19,7 @@ lib.listToAttrs (
       "qbittorrent"
       "signal"
       "telegram"
+      "vesktop"
       "wechat"
     ]
 )

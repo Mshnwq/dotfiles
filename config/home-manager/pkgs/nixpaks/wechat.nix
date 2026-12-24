@@ -53,9 +53,13 @@ let
             "org.freedesktop.portal.Documents" = "talk";
             "org.freedesktop.Notifications" = "talk";
             "org.kde.StatusNotifierWatcher" = "talk";
-            # Its tray icon owns a name with its PID, always 2 in the sandbox.
-            "org.kde.StatusNotifierItem-2-1" = "own";
-          };
+          }
+          # Its tray icon owns org.kde.StatusNotifierItem-<PID>-<n>: the PID is always 2 in the
+          # sandbox, and n goes up each time the icon is recreated (at login, for one). D-Bus
+          # policies have no wildcard for this.
+          // lib.listToAttrs (
+            map (n: lib.nameValuePair "org.kde.StatusNotifierItem-2-${toString n}" "own") (lib.range 1 16)
+          );
 
           gpu = {
             enable = true;
@@ -113,6 +117,15 @@ let
                 "${pkgs.writeText "wechat-machine-id" "${builtins.hashString "md5" appId}\n"}"
                 "/etc/machine-id"
               ]
+              # WeChat puts xwechat_files in the Documents folder, and in $HOME if it is not
+              # told where that is. $HOME here is a tmpfs: chats and the login were lost at
+              # every exit.
+              [
+                "${pkgs.writeText "wechat-user-dirs" ''
+                  XDG_DOCUMENTS_DIR="$HOME/Documents"
+                ''}"
+                (sloth.concat' sloth.appConfigDir "/user-dirs.dirs")
+              ]
             ];
             tmpfs = [ "/tmp" ];
 
@@ -149,5 +162,35 @@ let
           };
         };
     }).config;
+
+  # A second launch only finds the profile locked and exits, leaving a hidden window hidden.
+  # So if this sandbox already has a tray icon, "click" it instead. Other sandboxes use the
+  # same icon names (their PID is 2 too): the name's owner, its D-Bus proxy, tells which.
+  launcher = pkgs.writeShellScript "wechat" ''
+    PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.gnugrep
+        pkgs.gnused
+        pkgs.systemd
+      ]
+    }:$PATH
+    for name in $(busctl --user --acquired --no-legend list |
+      grep -o '^org\.kde\.StatusNotifierItem-2-[0-9]*'); do
+      pid=$(busctl --user status "$name" | sed -n 's/^PID=//p')
+      tr '\0' '\n' <"/proc/$pid/cmdline" | grep -qxF -- '--own=${appId}' || continue
+      busctl --user call "$name" /StatusNotifierItem org.kde.StatusNotifierItem Activate ii 0 0 &&
+        exit 0
+    done
+    exec ${sandboxed.script}/bin/wechat "$@"
+  '';
 in
-sandboxed.env.overrideAttrs { meta.mainProgram = "wechat"; }
+pkgs.symlinkJoin {
+  name = "wechat-sandboxed-${package.version}";
+  paths = [ sandboxed.env ];
+  postBuild = ''
+    rm "$out/bin/wechat"
+    ln -s ${launcher} "$out/bin/wechat"
+  '';
+  meta.mainProgram = "wechat";
+}
