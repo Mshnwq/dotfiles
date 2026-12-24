@@ -59,3 +59,32 @@
 
 [inputs.nix-packages]
 url = "github:Mshnwq/nix-packages"
+
+# ── ai: update with `tack update ai` (with the editor: `tack update ai ide`) ─
+# Only the sources: each package.nix is built with our nixpkgs (overlays/default.nix).
+
+# Upstream build of Claude Code; nixpkgs' lags.
+[inputs.ai.claude-code]
+url  = "github:sadjow/claude-code-nix"
+tag  = "v{version}"
+type = "fetch"
+
+# skillshare CLI (tb-window's `skills` dashboard in programs/claude/agentic.nix).
+# Built from source (Go): a bump compiles locally.
+[inputs.ai.skillshare]
+url  = "github:runkids/skillshare"
+tag  = "v{version}"
+type = "fetch"
+
+# ── ide ──────────────────────────────────────────────────────────────────
+# Only nix/module.nix is imported (programs/neovim).
+[inputs.ide.nix4nvchad]
+url  = "github:nix-community/nix4nvchad"
+type = "fetch"
+
+# Official release tarball; programs/neovim reads url and hash from the lock.
+[inputs.ide.neovim]
+type   = "fixed"
+url    = "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-x86_64.tar.gz"
+tag    = "v{version}"
+unpack = "file"

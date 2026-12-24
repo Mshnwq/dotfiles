@@ -1,6 +1,31 @@
 {
   "$declared": {
-    "nix-packages": "github:Mshnwq/nix-packages"
+    "claude-code": "github:sadjow/claude-code-nix?rev=acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+    "neovim": "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-x86_64.tar.gz",
+    "nix-packages": "github:Mshnwq/nix-packages",
+    "nix4nvchad": "github:nix-community/nix4nvchad?rev=45380ccc28f94b350dc83820ba67cc04d73bcc94",
+    "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8"
+  },
+  "claude-code": {
+    "type": "github",
+    "owner": "sadjow",
+    "repo": "claude-code-nix",
+    "rev": "acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+    "narHash": "sha256-ZK2gbumP+IzS89hpOyP199mN4xn9xl4I0gGUuAmgHbw=",
+    "lastModified": 1797919299,
+    "archive": {
+      "hash": "sha256-sqc+E5vdBCIRnRebfZ2BtHtIMDZ7UYaWoT0sFgibLH8=",
+      "outHash": "sha256-Ljvj8knjjUv0eP4MsO5zQZvY3E1tAb9u1d/o7cIP0WA="
+    },
+    "public": true
+  },
+  "neovim": {
+    "type": "fixed",
+    "url": "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz",
+    "sha256": "sha256-xXKfcvThkotamGI39rngdRRxckc0OJw9YRDauFeoBaA=",
+    "unpack": "file",
+    "tag": "v0.13.0",
+    "version": "0.13.0"
   },
   "nix-packages": {
     "type": "github",
@@ -9,6 +34,32 @@
     "rev": "b1f68beb2dc92bd97118a41f426970ffc7d0152c",
     "narHash": "sha256-ZY9L9cFyWUbhCifMOb4SDrsWe0t0QZGewFvhsKlc9Zw=",
     "lastModified": 1798045181,
+    "public": true
+  },
+  "nix4nvchad": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nix4nvchad",
+    "rev": "45380ccc28f94b350dc83820ba67cc04d73bcc94",
+    "narHash": "sha256-CHsAbATk9ilEc49NdgySnQsXT7ZEa6bEMnuBhohltCU=",
+    "lastModified": 1797204177,
+    "archive": {
+      "hash": "sha256-2rPfs+XQQ6znyPy55zDh9r45xleHvJ2kBY5WqLlJApk=",
+      "outHash": "sha256-7vsbBbCgHNQNiAPc34nOsWVMEpfWmeW5JIFQx5IJf4s="
+    },
+    "public": true
+  },
+  "skillshare": {
+    "type": "github",
+    "owner": "runkids",
+    "repo": "skillshare",
+    "rev": "f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8",
+    "narHash": "sha256-Z0oqTkBFEyB5kU+8PQVJGGbCQqMpAKie6VzUh+tXMnc=",
+    "lastModified": 1797017154,
+    "archive": {
+      "hash": "sha256-D/2QqW4vkO4DxV47bMe5iriWP24mXFUfSmW//J95GX4=",
+      "outHash": "sha256-Uihoh0R6FCD+Y27EeSmV02tYZMXI3LAev9qpid/BPNw="
+    },
     "public": true
   }
 }

@@ -6,17 +6,20 @@
 }:
 let
   builds = pkgs.callPackage ./builds.nix { inherit lib pkgs; };
+  # The `ide` pins (.tack/pins.toml).
+  pins = import ../../.tack { };
+  neovim-lock = (lib.importJSON ../../.tack/pins.lock.json).neovim;
   # Official prebuilt Neovim release: downloaded + unpacked, never compiled.
   # (neovim-nightly-overlay's packages.default is not what its CI caches, so
-  # it always compiled locally.) Bump: `version` + `hash` (the sha256 digest of
-  # the asset on https://github.com/neovim/neovim/releases, as SRI).
+  # it always compiled locally.) Bump: `tack update neovim` (or `ide`); the
+  # version, URL and hash come from the lock.
   # Links against the host glibc: fine on Fedora, NixOS needs autoPatchelfHook.
   neovim-bin = pkgs.stdenvNoCC.mkDerivation rec {
     pname = "neovim-bin";
-    version = "0.13.0";
+    inherit (neovim-lock) version;
     src = pkgs.fetchurl {
-      url = "https://github.com/neovim/neovim/releases/download/v${version}/nvim-linux-x86_64.tar.gz";
-      hash = "sha256-xXKfcvThkotamGI39rngdRRxckc0OJw9YRDauFeoBaA=";
+      inherit (neovim-lock) url;
+      hash = neovim-lock.sha256;
     };
     dontConfigure = true;
     dontBuild = true;
@@ -42,7 +45,7 @@ in
   # nix4nvchad's module, imported directly so it gets the filtered starterRepo
   # (homeManagerModules.nvchad hard-wires the unfiltered input)
   imports = [
-    (import "${inputs.nix4nvchad}/nix/module.nix" { inherit starterRepo; })
+    (import "${pins.nix4nvchad}/nix/module.nix" { inherit starterRepo; })
   ];
   programs.nvchad = {
     enable = true;
