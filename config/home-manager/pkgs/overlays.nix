@@ -2,7 +2,6 @@
 { lib, inputs }:
 final: prev:
 {
-  mermaid-ascii = final.callPackage ./mermaid-ascii.nix { };
   niflveil = final.callPackage ./niflveil.nix { };
   shyfox = final.callPackage ./shyfox.nix { };
   guitar = final.callPackage ./guitar.nix { };
@@ -25,6 +24,14 @@ final: prev:
   inherit lib;
   inherit (inputs) nixpak;
 } final
+# Built by the nix-packages repo's CI (mshnwq.cachix.org). Pinned with tack, not flake.nix:
+# `tack update nix-packages` (.claude/TACK.md). Don't make it follow our nixpkgs: the store
+# path would change and compile locally.
+// {
+  inherit ((import ../.tack { }).nix-packages.packages.${final.stdenv.hostPlatform.system})
+    mermaid-ascii
+    ;
+}
 # Input-only packages (CI-built, mshnwq.cachix.org): plain import, see packages.nix.
 // import ./packages.nix {
   inherit inputs;

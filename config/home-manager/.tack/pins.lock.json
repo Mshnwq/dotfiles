@@ -1,0 +1,14 @@
+{
+  "$declared": {
+    "nix-packages": "github:Mshnwq/nix-packages"
+  },
+  "nix-packages": {
+    "type": "github",
+    "owner": "Mshnwq",
+    "repo": "nix-packages",
+    "rev": "b1f68beb2dc92bd97118a41f426970ffc7d0152c",
+    "narHash": "sha256-ZY9L9cFyWUbhCifMOb4SDrsWe0t0QZGewFvhsKlc9Zw=",
+    "lastModified": 1798045181,
+    "public": true
+  }
+}

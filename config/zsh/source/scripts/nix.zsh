@@ -10,3 +10,5 @@ nix() {
 
 # https://github.com/nix-community/comma
 ,() { nix run nixpkgs#$1 -- ${@:2}; }
+
+,x() { nix run github:mshnwq/nix-packages#$1 -- ${@:2}; }

@@ -16,7 +16,6 @@ let
       site=$out/${python.sitePackages}
       mkdir -p $site
       cp ${./jlib}/*.py $site/
-      ${python.interpreter} -m compileall -q $site
     ''
   );
   jupyterEnv = python.buildEnv.override {
@@ -138,8 +137,8 @@ settings: {
     {
       home.packages = with pkgs; [
         # https://github.com/charmbracelet/glow/issues/342#issuecomment-3731554599
-        # Note: bad, only works for simple graphs :(
-        # mermaid-ascii # from /pkgs/
+        # NOTE: bad, only works for simple graphs :(
+        mermaid-ascii # mshnwq.cachix.org
         glow
       ];
 
