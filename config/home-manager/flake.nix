@@ -33,7 +33,9 @@
   inputs = {
     nixpkgs-old.url = "github:nixos/nixpkgs/nixos-25.11";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Held at 2026-12-16: on the 2026-12-24 one anki, pywalfox-native, buku, devenv and
+    # wechat fail to build (2026-12-26). To try again, drop the commit.
+    nixpkgs-unstable.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     nixpkgs.follows = "nixpkgs-unstable";
     # r-ryantm's auto-update branch — thunderbird 153 bin
     # nixpkgs-tb = {
@@ -65,17 +67,7 @@
     yazi = {
       url = "github:sxyazi/yazi/v26.9.1";
     };
-    # Keystroke overlay (hypr.kcaster.enable). Local checkout pinned to v1.1.2 for testing;
-    # once pushed: "github:Mshnwq/keynad/v1.1.2".
-    kcaster = {
-      url = "git+file:///var/home/mshnwq/Desktop/Projects/Functional/Haskell/keynad?ref=main&rev=5fa4f4e78507981eb36dcc8f036fb94280eb56af";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # waifu-cursors.url = "github:maotseantonio/waifu-cursors";
-    nvchad-starter = {
-      url = "github:Mshnwq/nvchad/3864b5f";
-      flake = false;
-    };
     claude-desktop = {
       # url = "github:aaddrick/claude-desktop-debian";
       url = "github:patrickjaja/claude-desktop-bin";
