@@ -25,7 +25,6 @@ let
       };
       extraExtensions = with extensions.rycee; [
         cookies-txt
-        (tampermonkey.override { meta.license.free = true; })
       ];
       search = {
         force = true;
@@ -206,9 +205,13 @@ let
         ${walSync}/bin/firefox-wal-sync || true
         scope=()
         # Without a reachable user manager Firefox still starts, just unscoped.
-        if [[ -n "${toString (scopeProperties != [ ])}" && -S "''${XDG_RUNTIME_DIR:-}/systemd/private" ]]; then
+        if [[ -n "${
+          toString (scopeProperties != [ ])
+        }" && -S "''${XDG_RUNTIME_DIR:-}/systemd/private" ]]; then
           scope=(systemd-run --user --scope --quiet --collect --expand-environment=no
-            --slice=app.slice ${lib.concatMapStringsSep " " (p: "-p ${lib.escapeShellArg p}") scopeProperties} --)
+            --slice=app.slice ${
+              lib.concatMapStringsSep " " (p: "-p ${lib.escapeShellArg p}") scopeProperties
+            } --)
         fi
         exec "''${scope[@]}" env LIBVA_DRIVER_NAME=iHD DISPLAY= MOZ_ENABLE_WAYLAND=1 MOZ_USE_XINPUT2=1 \
           ${config.lib.nixGL.wrap package}/bin/firefox "$@"
@@ -232,10 +235,6 @@ in
 settings: {
   sops.secrets = {
     browser-pinned.mode = "0400";
-    tampermonkey = {
-      mode = "0400";
-      path = "${config.xdg.configHome}/tampermonkey.txt";
-    };
     obsidian-web-clipper = {
       mode = "0400";
       path = "${config.xdg.configHome}/obsidian-web-clipper.json";

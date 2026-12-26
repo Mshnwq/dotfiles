@@ -6,8 +6,8 @@
 }:
 let
   # The `ide` pins (.tack/pins.toml).
-  pins = import ../../.tack { };
-  neovim-lock = (lib.importJSON ../../.tack/pins.lock.json).neovim;
+  pins = import ../.tack { };
+  neovim-lock = (lib.importJSON ../.tack/pins.lock.json).neovim;
   # Official prebuilt Neovim release: downloaded + unpacked, never compiled.
   # (neovim-nightly-overlay's packages.default is not what its CI caches, so
   # it always compiled locally.) Bump: `tack update neovim` (or `ide`); the

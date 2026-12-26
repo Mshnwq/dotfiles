@@ -39,7 +39,7 @@
 # exit node, with Firefox in it. Design, measurements and every gotcha are in
 # DISTROBOX.md (section numbers below point there).
 #
-#   distrobox.vpnbox.enable = true;        # in user.nix
+#   (distrobox { vpnbox.enable = true; })  # in user.nix
 #   vpnbox firefox [url]    # create if needed, bring the VPN up, open Firefox
 #   vpnbox up|down|status|shell|rm
 # plus a "Firefox (VPN)" desktop entry (and an optional which-key entry) that
@@ -291,7 +291,10 @@ let
     else
       config.sops.secrets.${cfg.exitNodeSecret}.path;
 in
-{
+# user.nix passes the distrobox.* options: (distrobox { ... })
+settings: {
+  imports = [ { distrobox = settings; } ];
+
   options.distrobox.vpnbox = {
     enable = lib.mkEnableOption "the vpnbox Arch container: Firefox behind its own Tailscale exit node";
 
@@ -387,7 +390,12 @@ in
 
   config = lib.mkMerge [
     {
-      home.packages = [ pkgs.distrobox ];
+      home.packages = [
+        pkgs.distrobox
+        # GUI for the boxes. Not sandboxed: it exists to run distrobox and podman
+        # on the host, so a sandbox would have to let it out again.
+        pkgs.distroshelf
+      ];
 
       # Read after the package's config, so this only adds keys to it.
       xdg.configFile."distrobox/distrobox.conf".text = ''
