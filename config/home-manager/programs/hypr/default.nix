@@ -69,17 +69,19 @@ settings: {
       }
     )
     # Shows the pressed keys on screen. `kcaster --toggle-pause` hides them, e.g. for passwords.
-    # Its settings are programs.kcaster.settings, or ~/.config/kcaster/config by hand.
+    # Its settings go in ~/.config/kcaster/config, by hand.
     (
       { config, ... }:
       {
-        imports = [ inputs.kcaster.homeModules.default ];
         options.hypr.kcaster.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Keystroke overlay (inputs.kcaster).";
+          description = "Keystroke overlay (kcaster, from the `nix-packages` pin).";
         };
-        config.programs.kcaster.enable = lib.mkIf config.hypr.kcaster.enable true;
+        config.home.packages = lib.mkIf config.hypr.kcaster.enable [
+          # built by CI from a private repo: the cache is the only way to get it
+          (import ../../.tack { }).nix-packages.packages.${pkgs.stdenv.hostPlatform.system}.kcaster
+        ];
       }
     )
     (

@@ -224,7 +224,7 @@ let
   '';
 in
 {
-  packages = [ nvimHm ];
+  packages = [ nvimHm pkgs.tack ];
 
   git-hooks.hooks = {
     zwc = {

@@ -38,7 +38,7 @@ Files under `programs/` follow one of four shapes:
 - **Function returning a module that takes its options** — `{config, lib, ...}: settings: {...}`, called in `imports` as `(obsidian { nvim.enable = true; })`. Used by `zsh`, `tmux`, `yazi`, `hypr` and `obsidian`.
 - **Function/attrset returning *nested variants*** — keyed by sub-name, referenced in `user.nix` as `programs.<name>.<variant>`. Example: `keyboard.vial` / `keyboard.kmonad` (`programs/keyboard.nix`).
 
-Larger programs live in their own subdirectory (`neovim/`, `obsidian/`, `firefox/`, `tmux/`, `yazi/`) split into `default.nix` (the module home-manager sees) plus plain helper files it `import`s directly (e.g. `obsidian/plugins.nix`, `obsidian/hotkeys.nix`, `obsidian/snippets.nix`, `neovim/builds.nix`, `yazi/keymap.nix`, `yazi/settings.nix`, `tmux/config.nix`, `tmux/plugins.nix`). Only the subdirectory's `default.nix` is auto-discovered as a program; the sibling files are implementation detail, not separately registered.
+Larger programs live in their own subdirectory (`neovim/`, `obsidian/`, `firefox/`, `tmux/`, `yazi/`) split into `default.nix` (the module home-manager sees) plus plain helper files it `import`s directly (e.g. `obsidian/plugins.nix`, `obsidian/hotkeys.nix`, `obsidian/snippets.nix`, `yazi/keymap.nix`, `yazi/settings.nix`, `tmux/config.nix`, `tmux/plugins.nix`). Only the subdirectory's `default.nix` is auto-discovered as a program; the sibling files are implementation detail, not separately registered.
 
 ### `modules/which-key.nix`
 
