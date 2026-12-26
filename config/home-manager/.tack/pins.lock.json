@@ -3,7 +3,8 @@
     "claude-code": "github:sadjow/claude-code-nix?rev=acded5e7ea142955ecd193c1e95738a4b2f96bfd",
     "neovim": "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-x86_64.tar.gz",
     "nix-packages": "github:Mshnwq/nix-packages",
-    "nix4nvchad": "github:nix-community/nix4nvchad?rev=45380ccc28f94b350dc83820ba67cc04d73bcc94",
+    "nix4nvchad": "github:nix-community/nix4nvchad",
+    "nvchad-starter": "github:Mshnwq/nvchad",
     "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8"
   },
   "claude-code": {
@@ -31,9 +32,9 @@
     "type": "github",
     "owner": "Mshnwq",
     "repo": "nix-packages",
-    "rev": "b1f68beb2dc92bd97118a41f426970ffc7d0152c",
-    "narHash": "sha256-ZY9L9cFyWUbhCifMOb4SDrsWe0t0QZGewFvhsKlc9Zw=",
-    "lastModified": 1798045181,
+    "rev": "a0552d127fe0551d72f85a318cb95f150580bbe7",
+    "narHash": "sha256-yBSX1QnhCRLSq+R5mJv7CEbxyuAqIwQnK0i1dueaEPg=",
+    "lastModified": 1798282463,
     "public": true
   },
   "nix4nvchad": {
@@ -46,6 +47,19 @@
     "archive": {
       "hash": "sha256-2rPfs+XQQ6znyPy55zDh9r45xleHvJ2kBY5WqLlJApk=",
       "outHash": "sha256-7vsbBbCgHNQNiAPc34nOsWVMEpfWmeW5JIFQx5IJf4s="
+    },
+    "public": true
+  },
+  "nvchad-starter": {
+    "type": "github",
+    "owner": "Mshnwq",
+    "repo": "nvchad",
+    "rev": "b2033348782070f00117979ef123632416f34d94",
+    "narHash": "sha256-hdxFsQLSJYrTYBau1BlzOCBUszUa5GBnddlYQywy15o=",
+    "lastModified": 1798094422,
+    "archive": {
+      "hash": "sha256-41Z2ijBHqm3OmX76oA5fXB/UFp8FgPa3beZ9L6H+Tak=",
+      "outHash": "sha256-ZNJFymsDZiUjoCtIKk2+J911laIfo3sub0cbQQGHA6A="
     },
     "public": true
   },

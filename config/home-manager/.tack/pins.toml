@@ -77,6 +77,11 @@ tag  = "v{version}"
 type = "fetch"
 
 # ── ide ──────────────────────────────────────────────────────────────────
+# My NvChad config, follows main: after a push, `tack update ide`.
+[inputs.ide.nvchad-starter]
+url  = "github:Mshnwq/nvchad"
+type = "fetch"
+
 # Only nix/module.nix is imported (programs/neovim).
 [inputs.ide.nix4nvchad]
 url  = "github:nix-community/nix4nvchad"

@@ -5,7 +5,6 @@
   ...
 }:
 let
-  builds = pkgs.callPackage ./builds.nix { inherit lib pkgs; };
   # The `ide` pins (.tack/pins.toml).
   pins = import ../../.tack { };
   neovim-lock = (lib.importJSON ../../.tack/pins.lock.json).neovim;
@@ -31,7 +30,7 @@ let
   # nvchad-starter minus repo-only files (devenv sandbox, Claude skills, docs):
   # they matter for developing the config, not in ~/.config/nvim.
   starterRepo = inputs.nixpkgs.lib.cleanSourceWith {
-    src = inputs.nvchad-starter;
+    src = "${pins.nvchad-starter}";
     filter =
       path: _:
       let
@@ -54,7 +53,7 @@ in
     backup = false;
     # nix4nvchad always writes this option to ~/.config/nvim/lazy-lock.json and
     # it defaults to "", which silently dropped the repo's plugin pins
-    lazy-lock = builtins.readFile "${inputs.nvchad-starter}/lazy-lock.json";
+    lazy-lock = builtins.readFile "${pins.nvchad-starter}/lazy-lock.json";
     extraPackages =
       with pkgs;
       [
@@ -100,8 +99,9 @@ in
         # the nixpkgs-stable workaround is gone
         hadolint
       ]
-      ++ (with builds; [
-        dclint
-      ]);
+      ++ [
+        # built by CI (the `nix-packages` pin, .tack/pins.toml)
+        pins.nix-packages.packages.${pkgs.stdenv.hostPlatform.system}.dclint
+      ];
   };
 }
