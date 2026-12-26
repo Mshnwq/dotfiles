@@ -101,7 +101,7 @@ in
       ]
       ++ [
         # built by CI (the `nix-packages` pin, .tack/pins.toml)
-        pins.nix-packages.packages.${pkgs.stdenv.hostPlatform.system}.dclint
+        pkgs.nix-packages.dclint
       ];
   };
 }

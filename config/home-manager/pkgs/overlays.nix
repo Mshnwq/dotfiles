@@ -27,10 +27,9 @@ final: prev:
 # Built by the nix-packages repo's CI (mshnwq.cachix.org). Pinned with tack, not flake.nix:
 # `tack update nix-packages` (.claude/TACK.md). Don't make it follow our nixpkgs: the store
 # path would change and compile locally.
+# All of its packages are under pkgs.nix-packages, so none is named here.
 // {
-  inherit ((import ../.tack { }).nix-packages.packages.${final.stdenv.hostPlatform.system})
-    mermaid-ascii
-    ;
+  nix-packages = (import ../.tack { }).nix-packages.packages.${final.stdenv.hostPlatform.system};
 }
 # Input-only packages (CI-built, mshnwq.cachix.org): plain import, see packages.nix.
 // import ./packages.nix {

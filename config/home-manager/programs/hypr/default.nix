@@ -80,7 +80,7 @@ settings: {
         };
         config.home.packages = lib.mkIf config.hypr.kcaster.enable [
           # built by CI from a private repo: the cache is the only way to get it
-          (import ../../.tack { }).nix-packages.packages.${pkgs.stdenv.hostPlatform.system}.kcaster
+          pkgs.nix-packages.kcaster
         ];
       }
     )

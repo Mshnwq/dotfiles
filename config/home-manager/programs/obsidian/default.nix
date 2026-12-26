@@ -135,12 +135,17 @@ settings: {
   config = lib.mkMerge [
     { obsidian = settings; }
     {
-      home.packages = with pkgs; [
-        # https://github.com/charmbracelet/glow/issues/342#issuecomment-3731554599
-        # NOTE: bad, only works for simple graphs :(
-        mermaid-ascii # mshnwq.cachix.org
-        glow
-      ];
+      home.packages =
+        (with pkgs.nix-packages; [
+          mermaid-ascii # mshnwq.cachix.org
+          merman
+          mercat
+        ])
+        ++ (with pkgs; [
+          # https://github.com/charmbracelet/glow/issues/342#issuecomment-3731554599
+          # NOTE: bad, only works for simple graphs :(
+          glow
+        ]);
 
       # ensure it matches in notebookNavigator.settings
       sops.secrets.notebook-navigator = {
