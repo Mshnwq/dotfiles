@@ -22,7 +22,7 @@ final: _prev:
 # Sandboxed GUI apps: pkgs.<name>-sandboxed.
 // import ./nixpaks {
   inherit lib;
-  inherit (inputs) nixpak;
+  inherit (import ../.tack { }) nixpak;
 } final
 # Built by the nix-packages repo's CI (mshnwq.cachix.org). Pinned with tack, not flake.nix:
 # `tack update nix-packages` (.claude/TACK.md). Don't make it follow our nixpkgs: the store

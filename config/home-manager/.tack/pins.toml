@@ -93,3 +93,10 @@ type   = "fixed"
 url    = "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-x86_64.tar.gz"
 tag    = "v{version}"
 unpack = "file"
+
+# ── apps: update with `tack update apps` ─────────────────────────────────
+# Sandboxes for GUI apps (pkgs/nixpaks). Only its modules/ are imported, against
+# our pkgs. A new version can affect every sandboxed app: test them after.
+[inputs.apps.nixpak]
+url = "github:nixpak/nixpak"
+type = "fetch"
