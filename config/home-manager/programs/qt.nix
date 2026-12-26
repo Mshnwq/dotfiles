@@ -18,11 +18,9 @@
   config,
   lib,
   pkgs,
-  inputs,
   ...
 }:
 let
-  inherit (inputs.home-manager.lib.hm) dag;
   cfg = config.qt-theme;
   stateDir = "${config.xdg.stateHome}/wal/targets";
   walCache = "${config.xdg.cacheHome}/wal";

@@ -1,7 +1,6 @@
 # programs/yazi/plugins.nix
 {
   pkgs,
-  inputs,
   ...
 }:
 let

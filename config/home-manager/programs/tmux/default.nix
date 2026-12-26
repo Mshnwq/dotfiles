@@ -80,7 +80,7 @@ settings: {
 
   config = {
     # Set default enable values for all available plugins
-    tmux.pluginSettings = lib.mapAttrs (name: plugin: {
+    tmux.pluginSettings = lib.mapAttrs (_name: plugin: {
       enable = lib.mkDefault plugin.defaultEnable;
     }) availablePlugins;
 

@@ -1,6 +1,5 @@
 # programs/obsidian/snippets.nix
 {
-  pkgs,
   ...
 }:
 # TODO: Add CyanVoxel Habit Tracker snippets,

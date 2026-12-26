@@ -25,8 +25,7 @@
 # /dev/net/tun is also 0666 here, which is necessary but not sufficient for
 # bridged mode: TUNSETIFF still needs CAP_NET_ADMIN unless the tap device was
 # pre-created, made persistent and chowned to the user by root.
-args@{
-  config,
+{
   lib,
   pkgs,
   ...

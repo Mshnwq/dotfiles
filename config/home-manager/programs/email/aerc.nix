@@ -7,7 +7,7 @@
 }:
 let
   # https://home-manager.dev/manual/unstable/options.xhtml#opt-accounts.email.accounts
-  mkEmailAccount = name: secrets: {
+  mkEmailAccount = _name: secrets: {
     realName = secrets.realName;
     address = secrets.address;
     userName = secrets.address;

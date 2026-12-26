@@ -1,10 +1,8 @@
 # programs/default.nix
 args@{
-  self,
   lib,
   pkgs,
   config,
-  inputs,
   ...
 }:
 (lib.mapAttrs (_: expr: if lib.isFunction expr then expr args else expr) (

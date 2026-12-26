@@ -1,6 +1,6 @@
 # pkgs/overlays.nix
 { lib, inputs }:
-final: prev:
+final: _prev:
 {
   niflveil = final.callPackage ./niflveil.nix { };
   shyfox = final.callPackage ./shyfox.nix { };

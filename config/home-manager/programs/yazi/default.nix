@@ -25,16 +25,16 @@ let
 
   # Filter enabled plugins
   enabledPlugins = lib.filterAttrs (
-    name: plugin: cfg.pluginSettings.${name}.enable
+    name: _plugin: cfg.pluginSettings.${name}.enable
   ) availablePlugins;
 
   # Convert to the format yazi.plugins expects
-  pluginsConfig = lib.mapAttrs (name: plugin: plugin.source) enabledPlugins;
+  pluginsConfig = lib.mapAttrs (_name: plugin: plugin.source) enabledPlugins;
 
   # Import base keymap and merge with enabled plugin keymaps
   baseKeymap = import ./keymap.nix { };
   pluginsKeymap = lib.flatten (
-    lib.mapAttrsToList (name: plugin: plugin.keymap or [ ]) enabledPlugins
+    lib.mapAttrsToList (_name: plugin: plugin.keymap or [ ]) enabledPlugins
   );
   mergedKeymap = baseKeymap // {
     mgr = (baseKeymap.mgr or { }) // {
@@ -47,7 +47,7 @@ let
   # Import base settings and merge with enabled plugin settings
   baseSettings = import ./settings.nix { };
   pluginsSettings = lib.mapAttrsToList (
-    name: plugin: plugin.settings or { }
+    _name: plugin: plugin.settings or { }
   ) enabledPlugins;
   # mergedSettings = lib.foldl' lib.recursiveUpdate baseSettings pluginsSettings;
   # TODO: so ugly
@@ -75,7 +75,7 @@ let
   # Import base initlua and merge with enabled plugin initlua
   baseInitLua = builtins.readFile ./init.lua;
   pluginsInitLua = lib.mapAttrsToList (
-    name: plugin: plugin.initLua or ""
+    _name: plugin: plugin.initLua or ""
   ) enabledPlugins;
   mergedInitLua = ''
     ${baseInitLua}
@@ -113,7 +113,7 @@ settings: {
   };
 
   config = {
-    yazi.pluginSettings = lib.mapAttrs (name: plugin: {
+    yazi.pluginSettings = lib.mapAttrs (_name: plugin: {
       enable = lib.mkDefault plugin.defaultEnable;
     }) availablePlugins;
 

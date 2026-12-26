@@ -1,6 +1,5 @@
 # user.nix
 args@{
-  self,
   config,
   lib,
   inputs,
