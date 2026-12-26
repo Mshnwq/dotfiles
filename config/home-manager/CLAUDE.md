@@ -12,11 +12,11 @@ This directory is `config/home-manager` inside a larger dotfiles repo whose pare
 
 ### Entry point and lib extension
 
-`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`, `guitarpro`) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl`/`nur`, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
+`flake.nix` builds `pkgs` with two overlay layers (in order): `pkgs/overlays.nix` (registers this repo's custom packages from `pkgs/*.nix`, e.g. `mermaid-ascii`, `niflveil`, `shyfox`, `guitar`) then `overlays/default.nix` (pulls in overlays from flake inputs like `nixgl` and the NUR tack pin, plus local package patches such as `overlays/lmms.nix`, `overlays/yt-dlp.nix`).
 
 `self.lib` extends `nixpkgs.lib` via `lib/default.nix`, which adds `lib.importDir'` (`lib/import-dir.nix` — the auto-discovery helper described below, ported from `spikespaz/bird-nix-lib`, which is no longer an input) plus a custom `nixgl` lib helper (`lib/nixgl-wrapper.nix`). Everything else in `lib` is stock nixpkgs (e.g. `lib.trim`).
 
-All flake inputs are threaded through as `inputs'` = `inputs // { useSops = ... }` (see Secrets), and this augmented set — not the raw flake `inputs` — is what gets passed into `lib/default.nix`, `overlays/default.nix`, `pkgs/overlays.nix`, and ultimately `user.nix`.
+All flake inputs are threaded through as `inputs'` = the flake inputs plus the switches of `lib/switches.nix` (`useSops`, see Secrets) and the `hyprland` and `yazi` tack pins, and this augmented set — not the raw flake `inputs` — is what gets passed into `lib/default.nix`, `overlays/default.nix`, `pkgs/overlays.nix`, and ultimately `user.nix`.
 
 ### Auto-discovery via `lib.importDir'`
 
@@ -59,7 +59,7 @@ README §2.14 has the full table of targets and the recipe for theming a new app
 
 ### Secrets (sops-nix)
 
-`sops.age.keyFile` and `sops.defaultSopsFile` in `user.nix` switch between two pairs based on `inputs.useSops` (set in `flake.nix` from `builtins.getEnv "ENABLE_SOPS" == "true"`):
+`sops.age.keyFile` and `sops.defaultSopsFile` in `user.nix` switch between two pairs based on `inputs.useSops` (set in `lib/switches.nix` from `builtins.getEnv "ENABLE_SOPS" == "true"`):
 
 - unset/false (default): `secrets/dummy.yaml`, encrypted with the `dummy` age key in `.sops.yaml` — safe placeholder values, lets the flake evaluate/build without the real key.
 - `ENABLE_SOPS=true`: `secrets/primary.yaml`, encrypted with the `primary` age key — the real secrets, requires the actual age key file on disk.

@@ -1,7 +1,13 @@
 # overlays/default.nix
 inputs: [
   inputs.nixgl.overlay
-  inputs.nur.overlays.default
+  # pkgs.nur, for rycee's Firefox add-ons (tack pin, group `firefox`)
+  (_final: prev: {
+    nur = import (import ../.tack { }).nur {
+      nurpkgs = prev;
+      pkgs = prev;
+    };
+  })
   # pkgs.claude-code and pkgs.skillshare, from the `ai` pins (.tack/pins.toml)
   (
     final: _prev:

@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - config/home-manager/flake.nix
+      - config/home-manager/.tack/pins.lock.json
+      - config/home-manager/.tack/default.nix
       - config/home-manager/pkgs/packages.nix
       - config/home-manager/pkgs/hyprland-patched/**
       - config/home-manager/pkgs/hypr-swipe-live/**
@@ -58,7 +60,7 @@ jobs:
           skipPush: true
 
       # flake.lock is gitignored: inputs lock fresh here. Each package depends only on its
-      # pinned flake input and its patch, so it matches the laptop's store path.
+      # tack pin (.tack/pins.lock.json) and its patch, so it matches the laptop's store path.
       - name: Build
         run: |
           nix build -L --print-out-paths --no-link \

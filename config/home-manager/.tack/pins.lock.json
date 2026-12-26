@@ -1,12 +1,15 @@
 {
   "$declared": {
     "claude-code": "github:sadjow/claude-code-nix?rev=acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+    "hyprland": "github:hyprwm/hyprland?rev=11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947",
     "neovim": "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-x86_64.tar.gz",
     "nix-packages": "github:Mshnwq/nix-packages",
     "nix4nvchad": "github:nix-community/nix4nvchad",
     "nixpak": "github:nixpak/nixpak?rev=376c73874660103037949f72718a0aa0b66c9eaf",
+    "nur": "github:nix-community/NUR?rev=18626f33652a713bd4be27c446c31d53183e650d",
     "nvchad-starter": "github:Mshnwq/nvchad",
-    "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8"
+    "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8",
+    "yazi": "github:sxyazi/yazi?rev=8dd895c695a5950330c2623eb43debf323b60654"
   },
   "claude-code": {
     "type": "github",
@@ -19,6 +22,15 @@
       "hash": "sha256-sqc+E5vdBCIRnRebfZ2BtHtIMDZ7UYaWoT0sFgibLH8=",
       "outHash": "sha256-Ljvj8knjjUv0eP4MsO5zQZvY3E1tAb9u1d/o7cIP0WA="
     },
+    "public": true
+  },
+  "hyprland": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprland",
+    "rev": "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947",
+    "narHash": "sha256-kzhNQmKtX7lH69fQTNYZckZgV35ZK3rs25/2W7FGlbQ=",
+    "lastModified": 1794222346,
     "public": true
   },
   "neovim": {
@@ -64,6 +76,19 @@
     },
     "public": true
   },
+  "nur": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "NUR",
+    "rev": "18626f33652a713bd4be27c446c31d53183e650d",
+    "narHash": "sha256-48FuhVo4QNk+LOhYE+rcmEcLk7WdbW4FmcocXUwu2oQ=",
+    "lastModified": 1798304637,
+    "archive": {
+      "hash": "sha256-ts05ChJZJnOQ9rItKqqKll8LO64YWu/bxGWJeYJGkME=",
+      "outHash": "sha256-6GElpqEnurVG+RFKB8Hscs4PIpmLIFQvOFieiHmr6VY="
+    },
+    "public": true
+  },
   "nvchad-starter": {
     "type": "github",
     "owner": "Mshnwq",
@@ -88,6 +113,15 @@
       "hash": "sha256-D/2QqW4vkO4DxV47bMe5iriWP24mXFUfSmW//J95GX4=",
       "outHash": "sha256-Uihoh0R6FCD+Y27EeSmV02tYZMXI3LAev9qpid/BPNw="
     },
+    "public": true
+  },
+  "yazi": {
+    "type": "github",
+    "owner": "sxyazi",
+    "repo": "yazi",
+    "rev": "8dd895c695a5950330c2623eb43debf323b60654",
+    "narHash": "sha256-/8j4bEbT8DR/xlWtt62FXVyeHyWtBlvV8Rq0VbtY6ms=",
+    "lastModified": 1788250938,
     "public": true
   }
 }

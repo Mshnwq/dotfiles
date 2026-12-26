@@ -146,13 +146,12 @@ detail; the essentials:
   - `minimal` — `default`, `pywal`, `qt`, `hypr`, `mime`, `vim`, `git`, `zsh`, `tmux`, `yazi`
   - `full` — adds `mpv`, `daw`, `news`, `pass`, `auto`, `anki`, `music`, `infra`, `claude`,
     `neovim`, `devenv`, `firefox`, `obsidian`
-  - currently disabled — `virt`, `wine`, `zapzap`, `email.*`, `keyboard.*`
+  - currently disabled — `virt`, `zapzap`, `email.*`, `keyboard.*`
 - **Inputs.**
   - `nixpkgs` follows **nixos-unstable**.
-  - `nixpkgs-stable` (**26.11**) is used only for `kubectl` and `hadolint`.
-  - `nixpkgs-old` (25.11) is declared but currently unused.
+  - `nixpkgs-stable` (**26.11**) is used only for `kubectl`.
   - Hyprland comes from its own flake input, so it downloads ready-made from cachix.
-- **Custom packages** live in `pkgs/` (e.g. `shyfox`, `niflveil`, `mermaid-ascii`, `guitarpro`)
+- **Custom packages** live in `pkgs/` (e.g. `shyfox`, `niflveil`, `mermaid-ascii`)
   and **patches** in `overlays/`.
 - **`modules/which-key.nix`** — modules add their own launcher entries to the **Super+W** menu.
 
@@ -282,7 +281,6 @@ ydotoold, dunst and the compositor effects, and kills KDE leftovers.
   real build. Build before you switch.
 - **yazi and devenv** don't follow your nixpkgs either, so each brings its own copy of nixpkgs
   (~2 GiB together; see `MODULE.md`).
-- **`wine` module** doesn't evaluate: it needs the `erosanix` input, which is commented out.
 - **`email.aerc`** reads its secret at evaluation time, so it errors while the module is disabled.
 - **Keybinding clash:** **Super+Alt+C** is bound twice (`--caishen` and `--cpu`); the later one
   wins.

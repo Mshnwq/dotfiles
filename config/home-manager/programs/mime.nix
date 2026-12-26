@@ -220,14 +220,6 @@ in
           ];
 
         ## other ###
-        "guitarpro" = builtins.map (s: "application/" + s) [
-          "gpx"
-          "x-gpx"
-          "x-gpt"
-          "x-gnuplot"
-          "x-guitarpro"
-          "x-guitar-pro"
-        ];
       };
     in
     {

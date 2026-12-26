@@ -33,8 +33,8 @@ The repo path is read from `~/.config/dotdir`. Scripts must not hard-code it.
   that must not drift with an explicit `rev`.
 - **Secrets:** every key added to `secrets/primary.yaml` must also be added to
   `secrets/dummy.yaml`, or dummy and minimal builds fail.
-- Don't make the `hyprland`, `devenv` or `yazi` inputs follow nixpkgs. Keeping them unfollowed
-  is what lets them download from cachix instead of compiling.
+- Don't make the `devenv` input, or the `hyprland` and `yazi` tack pins, follow nixpkgs.
+  Keeping them unfollowed is what lets them download from cachix instead of compiling.
 - Keep `targets.genericLinux.nixGL.packages = pkgs.nixgl // pkgs.nixgl.auto`.
 - Bash scripts in `local/bin` follow `local/bin/style.md`.
 - Git hooks are devenv `git-hooks.*` in the root `devenv.nix` (prek, installed into

@@ -100,3 +100,22 @@ unpack = "file"
 [inputs.apps.nixpak]
 url = "github:nixpak/nixpak"
 type = "fetch"
+
+# ── firefox: update with `tack update firefox` ───────────────────────────
+# Only its overlay (pkgs.nur), for rycee's add-ons. A source pin: it takes our pkgs.
+[inputs.firefox.nur]
+url = "github:nix-community/NUR"
+type = "fetch"
+
+# ── hypr, fm (yazi): frozen; move one with `tack update <name>` ───────────
+# CI builds from these (pkgs/packages.nix): after a bump, push the lock, wait for CI, then
+# switch. No follows: they must keep the nixpkgs their caches are built with.
+[inputs.hypr.hyprland]
+url    = "github:hyprwm/hyprland"
+tag    = "v{version}"
+frozen = true
+
+[inputs.fm.yazi]
+url    = "github:sxyazi/yazi"
+tag    = "v{version}"
+frozen = true

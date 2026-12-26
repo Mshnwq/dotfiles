@@ -113,7 +113,7 @@ let
     rycee = pkgs.nur.repos.rycee.firefox-addons;
     custom = pkgs.callPackage ./addons.nix {
       inherit lib;
-      inherit (inputs.firefox-addons.lib."x86_64-linux") buildFirefoxXpiAddon;
+      inherit (pkgs.nur.repos.rycee.firefox-addons) buildFirefoxXpiAddon;
     };
   };
   baseExtensions = with extensions.rycee; [

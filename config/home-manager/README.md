@@ -103,15 +103,14 @@ module that home-manager calls itself can ask for `inputs'` ([§2.7](#27-module-
 ### 2.2 `inputs'`: flake inputs plus three switches
 
 ```nix
-inputs' = inputs // {
-  useSops   = builtins.getEnv "ENABLE_SOPS" == "true";
-  hasNvidia = builtins.getEnv "ENABLE_NVIDIA" == "true";
-  hmProfile = /* HM_PROFILE, default "full", anything else but "minimal" throws */;
-};
+inputs' = inputs
+  // import ./lib/switches.nix          # useSops, hasNvidia, hmProfile
+  // { inherit hyprland yazi; };        # tack pins
 ```
 
 Every file in this repo receives `inputs'` under the name **`inputs`**. So in a module,
-`inputs.hyprland` is a flake input and `inputs.hmProfile` is a switch. `builtins.getEnv` returns
+`inputs.hyprland` is a tack pin that `flake.nix` adds there, as it does `inputs.yazi`, and
+`inputs.hmProfile` is a switch. `builtins.getEnv` returns
 `""` in pure evaluation, so the switches need `--impure` (the other reasons are in
 [§2.10](#210-what-evaluation-reads-from-outside-the-flake)).
 
@@ -129,29 +128,27 @@ were built against.
 flowchart LR
   U["nixpkgs = nixpkgs-unstable<br/>nixos-unstable"]
   S["nixpkgs-stable<br/>nixos-26.11"]
-  O["nixpkgs-old<br/>nixos-25.11 (unused)"]
 
   subgraph follows["follow our nixpkgs"]
     hm["home-manager"]
-    nur["nur"]
     nixgl["nixgl"]
   end
   U --> follows
   U --> main["pkgs: almost everything"]
-  S --> st["kubectl (infra.nix)<br/>hadolint (neovim)"]
+  S --> st["kubectl (infra.nix)"]
 
   subgraph own["bring their own nixpkgs"]
     hy["hyprland v0.57.2<br/>hyprland.cachix.org"]
     dv["devenv v2.3.1<br/>devenv.cachix.org"]
     yz["yazi v26.9.1<br/>yazi.cachix.org"]
     sn["sops-nix"]
-    fa["firefox-addons"]
     cd["claude-desktop<br/>(only in comments)"]
   end
 ```
 
 Some sources come from [tack](.claude/TACK.md) instead of flake inputs (`.tack/pins.toml`); the ones built
-from source there (`claude-code`, `skillshare`) use our nixpkgs through `callPackage`.
+from source there (`claude-code`, `skillshare`) use our nixpkgs through `callPackage`. `hyprland` and `yazi`
+in the diagram are frozen tack pins that keep their own nixpkgs.
 
 **Don't add `inputs.nixpkgs.follows` to hyprland, devenv or yazi.** For devenv that was
 measured: following ours compiled 933 derivations, while its own nixpkgs needed no builds and
@@ -184,9 +181,9 @@ overlay sees the results of the ones below it.
 ```mermaid
 flowchart BT
   base["nixpkgs (nixos-unstable)"]
-  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp, guitarpro,<br/>wal-telegram"]
+  base --> o1["pkgs/overlays.nix<br/>this repo's packages: shyfox, niflveil, mermaid-ascii,<br/>guitar, fff-mcp,<br/>wal-telegram"]
   o1 --> o2["inputs.nixgl.overlay<br/>adds pkgs.nixgl"]
-  o2 --> o3["inputs.nur.overlays.default<br/>adds pkgs.nur (Firefox add-ons)"]
+  o2 --> o3["NUR (tack pin)<br/>adds pkgs.nur (Firefox add-ons)"]
   o3 --> o4["overlays/lmms.nix"]
   o4 --> o5["overlays/yt-dlp.nix"]
   o5 --> final["pkgs<br/>what every module gets"]
@@ -195,8 +192,6 @@ flowchart BT
 - **New package:** `pkgs/<name>.nix` plus a `callPackage` line in `pkgs/overlays.nix`.
 - **Patch an existing package:** an `overlays/<name>.nix` (`final: prev: { … }`) listed in
   `overlays/default.nix`.
-- `guitarpro` needs the `erosanix` input, which is commented out. It only evaluates if
-  something uses it (the disabled `wine` module).
 - home-manager imports nixpkgs a second time, with the same five overlays plus any
   `nixpkgs.config` that a module sets, and modules get that copy as `pkgs`. So `nixpkgs.config`
   in a module does apply: `programs/infra.nix`'s `allowUnfreePredicate` lets `veracrypt`
@@ -287,7 +282,7 @@ flowchart LR
 |---|---|
 | `minimal` | `default` `pywal` `qt` `greetd` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
 | `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `nixpak` `distrobox` `obsidian` |
-| disabled (commented out in `user.nix`) | `virt` `wine` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` |
+| disabled (commented out in `user.nix`) | `virt` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` |
 
 `pywal` is not optional: it runs the first pywal render, which every themed file starts from
 ([§2.14](#214-pywal-themes-waltargets)).
@@ -326,7 +321,7 @@ flowchart LR
 
 | read | by | if the file is missing |
 |---|---|---|
-| `HM_PROFILE`, `ENABLE_SOPS`, `ENABLE_NVIDIA` | `flake.nix` | defaults ([§1](#1-quick-reference)) |
+| `HM_PROFILE`, `ENABLE_SOPS`, `ENABLE_NVIDIA` | `lib/switches.nix` | defaults ([§1](#1-quick-reference)) |
 | decrypted secrets (`browser-pinned`, `lastfm-key`, `discogs-key`, `keyboard-conf`, `tmuxp`) | firefox, music, hypr, tmux | placeholder values |
 | Obsidian plugin settings | `programs/obsidian/plugins.nix` | defaults |
 
@@ -681,7 +676,6 @@ Use `[ "linkGeneration" ]` if the hook reads files that this generation links in
   `infra.nix` applies, but it only lists `veracrypt` ([§2.5](#25-pkgs-the-overlay-stack)).
 - **Keep `targets.genericLinux.nixGL.packages = pkgs.nixgl // pkgs.nixgl.auto`.**
   home-manager looks up `nixGLNvidia` at the top level, but nixGL only exposes it under `auto`.
-- **`wine` doesn't evaluate** without the `erosanix` input, which is commented out in `flake.nix`.
 
 ---
 

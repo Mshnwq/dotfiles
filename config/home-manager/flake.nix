@@ -31,45 +31,20 @@
   };
 
   inputs = {
-    nixpkgs-old.url = "github:nixos/nixpkgs/nixos-25.11";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
     # Held at 2026-12-16: on the 2026-12-24 one anki, pywalfox-native, buku, devenv and
     # wechat fail to build (2026-12-26). To try again, drop the commit.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     nixpkgs.follows = "nixpkgs-unstable";
-    # r-ryantm's auto-update branch — thunderbird 153 bin
-    # nixpkgs-tb = {
-    #   url = "github:r-ryantm/nixpkgs/e3b7e02870930bf7f34e6e105e6c27f4a8942350";
-    # };
     home-manager = {
       url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nur = {
-      url = "github:nix-community/NUR";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixgl = {
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hyprland = {
-      url = "github:hyprwm/hyprland/v0.57.2";
-    };
-    firefox-addons = {
-      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
-    };
-    # for mkWine
-    # erosanix = {
-    #   url = "github:emmanuelrosa/erosanix";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-    yazi = {
-      url = "github:sxyazi/yazi/v26.9.1";
-    };
-    # waifu-cursors.url = "github:maotseantonio/waifu-cursors";
     claude-desktop = {
-      # url = "github:aaddrick/claude-desktop-debian";
       url = "github:patrickjaja/claude-desktop-bin";
     };
     sops-nix = {
@@ -86,38 +61,15 @@
     }:
     let
       inherit (self) lib;
-      inputs' = inputs // {
-        useSops = builtins.getEnv "ENABLE_SOPS" == "true";
-        # Whether this machine has a working proprietary NVIDIA driver.
-        #
-        # This was detected by reading /etc/bazzite/image_name, which is wrong
-        # twice over: it reads runtime state at evaluation time, and that file
-        # is a LOCAL /etc file, so it survives a `bootc switch`. On a machine
-        # rebased off Bazzite it still reads "bazzite-nvidia" while the driver
-        # is gone -- nixGL then installs nvidiaPrime/nixGLNvidia wrappers that
-        # cannot work, and the Hyprland session fails to start.
-        #
-        # Explicit opt-in instead, the same shape as ENABLE_SOPS. Default
-        # false, because a machine without the driver is the safe assumption:
-        # a missing wrapper is a much easier failure to read than a broken one.
-        hasNvidia = builtins.getEnv "ENABLE_NVIDIA" == "true";
-        # Which module set user.nix imports: "full" (default) or "minimal".
-        # Set with HM_PROFILE=minimal. Needs --impure
-        hmProfile =
-          let
-            raw = builtins.getEnv "HM_PROFILE";
-            value = if raw == "" then "full" else raw;
-          in
-          if
-            builtins.elem value [
-              "minimal"
-              "full"
-            ]
-          then
-            value
-          else
-            throw "HM_PROFILE must be \"minimal\" or \"full\", got \"${value}\"";
-      };
+      # hyprland and yazi are tack pins (.tack/pins.toml); the rest of the code reads them
+      # as inputs, next to the flake's own.
+      inherit (import ./.tack { }) hyprland yazi;
+      inputs' =
+        inputs
+        // import ./lib/switches.nix
+        // {
+          inherit hyprland yazi;
+        };
     in
     {
       lib = nixpkgs.lib.extend (
@@ -125,7 +77,7 @@
       );
       # Input-only packages for CI and mshnwq.cachix.org; see pkgs/packages.nix.
       packages.x86_64-linux = import ./pkgs/packages.nix {
-        inherit inputs;
+        inputs = inputs';
         system = "x86_64-linux";
       };
       home-manager.sharedModules = [

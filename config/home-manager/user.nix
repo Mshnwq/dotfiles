@@ -103,7 +103,6 @@ in
     # GOPATH = "${config.xdg.dataHome}/go";
     # GOBIN = "${GOPATH}/bin";
     # GOMODCACHE = "${config.xdg.cacheHome}/go/mod";
-    # WINEPREFIX = "${config.xdg.dataHome}/wineprefixes/default";
     # XINITRC = "${config.xdg.configHome}/x11/xinitrc";
     # XPROFILE = "${config.xdg.configHome}/x11/xprofile";
     # XRESOURCES = "${config.xdg.configHome}/x11/xresources";
@@ -174,7 +173,6 @@ in
         pass
         auto
         # virt
-        # wine
         anki
         music
         infra

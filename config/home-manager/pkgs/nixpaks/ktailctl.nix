@@ -17,12 +17,12 @@
   lib,
   pkgs,
   nixpak,
-  ktailctl-latest,
   # For tests (`override { ... }`).
   extraModule ? { },
-  package ? ktailctl-latest,
-  mesa ? ktailctl-latest.mesa,
-  kdePackages ? ktailctl-latest.kdePackages,
+  package ? pkgs.nix-packages.ktailctl,
+  # From the nixpkgs the package was built with, not ours.
+  mesa ? package.mesa,
+  kdePackages ? package.kdePackages,
   socketDir ? "/run/tailscale",
 }:
 let

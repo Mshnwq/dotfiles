@@ -10,14 +10,6 @@ final: _prev:
   agenttrail = final.callPackage ./agenttrail.nix { };
   workmux = final.callPackage ./workmux.nix { };
   wal-telegram = final.callPackage ./wal-telegram.nix { };
-  guitarpro = final.callPackage ./guitarpro.nix {
-    wine = final.wineWowPackages.stableFull;
-    makeDesktopItem = final.makeDesktopItem;
-    copyDesktopItems = final.copyDesktopItems;
-    makeDesktopIcon = inputs.erosanix.lib.${final.system}.makeDesktopIcon;
-    copyDesktopIcons = inputs.erosanix.lib.${final.system}.copyDesktopIcons;
-    mkWindowsAppNoCC = inputs.erosanix.lib.${final.system}.mkWindowsAppNoCC;
-  };
 }
 # Sandboxed GUI apps: pkgs.<name>-sandboxed.
 // import ./nixpaks {

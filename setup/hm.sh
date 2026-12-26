@@ -24,11 +24,11 @@ export ENABLE_NVIDIA="${ENABLE_NVIDIA:-false}"
 #
 # Evaluating the two packages takes ~15 s, so a passed check is remembered in $stamp: a hash of
 # the files that decide them, then their store paths. It is repeated when one of those files
-# changes or a path is gone (garbage collection). Their inputs are pinned to tags in flake.nix.
+# changes or a path is gone (garbage collection). Their sources are frozen tack pins (.tack/pins.toml).
 if [ "${ALLOW_LOCAL_BUILD:-0}" != 1 ] && command -v nix >/dev/null 2>&1; then
   flake="$(sed "s|^~|$HOME|" "$HOME/.config/dotdir")/config/home-manager"
   stamp="${XDG_STATE_HOME:-$HOME/.local/state}/hm-sh/cachix-ok"
-  key="$(cd "$flake" && find flake.nix pkgs/packages.nix pkgs/hyprland-patched \
+  key="$(cd "$flake" && find flake.nix .tack/pins.lock.json .tack/default.nix pkgs/packages.nix pkgs/hyprland-patched \
     pkgs/hypr-swipe-live pkgs/woomer pkgs/yazi-patched \
     -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
 
