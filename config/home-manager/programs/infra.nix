@@ -25,7 +25,6 @@ in
         export DOCKER_HOST="unix://''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
         exec ${lazydocker}/bin/lazydocker "$@"
       '')
-      # tailscale
       kubectx
       k9s
     ]

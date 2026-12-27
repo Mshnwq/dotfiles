@@ -152,9 +152,9 @@ in
             mediainfo.enable = true;
             projects.enable = true;
             restore.enable = true;
+            zoom.enable = false;
             dupes.enable = true;
             yamb.enable = true;
-            zoom.enable = false;
           };
         })
       ];
@@ -172,9 +172,9 @@ in
         zapzap
         tailscale
         (claude {
+          box.enable = false; # claude-box: the same, enforced by the kernel
           dash.enable = false; # claude-dash, prefix+u in tmux
           folders.enable = true; # only where Claude is started, plus the list in permissions.nix
-          box.enable = false; # claude-box: the same, enforced by the kernel
           workmux.enable = true;
           hooks = {
             rtk.enable = true;

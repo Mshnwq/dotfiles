@@ -107,6 +107,12 @@ let
     "datareporting.healthreport.uploadEnabled" = false;
     "browser.urlbar.suggest.recentsearches" = false;
     "browser.urlbar.suggest.searches" = false;
+    # Unload tabs idle for 90 minutes (off by default on Linux). The 100% threshold
+    # is meant to count as "low memory" all the time, so they go without waiting for
+    # a real shortage. Check with about:unloads; see .claude/BROWSER.md.
+    "browser.tabs.unloadOnLowMemory" = true;
+    "browser.low_commit_space_threshold_percent" = 100;
+    "browser.tabs.min_inactive_duration_before_unload" = 5400000;
   };
 
   extensions = {
