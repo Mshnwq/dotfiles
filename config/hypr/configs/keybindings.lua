@@ -1,15 +1,14 @@
 -- keybindings.lua
 -- Full keybindings config — Hyprland 0.55+ Lua API
 -- See https://wiki.hypr.land/Configuring/Basics/Binds/
+-- Binds and rules of optional apps are in ../apps/<name>.lua, loaded while the app is enabled.
 
-local home = os.getenv("HOME")
-local open = home .. "/.local/bin/OpenApps"
+local S = require("configs.shared")
+local M, home, open, execute = S.M, S.home, S.open, S.execute
 local media = home .. "/.local/bin/MediaControl"
 local moon = home .. "/.local/bin/MoonWall"
 local waybar = home .. "/.config/quickshell/bar/scripts"
-local execute = home .. "/.local/bin/executer"
 local window = home .. "/.config/hypr/scripts/window.sh"
-local M = "SUPER"
 
 -- ─────────────────────────────────────────────
 -- Terminals
@@ -23,36 +22,15 @@ hl.bind(M .. " + CTRL + return", hl.dsp.exec_cmd(open .. " --terminal-init"), { 
 -- ─────────────────────────────────────────────
 hl.bind(M .. " + e", hl.dsp.exec_cmd(open .. " --yazi"), { desc = "yazi" })
 hl.bind(M .. " + ALT + e", hl.dsp.exec_cmd(open .. " --yazi-tmux"), { desc = "yazi in tmux" })
-hl.bind(M .. " + l", hl.dsp.exec_cmd(open .. " --mail"), { desc = "Mail" })
-hl.bind(M .. " + n", hl.dsp.exec_cmd(open .. " --news"), { desc = "News" })
-hl.bind(M .. " + m", hl.dsp.exec_cmd(open .. " --music"), { desc = "Music" })
-hl.bind(M .. " + t", hl.dsp.exec_cmd(open .. " --translate"), { desc = "Translate" })
 hl.bind(M .. " + p", hl.dsp.exec_cmd(open .. " --top"), { desc = "btop" })
 hl.bind(M .. " + slash", hl.dsp.exec_cmd(open .. " --disk"), { desc = "Disk usage" })
-hl.bind(M .. " + ALT + v", hl.dsp.exec_cmd(open .. " --nvim"), { desc = "Neovim" })
-hl.bind(M .. " + ALT + 9", hl.dsp.exec_cmd(open .. " --k9s"), { desc = "k9s" })
 hl.bind(M .. " + ALT + o", hl.dsp.exec_cmd(open .. " --fetch"), { desc = "fastfetch" })
-hl.bind(M .. " + ALT + l", hl.dsp.exec_cmd(open .. " --lazydocker"), { desc = "lazydocker" })
 hl.bind(M .. " + ALT + semicolon", hl.dsp.exec_cmd(open .. " --hm"), { desc = "Home Manager switch" })
-
--- ─────────────────────────────────────────────
--- Web
--- ─────────────────────────────────────────────
-hl.bind(M .. " + b", hl.dsp.exec_cmd(open .. " --firefox"), { desc = "Firefox" })
-hl.bind(M .. " + ALT + y", hl.dsp.exec_cmd(open .. " --firefox 'https://www.youtube.com/'"), { desc = "YouTube" })
-hl.bind(M .. " + ALT + g", hl.dsp.exec_cmd(open .. " --github"), { desc = "GitHub" })
--- hl.bind(M .. " + ALT + c", hl.dsp.exec_cmd(open .. " --caishen"))
-
--- ─────────────────────────────────────────────
--- Desktop Apps
--- ─────────────────────────────────────────────
-hl.bind(M .. " + SHIFT + e", hl.dsp.exec_cmd(open .. " --files"), { desc = "File manager" })
 
 -- ─────────────────────────────────────────────
 -- Applets
 -- ─────────────────────────────────────────────
 hl.bind(M .. " + w", hl.dsp.exec_cmd("wlr-which-key"), { desc = "which-key menu" })
-hl.bind(M .. " + ALT + r", hl.dsp.exec_cmd("radio-atlas toggle"), { desc = "Radio Atlas" })
 hl.bind(M .. " + k", hl.dsp.exec_cmd(open .. " --cheatsheet"), { desc = "Shortcuts of the focused app" })
 hl.bind(M .. " + SHIFT + k", hl.dsp.exec_cmd(open .. " --cheatsheet --all"), { desc = "Shortcuts of every app" })
 hl.bind(M .. " + ALT + a", hl.dsp.exec_cmd(open .. " --menu"), { desc = "App launcher" })
@@ -64,9 +42,6 @@ hl.bind(M .. " + v", hl.dsp.exec_cmd(open .. " --clipboard"), { desc = "Clipboar
 hl.bind(M .. " + F8", hl.dsp.exec_cmd(open .. " --bluetooth"), { desc = "Bluetooth" })
 hl.bind(M .. " + F2", hl.dsp.exec_cmd(open .. " --netmanager"), { desc = "Network manager" })
 hl.bind(M .. " + ALT + slash", hl.dsp.exec_cmd(execute .. "/.mnts.sh"), { desc = "Mounts" })
-hl.bind(M .. " + ALT + m", hl.dsp.exec_cmd(execute .. "/.mpd.sh"), { desc = "Music source (mpd)" })
-hl.bind(M .. " + ALT + t", hl.dsp.exec_cmd(execute .. "/.gtt.sh --select"), { desc = "Translate: choose languages" })
-hl.bind(M .. " + ALT + b", hl.dsp.exec_cmd(open .. " --buku"), { desc = "Bookmarks" })
 hl.bind(M .. " + ALT + c", hl.dsp.exec_cmd(open .. " --cpu"), { desc = "CPU power profile" })
 hl.bind(M .. " + ALT + k", hl.dsp.exec_cmd(open .. " --keyboard"), { desc = "Keyboard layout" })
 hl.bind(M .. " + ALT + p", hl.dsp.exec_cmd(open .. " --powermenu"), { desc = "Power menu" })
@@ -86,7 +61,6 @@ hl.bind(M .. " + KP_End", hl.dsp.exec_cmd(execute .. "/clean.sh --on"), { desc =
 hl.bind(M .. " + ALT + h", hl.dsp.exec_cmd(execute .. "/waybar.sh --kill"), { desc = "Hide bar" })
 -- hl.bind(M .. " + ALT + u", hl.dsp.exec_cmd(execute .. "/waybar.sh --start"), { desc = "Start waybar" })
 hl.bind(M .. " + ALT + u", hl.dsp.exec_cmd(execute .. "/waybar.sh --start"), { desc = "Start bar" })
-hl.bind(M .. " + SHIFT + t", hl.dsp.exec_cmd(execute .. "/.gtt.sh --extract"), { desc = "Translate text from the screen" })
 
 -- ─────────────────────────────────────────────
 -- Multimedia / Brightness  { locked = true } keeps them active on lockscreen
@@ -115,11 +89,6 @@ hl.bind("F4", hl.dsp.exec_cmd("hyprctl hyprsunset temperature +500"), { repeatin
 hl.bind("F5", hl.dsp.exec_cmd("hyprctl hyprsunset identity"), { desc = "Reset the screen temperature" })
 
 hl.bind(M .. " + F7", hl.dsp.exec_cmd("hyprpicker | wl-copy"), { desc = "Pick a colour" })
-hl.bind(M .. " + z", hl.dsp.exec_cmd("woomer-focused"), { desc = "Zoom / flashlight" }) -- zoom / flashlight (hypr.woomer.enable)
--- kcaster, the keystroke overlay (hypr.kcaster.enable). It shows everything typed, so pause it for passwords.
-hl.bind(M .. " + CTRL + k", hl.dsp.exec_cmd("pkill -x kcaster || kcaster"), { desc = "Show pressed keys on / off" })
-hl.bind(M .. " + CTRL + SHIFT + k", hl.dsp.exec_cmd("kcaster --toggle-pause"), { desc = "Pause / resume showing keys" })
-hl.bind(M .. " + XF86AudioMute", hl.dsp.exec_cmd(open .. " --soundmixer"), { desc = "Sound mixer" })
 hl.bind(M .. " + F9", hl.dsp.exec_cmd(open .. " --soundcontrol"), { desc = "Sound control" })
 
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(media .. " --toggle"), { locked = true, desc = "Play / pause" })

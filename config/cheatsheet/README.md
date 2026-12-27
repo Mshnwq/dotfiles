@@ -23,7 +23,7 @@ In the popup:
 | `config/cheatsheet/labels.toml` | fallback names, for defaults and plugin binds |
 | `config/cheatsheet/hidden.tsv` | rows hidden with `Alt+Delete` |
 | `config/rofi/CheatSheet.rasi` | the popup theme |
-| `config/hypr/configs/keybindings.lua` | the two binds, and the `desc` of every Hyprland bind |
+| `config/hypr/configs/keybindings.lua`, `config/hypr/apps/*.lua` | the two binds, and the `desc` of every Hyprland bind |
 | `local/bin/OpenApps` | `--cheatsheet`, which the binds call |
 
 All of them are stowed, so edits are live without a Home Manager switch.
@@ -49,7 +49,7 @@ command is written differently (`arrow -1` and `arrow prev` in yazi).
 
 **Name a bind**
 
-- Hyprland: `desc` in `keybindings.lua`, as in `hl.bind(…, { desc = "Terminal" })`.
+- Hyprland: `desc` in `keybindings.lua` or `apps/<name>.lua`, as in `hl.bind(…, { desc = "Terminal" })`.
 - yazi: `desc` in `config/home-manager/programs/yazi/keymap.nix`.
 - tmux, kitty, zsh: a `#:` comment on the line right above the bind:
 

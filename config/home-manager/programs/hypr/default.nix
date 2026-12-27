@@ -15,6 +15,7 @@ let
   hyprConfDir = "${config.xdg.configHome}/hypr/configs";
 
   availablePlugins = import ./plugins.nix { inherit pkgs; };
+  apps = import ./apps.nix { inherit config lib; };
 
   # Queues the reads of a cold Hyprland start in one go; see the C file.
   hyprPreload = pkgs.writeCBin "hypr-preload" (
@@ -48,7 +49,7 @@ settings: {
         ) availablePlugins;
       }
     )
-    # Screen zoom and flashlight, on MOD+Z (config/hypr/configs/keybindings.lua).
+    # Screen zoom and flashlight, on MOD+Z (config/hypr/apps/woomer.lua).
     (
       { config, ... }:
       {
@@ -102,6 +103,8 @@ settings: {
       }
     )
   ];
+
+  inherit (apps) assertions;
 
   home.packages = with pkgs; [
     rofi
@@ -225,6 +228,8 @@ settings: {
         confSources = lib.concatStringsSep "\n" (
           map (file: "require('configs.${lib.removeSuffix ".lua" file}')") confFiles
         );
+        # After configs/: an app's rules come later than the catch-alls in rules.lua.
+        appSources = lib.concatMapStringsSep "\n" (name: "require('apps.${name}')") apps.enabled;
       in
       ''
         hl.on("hyprland.start", function()
@@ -232,6 +237,7 @@ settings: {
           hl.exec_cmd("/usr/bin/lxpolkit")
         end)
         ${confSources}
+        ${appSources}
         hl.config({
           input = {
             kb_layout="${kbLayouts}",
