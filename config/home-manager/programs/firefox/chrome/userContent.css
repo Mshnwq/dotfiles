@@ -11,6 +11,13 @@
   }
 }
 
+/* No "customize" pencil in the corner of the new tab page. */
+@-moz-document url("about:home"), url("about:newtab") {
+  .personalizeButtonWrapper {
+    display: none !important;
+  }
+}
+
 /* Website fixes on top of Dark Reader. Use its variables, which carry the
  * wal colours firefox-wal-sync gave it, so they follow wal too:
  * --darkreader-neutral-background / -text / --darkreader-selection-background

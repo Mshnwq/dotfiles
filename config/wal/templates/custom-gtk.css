@@ -99,3 +99,18 @@ dialog scrollbar,
 dialog scrollbar trough {{ background-color: transparent; }}
 dialog label {{ color: {foreground}; }}
 dialog label:disabled {{ color: {color8}; }}
+
+/* Confirmation boxes ("replace this file?") are `messagedialog` nodes, which the `dialog`
+   rules above don't match. */
+messagedialog,
+messagedialog.background,
+messagedialog box,
+messagedialog .titlebar {{ background-color: {background}; background-image: none; color: {foreground}; box-shadow: none; border-color: {color8}; }}
+messagedialog label {{ color: {foreground}; }}
+messagedialog button {{
+  background: {color0}; background-image: none; color: {foreground}; border-color: {color8}; box-shadow: none; text-shadow: none; }}
+messagedialog button:hover {{ background: {color8}; background-image: none; }}
+messagedialog button.suggested-action,
+messagedialog button.suggested-action label {{ background: {color4}; background-image: none; color: {background}; }}
+messagedialog button.destructive-action,
+messagedialog button.destructive-action label {{ background: {color1}; background-image: none; color: {background}; }}

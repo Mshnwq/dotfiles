@@ -24,6 +24,7 @@ let
         "browser.newtabpage.pinned" = browser-pinned;
       };
       extraExtensions = with extensions.rycee; [
+        # bitwarden
         cookies-txt
       ];
       search = {
@@ -239,7 +240,25 @@ settings: {
       mode = "0400";
       path = "${config.xdg.configHome}/obsidian-web-clipper.json";
     };
+    vaultwarden-url.mode = "0400";
   };
+
+  # Points Bitwarden at the self-hosted server: Firefox hands the plugin this file as
+  # managed storage. Rendered at activation, so the address is in neither git nor the
+  # store. ~/Desktop/Agent/Firefox copies it for its own Firefox.
+  sops.templates.bitwarden-managed-storage =
+    let
+      id = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
+    in
+    {
+      path = "${config.home.homeDirectory}/.mozilla/managed-storage/${id}.json";
+      content = builtins.toJSON {
+        name = id;
+        description = "Bitwarden server";
+        type = "storage";
+        data.environment.base = config.sops.placeholder.vaultwarden-url;
+      };
+    };
 
   xdg.desktopEntries.firefox = {
     name = "Firefox";

@@ -95,12 +95,20 @@ in
       #: Switch to the last session
       bind-key C-Space switch-client -l
 
+      # Scrolling in full-screen programs without mouse support (newsboat, less, man): send arrow keys, as kitty
+      # does outside tmux. Programs with mouse support still get the wheel itself, and a shell still scrolls back.
+      bind -T root WheelUpPane if -F "#{||:#{pane_in_mode},#{mouse_any_flag}}" { send -M } { if -F "#{alternate_on}" { send Up } { copy-mode -e } }
+      bind -T root WheelDownPane if -F "#{||:#{pane_in_mode},#{mouse_any_flag}}" { send -M } { if -F "#{alternate_on}" { send Down } { send -M } }
+
       # --------------------#
       #       Options       #
       # --------------------#
       # tmux 3.8 underlines the current window by default; the theme already
       # marks it with the powerline tab.
       set -g window-status-current-style default
+      # Let programs send images through to kitty. A local yazi switches this on for its own pane, but one on a
+      # server (ssh) can't reach this tmux, so it showed no images.
+      set -g allow-passthrough all
       bind-key ! break-pane
       #: Select window 1
       bind-key '1' select-window -t 1

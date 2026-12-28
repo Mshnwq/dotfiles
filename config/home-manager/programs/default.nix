@@ -10,58 +10,58 @@ args@{
 ))
 // {
   default = {
-    # pywal targets for btop, kitty, dunst, waybar, zathura, rofi and alacritty
+    # pywal targets for btop, kitty, dunst, zathura, rofi and alacritty
     # (modules/wal.nix). When disabled, mode is "off": the theme file still links to
     # the global ~/.cache/wal render.
     imports = [
-    (
-      { config, ... }:
-      {
-        options.zathura.wal.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Recolour zathura per wal run; Ctrl+r toggles recolor (wal.targets.zathura, modules/wal.nix).";
-        };
-        # Files only: the app reads its theme when it starts. Disabled = "off": the
-        # file links straight to the global ~/.cache/wal render.
-        config.wal.targets.zathura = {
-          mode = lib.mkDefault (if config.zathura.wal.enable then "auto" else "off");
-          files."zathura/zathurarc" = "colors-zathura";
-        };
-      }
-    )
-    (
-      { config, ... }:
-      {
-        options.rofi.wal.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Recolour rofi menus per wal run (wal.targets.rofi, modules/wal.nix).";
-        };
-        # Files only: the app reads its theme when it starts. Disabled = "off": the
-        # file links straight to the global ~/.cache/wal render.
-        config.wal.targets.rofi = {
-          mode = lib.mkDefault (if config.rofi.wal.enable then "auto" else "off");
-          files."rofi/shared.rasi" = "custom-rofi.rasi";
-        };
-      }
-    )
-    (
-      { config, ... }:
-      {
-        options.alacritty.wal.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Recolour alacritty per wal run (wal.targets.alacritty, modules/wal.nix).";
-        };
-        # Files only: the app reads its theme when it starts. Disabled = "off": the
-        # file links straight to the global ~/.cache/wal render.
-        config.wal.targets.alacritty = {
-          mode = lib.mkDefault (if config.alacritty.wal.enable then "auto" else "off");
-          files."alacritty/colors-alacritty.toml" = "colors-alacritty.toml";
-        };
-      }
-    )
+      (
+        { config, ... }:
+        {
+          options.zathura.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Recolour zathura per wal run; Ctrl+r toggles recolor (wal.targets.zathura, modules/wal.nix).";
+          };
+          # Files only: the app reads its theme when it starts. Disabled = "off": the
+          # file links straight to the global ~/.cache/wal render.
+          config.wal.targets.zathura = {
+            mode = lib.mkDefault (if config.zathura.wal.enable then "auto" else "off");
+            files."zathura/zathurarc" = "colors-zathura";
+          };
+        }
+      )
+      (
+        { config, ... }:
+        {
+          options.rofi.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Recolour rofi menus per wal run (wal.targets.rofi, modules/wal.nix).";
+          };
+          # Files only: the app reads its theme when it starts. Disabled = "off": the
+          # file links straight to the global ~/.cache/wal render.
+          config.wal.targets.rofi = {
+            mode = lib.mkDefault (if config.rofi.wal.enable then "auto" else "off");
+            files."rofi/shared.rasi" = "custom-rofi.rasi";
+          };
+        }
+      )
+      (
+        { config, ... }:
+        {
+          options.alacritty.wal.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Recolour alacritty per wal run (wal.targets.alacritty, modules/wal.nix).";
+          };
+          # Files only: the app reads its theme when it starts. Disabled = "off": the
+          # file links straight to the global ~/.cache/wal render.
+          config.wal.targets.alacritty = {
+            mode = lib.mkDefault (if config.alacritty.wal.enable then "auto" else "off");
+            files."alacritty/colors-alacritty.toml" = "colors-alacritty.toml";
+          };
+        }
+      )
       (
         { config, ... }:
         {
@@ -130,22 +130,6 @@ args@{
               # start it instead when it is not running.
               dunstctl reload "$CFG_HOME/dunst/dunstrc" 2>/dev/null
             '';
-          };
-          options.waybar.wal.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Recolour waybar per wal run (wal.targets.waybar).";
-          };
-          config.wal.targets.waybar = {
-            mode = lib.mkDefault (if config.waybar.wal.enable then "auto" else "off");
-            files = {
-              "waybar/colors-waybar.css" = "colors-waybar.css"; # @import-ed by theme.css
-              "waybar/clock-date.jsonc" = "custom-waybar-clock.jsonc"; # "include"-d by config.jsonc
-            };
-            # SIGUSR2: waybar reloads config, includes and style in place. Not started
-            # when it isn't running (waybar.sh --kill stays killed). Matched by command
-            # line: the Nix wrapper renames the process to .waybar-wrapped.
-            hook = lib.mkDefault "pkill -USR2 -f '^waybar( |$)' || true";
           };
           config.wal.targets.kitty = {
             mode = lib.mkDefault (if config.kitty.wal.enable then "auto" else "off");
@@ -260,6 +244,7 @@ args@{
 
     programs.btop = {
       enable = true;
+      package = pkgs.nix-packages.btop; # v1.4.7
       settings = {
         color_theme = "pywal";
         theme_background = false;
