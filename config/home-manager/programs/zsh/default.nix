@@ -11,13 +11,14 @@ let
   pluginDefs = import ./plugins.nix { inherit pkgs; };
   availablePlugins = pluginDefs.plugins;
   enabledPlugins = lib.attrValues (
-    lib.filterAttrs (name: _plugin: cfg.pluginSettings.${name}.enable or false) availablePlugins
+    lib.filterAttrs (
+      name: _plugin: cfg.pluginSettings.${name}.enable or false
+    ) availablePlugins
   );
 in
 # user.nix passes the zsh.* options: (zsh { ... })
 settings: {
   imports = [
-    ./distrobox.nix
     { zsh = settings; }
   ];
 
