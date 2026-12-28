@@ -206,6 +206,28 @@ let
           _devenv_hook_orig
         }
       fi
+      # devenv: also switch between a project and one inside it (Infrastructure: root > 3.Cluster > an app).
+      # Without this the hook does nothing while a devenv shell is active. Goes after the other devenv lines.
+      if (( ''${+functions[_devenv_hook]} )); then
+        functions[_devenv_hook_single]=$functions[_devenv_hook]
+        _devenv_hook() {
+          local rc=$? d=$PWD before
+          # a shell that the hook itself started, and this folder belongs to a deeper project: leave it, the outer shell follows
+          if (( ''${+functions[__devenv_exit_on_cd_out]} )) && [[ -n $DEVENV_ROOT && $PWD == $DEVENV_ROOT/* ]]; then
+            until [[ $d == $DEVENV_ROOT || -e $d/devenv.yaml ]]; do d=''${d:h}; done
+            if [[ $d != $DEVENV_ROOT ]]; then
+              print -rn -- $PWD > $DEVENV_ROOT/.devenv/exit-dir
+              exit $rc
+            fi
+          fi
+          # the inner shell ended in another folder: start that one's shell now, not at the next prompt
+          while [[ $before != $PWD ]]; do
+            before=$PWD
+            () { return $1 } $rc
+            _devenv_hook_single
+          done
+        }
+      fi
     ''}
     ${lib.optionalString (config.zsh.debug.enable) ''
       _zprof() {

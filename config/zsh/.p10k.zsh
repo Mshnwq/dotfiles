@@ -87,8 +87,7 @@
     # azure                   # azure account name (https://docs.microsoft.com/en-us/cli/azure)
     # gcloud                  # google cloud cli account and project (https://cloud.google.com/)
     kubecontext             # current kubernetes context (https://kubernetes.io/)
-    terraform               # terraform workspace (https://www.terraform.io)
-    terraform_version       # terraform version (https://www.terraform.io)
+    tofu_version            # opentofu version, own segment below (https://opentofu.org)
     context                 # user@host
     # yazi                    # yazi shell (https://github.com/sxyazi/yazi)
     # todo                    # todo items (https://github.com/todotxt/todo.txt-cli)
@@ -595,12 +594,19 @@
   typeset -g POWERLEVEL9K_TERRAFORM_OTHER_FOREGROUND=$purple
   typeset -g POWERLEVEL9K_TERRAFORM_OTHER_VISUAL_IDENTIFIER_EXPANSION=''
 
-  #############[ terraform_version: terraform version (https://www.terraform.io) ]##############
-  typeset -g POWERLEVEL9K_TERRAFORM_VERSION_SHOW_ON_COMMAND='tf|terraform|terragrunt|tfenv'
-  # Terraform version color.
-  typeset -g POWERLEVEL9K_TERRAFORM_VERSION_FOREGROUND=$purple
+  ##################[ tofu_version: opentofu version (https://opentofu.org) ]###################
+  # Own segment instead of p10k's terraform_version: that one runs `terraform --version`, which made tenv
+  # install HashiCorp's Terraform and wrote ~/.terraform.d. This one starts no program: the devenv shell
+  # sets the version that tenv uses.
+  function prompt_tofu_version() {
+    (( $+commands[tofu] )) && [[ -n $TOFUENV_TOFU_VERSION ]] || return
+    p10k segment -t "${TOFUENV_TOFU_VERSION//\%/%%}"
+  }
+  typeset -g POWERLEVEL9K_TOFU_VERSION_SHOW_ON_COMMAND='tf|tfpl|tmpl|tofu|tenv|terramate'
+  # OpenTofu version color.
+  typeset -g POWERLEVEL9K_TOFU_VERSION_FOREGROUND=$purple
   # Custom icon.
-  typeset -g POWERLEVEL9K_TERRAFORM_VERSION_VISUAL_IDENTIFIER_EXPANSION=''
+  typeset -g POWERLEVEL9K_TOFU_VERSION_VISUAL_IDENTIFIER_EXPANSION=''
   
   #############[ kubecontext: current kubernetes context (https://kubernetes.io/) ]#############
   # Show kubecontext only when the command you are typing invokes one of these tools.

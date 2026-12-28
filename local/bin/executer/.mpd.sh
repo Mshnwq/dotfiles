@@ -4,7 +4,6 @@ set -uo pipefail
 readonly REMOTE_HOST_FILE="$HOME/.config/mpd_remote_host"
 readonly REMOTE_HOST_FILE_VPN="$HOME/.config/mpd_remote_host_vpn"
 readonly MEDIA_CONTROL="$HOME/.local/bin/MediaControl"
-readonly WAYBAR="$HOME/.local/bin/executer/waybar.sh"
 ROFI_THEME="$HOME/.config/rofi/Selector.rasi"
 DOTS_DIR="$HOME/.config/dots"
 OPTIONS=(
@@ -167,7 +166,7 @@ EOF
 }
 
 if [[ -s $STATUS_FILE ]]; then
-  _stop "$(<"$STATUS_FILE")" && "$WAYBAR" --mpd
+  _stop "$(<"$STATUS_FILE")"
 else
   dunstify -r 1001 "MPC" "Starting MPC"
   choice=$(
@@ -180,7 +179,6 @@ else
     dunstify -r 1001 "MPC" "Starting $choice"
     _start "${choice,,}" && sleep 1
     host="$(<"$HOST_FILE")"
-    "$WAYBAR" --mpd "$host"
     _notify_daemon "$host"
   } || dunstify -r 1001 "MPC" "Canceled" && exit 0
   # TODO: find music icon

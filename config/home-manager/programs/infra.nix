@@ -36,12 +36,20 @@ in
   home.sessionVariables = {
     KUBECONFIG = "${config.xdg.configHome}/kube";
     KUBECACHEDIR = "${config.xdg.cacheHome}/kube";
+    # tenv, Terraform and Terramate don't follow XDG by themselves (~/.tenv, ~/.terraform.d, ~/.terramate.d).
+    # OpenTofu does, but only while ~/.terraform.d doesn't exist.
+    TENV_ROOT = "${config.xdg.dataHome}/tenv";
+    CHECKPOINT_DISABLE = "1"; # no update checks by Terraform and Terramate
+    TM_CLI_CONFIG_FILE = "${config.xdg.configHome}/terramate/config.hcl";
     TUF_ROOT = "${config.xdg.dataHome}/sigstore/root";
     # https://github.com/hashicorp/terraform/issues/15389
     # https://github.com/gravitational/teleport/issues/7222
     # DOCKER_HOST = unix://$XDG_RUNTIME_DIR/podman/podman.sock;
     # https://github.com/sigstore/cosign/commit/32a2d62a9992b1b990f3747e0bbb1533529d7e14
   };
+  xdg.configFile."terramate/config.hcl".text = ''
+    user_terramate_dir = "${config.xdg.dataHome}/terramate"
+  '';
   home.file."${config.xdg.configHome}/k9s/aliases.yaml" = {
     force = true;
     text = ''
