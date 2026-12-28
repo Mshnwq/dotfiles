@@ -126,3 +126,10 @@ frozen = true
 [inputs.widgets.radio-atlas]
 url = "github:AksharP5/omarchy-radio-atlas/52424ddc7afec15e2ff97e325a62bf5556dde60b"
 type = "fetch"
+
+# ── vpn: update with `tack update vpn` ───────────────────────────────────
+# Only for pkgs.tailscale (programs/tailscale): tailscaled runs as root, and its
+# security fixes must not wait for the rest of nixpkgs.
+[inputs.vpn.tailscale-nixpkgs]
+url  = "github:NixOS/nixpkgs/nixos-unstable-small"
+type = "fetch"

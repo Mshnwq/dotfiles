@@ -10,6 +10,7 @@
     "nvchad-starter": "github:Mshnwq/nvchad",
     "radio-atlas": "github:AksharP5/omarchy-radio-atlas/52424ddc7afec15e2ff97e325a62bf5556dde60b",
     "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8",
+    "tailscale-nixpkgs": "github:NixOS/nixpkgs/nixos-unstable-small",
     "yazi": "github:sxyazi/yazi?rev=8dd895c695a5950330c2623eb43debf323b60654"
   },
   "claude-code": {
@@ -55,12 +56,12 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "nix4nvchad",
-    "rev": "45380ccc28f94b350dc83820ba67cc04d73bcc94",
-    "narHash": "sha256-CHsAbATk9ilEc49NdgySnQsXT7ZEa6bEMnuBhohltCU=",
-    "lastModified": 1797204177,
+    "rev": "6797913cc86e7d79578736d48c51b8ee9117720d",
+    "narHash": "sha256-zQafDoiG+ETZGEFLW1jVLxALGjignpJMXz6gjdSgvwU=",
+    "lastModified": 1798297387,
     "archive": {
-      "hash": "sha256-2rPfs+XQQ6znyPy55zDh9r45xleHvJ2kBY5WqLlJApk=",
-      "outHash": "sha256-7vsbBbCgHNQNiAPc34nOsWVMEpfWmeW5JIFQx5IJf4s="
+      "hash": "sha256-XFLC7FJs86JgYB+xiiOKvdkljJ/v/TDMZ6nkqJUbsCs=",
+      "outHash": "sha256-UOS+0IxSdtRjv17YSX9Ups1SvK76YVdC+fULPlFiJXs="
     },
     "public": true
   },
@@ -94,12 +95,12 @@
     "type": "github",
     "owner": "Mshnwq",
     "repo": "nvchad",
-    "rev": "b2033348782070f00117979ef123632416f34d94",
-    "narHash": "sha256-hdxFsQLSJYrTYBau1BlzOCBUszUa5GBnddlYQywy15o=",
-    "lastModified": 1798094422,
+    "rev": "57d0eef303681fb225752158f34b091d8410d9d4",
+    "narHash": "sha256-pxHfECGGzsabAks65GpwH8C6CX17okLm3ZTxpHRz2Ug=",
+    "lastModified": 1798565191,
     "archive": {
-      "hash": "sha256-41Z2ijBHqm3OmX76oA5fXB/UFp8FgPa3beZ9L6H+Tak=",
-      "outHash": "sha256-ZNJFymsDZiUjoCtIKk2+J911laIfo3sub0cbQQGHA6A="
+      "hash": "sha256-rWoW6+ouIn43ufsL5xNyPjheJLnpg4PaWERzFnaMooY=",
+      "outHash": "sha256-j6flprqY5uK+cNresysiAYA1EsuFSzaiO5tW2JovNy4="
     },
     "public": true
   },
@@ -126,6 +127,19 @@
     "archive": {
       "hash": "sha256-D/2QqW4vkO4DxV47bMe5iriWP24mXFUfSmW//J95GX4=",
       "outHash": "sha256-Uihoh0R6FCD+Y27EeSmV02tYZMXI3LAev9qpid/BPNw="
+    },
+    "public": true
+  },
+  "tailscale-nixpkgs": {
+    "type": "github",
+    "owner": "NixOS",
+    "repo": "nixpkgs",
+    "rev": "519e22a7b13385341562744430ba2ea525ce4237",
+    "narHash": "sha256-gpuCaCHqf+qWqAN6APu+rZEfm7PD2ismHMpiJYvAKuY=",
+    "lastModified": 1798528544,
+    "archive": {
+      "hash": "sha256-Xrb6ufh+idbeNuRtWBBwkEaaJ3txoyCvZ6c8O+sF4oo=",
+      "outHash": "sha256-cPU8Wt47PTCugRPtPsu/YaAcVSX4jq1UjwKl6m/+noI="
     },
     "public": true
   },

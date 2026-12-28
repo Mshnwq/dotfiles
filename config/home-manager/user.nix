@@ -177,6 +177,7 @@ in
         music
         infra
         zapzap
+        tailscale
         (claude {
           # lead + OpenCode workers in workmux worktrees, terminal-browser, agenttrail;
           # see programs/claude/agentic.nix and .claude/AGENTIC-WORKFLOW.md
