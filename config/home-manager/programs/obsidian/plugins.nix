@@ -244,6 +244,13 @@ in
     '';
   };
 
+  # Local: scrolls the note along with Neovim (see ./nvim-sync).
+  nvimSync = {
+    pkg = pkgs.runCommandLocal "nvim-sync" { } ''
+      cp -r ${./nvim-sync} $out
+    '';
+  };
+
   # Local: loads `deferred` (plugin entries, in order) after the layout is ready
   # (see ./lazy-loader). Only used with obsidian.lazyLoad.enable.
   lazyLoader = deferred: {

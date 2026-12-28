@@ -1,0 +1,9 @@
+{
+  "id": "nvim-sync",
+  "name": "Neovim Sync",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Follows the note and scroll position sent by Neovim.",
+  "author": "Mshnwq",
+  "isDesktopOnly": true
+}
