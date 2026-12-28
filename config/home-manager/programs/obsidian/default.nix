@@ -138,8 +138,8 @@ settings: {
       home.packages =
         (with pkgs.nix-packages; [
           mermaid-ascii # mshnwq.cachix.org
-          merman
-          mercat
+          # merman
+          # mercat
         ])
         ++ (with pkgs; [
           # https://github.com/charmbracelet/glow/issues/342#issuecomment-3731554599
@@ -464,24 +464,33 @@ settings: {
         (pkgs.writeShellScriptBin "nvim-open-obsidian" ''
           _send() { sleep 0.4 && nvim --server "$SOCKET" --remote-send "$1"; }
           SOCKET="/tmp/nvim-obsidian-server.sock"
-          OBSIDIAN_DIR="$HOME/${obsidian-dir}"
+          # /home links to /var/home: resolve both, or the vault is not recognised
+          OBSIDIAN_DIR=$(realpath "$HOME/${obsidian-dir}")
+          file=$(realpath -m -- "''${1:-.}")
           # tmux-continuum can bring back the Obsidian session after a reboot,
           # with no window on it: nvim is then running (or not) detached
           _shown() { ! tmux has-session -t Obsidian 2>/dev/null || [[ -n $(tmux list-clients -t Obsidian 2>/dev/null) ]]; }
+          relative="''${file#$OBSIDIAN_DIR/}"
+          vault_name="''${relative%%/*}"
+          vault_dir="$OBSIDIAN_DIR/$vault_name"
+          # For a file in a vault with no daily note yet today, create and open it
+          _daily() {
+            [[ $file == "$OBSIDIAN_DIR"/*/* ]] || return 0
+            [[ -e "$vault_dir/${daily-dir}/$(LC_ALL=C date +%Y-%m-%d-%a).md" ]] ||
+              _send '<C-\><C-n>:Obsidian today<CR>'
+          }
           if [[ -S "$SOCKET" ]] && _shown; then
-            nvim --server "$SOCKET" --remote "$1"
+            nvim --server "$SOCKET" --remote "$file"
+            _daily
           else
-            relative="''${1#$OBSIDIAN_DIR/}"
-            vault_name="''${relative%%/*}"
-            vault_dir="$OBSIDIAN_DIR/$vault_name"
             if [[ -S "$SOCKET" ]]; then
               # restored session whose nvim is alive: show it, then open the file
-              nvim --server "$SOCKET" --remote "$1"
+              nvim --server "$SOCKET" --remote "$file"
               cmd=(tmux attach -t Obsidian)
             else
               # restored session whose nvim did not come back: start over
               tmux kill-session -t Obsidian 2>/dev/null
-              cmd=(tmux new -s Obsidian nvim --listen "$SOCKET" "$1")
+              cmd=(tmux new -s Obsidian nvim --listen "$SOCKET" "$file")
             fi
             kitty -c $HOME/.config/kitty/kitty-hide.conf -d "$vault_dir" \
               -o font_size=10 -e "''${cmd[@]}" &
@@ -496,6 +505,7 @@ settings: {
             _send ':lua require("lazy").load({ plugins = "render-markdown.nvim" })<CR>'
             _send ':lua require("nvchad.utils").reload()<CR>'
             _send ':lua require("render-markdown").toggle()<CR>'
+            _daily
           fi
         '')
       ];
