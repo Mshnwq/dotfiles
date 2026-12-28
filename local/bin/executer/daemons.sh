@@ -16,13 +16,8 @@ actions=(
 app="${1##--}" && action="$2"
 
 case $1 in
-# --tailscaled | --syncthing)
---tailscaled)
+--tailscaled | --bluetooth)
   { "_$action" "$app"; }
-  ;;
---bluetooth)
-  { "_$action" "$app"; }
-  [[ $action =~ ^(${actions[0]}|${actions[1]})$ ]] && "${0%/*}/waybar.sh" "$1" "$2"
   ;;
 --virtd)
   _virtd() {

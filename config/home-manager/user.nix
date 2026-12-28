@@ -117,10 +117,11 @@ in
         greetd
         pywal
         (hypr {
-          kcaster.enable = true; # MOD+Ctrl+k, MOD+Ctrl+K
           woomer.enable = true; # MOD+Z
+          kcaster.enable = true; # MOD+Ctrl+k, MOD+Ctrl+K
           plugins.swipe-live.enable = true;
         })
+        quickshell
         mime
         vim
         git

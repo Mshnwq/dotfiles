@@ -6,7 +6,7 @@ local home = os.getenv("HOME")
 local open = home .. "/.local/bin/OpenApps"
 local media = home .. "/.local/bin/MediaControl"
 local moon = home .. "/.local/bin/MoonWall"
-local waybar = home .. "/.config/waybar/scripts"
+local waybar = home .. "/.config/quickshell/bar/scripts"
 local execute = home .. "/.local/bin/executer"
 local window = home .. "/.config/hypr/scripts/window.sh"
 local M = "SUPER"
@@ -52,6 +52,7 @@ hl.bind(M .. " + SHIFT + e", hl.dsp.exec_cmd(open .. " --files"), { desc = "File
 -- Applets
 -- ─────────────────────────────────────────────
 hl.bind(M .. " + w", hl.dsp.exec_cmd("wlr-which-key"), { desc = "which-key menu" })
+hl.bind(M .. " + ALT + r", hl.dsp.exec_cmd("radio-atlas toggle"), { desc = "Radio Atlas" })
 hl.bind(M .. " + k", hl.dsp.exec_cmd(open .. " --cheatsheet"), { desc = "Shortcuts of the focused app" })
 hl.bind(M .. " + SHIFT + k", hl.dsp.exec_cmd(open .. " --cheatsheet --all"), { desc = "Shortcuts of every app" })
 hl.bind(M .. " + ALT + a", hl.dsp.exec_cmd(open .. " --menu"), { desc = "App launcher" })
@@ -81,8 +82,10 @@ hl.bind("Num_Lock", hl.dsp.exec_cmd(execute .. "/.lock.sh --num"), { ignore_mods
 hl.bind(M .. " + Scroll_Lock", hl.dsp.exec_cmd("hyprlock"), { desc = "Lock the screen" })
 hl.bind(M .. " + KP_Home", hl.dsp.exec_cmd(execute .. "/clean.sh --off"), { desc = "Clean mode off: effects back" })
 hl.bind(M .. " + KP_End", hl.dsp.exec_cmd(execute .. "/clean.sh --on"), { desc = "Clean mode on: no effects" })
-hl.bind(M .. " + ALT + h", hl.dsp.exec_cmd(execute .. "/waybar.sh --kill"), { desc = "Hide waybar" })
-hl.bind(M .. " + ALT + u", hl.dsp.exec_cmd(execute .. "/waybar.sh --start"), { desc = "Start waybar" })
+-- hl.bind(M .. " + ALT + h", hl.dsp.exec_cmd(execute .. "/waybar.sh --kill"), { desc = "Hide waybar" })
+hl.bind(M .. " + ALT + h", hl.dsp.exec_cmd(execute .. "/waybar.sh --kill"), { desc = "Hide bar" })
+-- hl.bind(M .. " + ALT + u", hl.dsp.exec_cmd(execute .. "/waybar.sh --start"), { desc = "Start waybar" })
+hl.bind(M .. " + ALT + u", hl.dsp.exec_cmd(execute .. "/waybar.sh --start"), { desc = "Start bar" })
 hl.bind(M .. " + SHIFT + t", hl.dsp.exec_cmd(execute .. "/.gtt.sh --extract"), { desc = "Translate text from the screen" })
 
 -- ─────────────────────────────────────────────

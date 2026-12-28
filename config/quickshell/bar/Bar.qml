@@ -339,7 +339,7 @@ PanelWindow {
           : bar.pick([0xF057F, 0xF0580, 0xF057E], volume)) + " " + volume + "%"
         tip: sink ? "Device: " + sink.description : ""
         onClicked: function(b) {
-          if (b === Qt.LeftButton) bar.run("~/.config/waybar/scripts/volume-control.sh --mute")
+          if (b === Qt.LeftButton) bar.run("~/.config/quickshell/bar/scripts/volume-control.sh --mute")
           else bar.open(b === Qt.MiddleButton ? "--soundmixer" : "--soundcontrol")
         }
         onScrolled: function(step) { Stats.changeVolume(step) }

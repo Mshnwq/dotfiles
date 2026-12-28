@@ -37,6 +37,7 @@
     "custom/paddc",
     "custom/left08",
     "mpd", 
+    "custom/radio",
     // "cava", // - replace
     "custom/left06",
     // "bluetooth", // - replace
@@ -316,6 +317,18 @@
     "interval": 1,
     "min-length": 6,
     "max-length": 6
+  },
+  "custom/radio": {
+    "format": "{}",
+    "return-type": "json",
+    "exec-if": "command -v radio-atlas",
+    "exec": "radio-atlas waybar",
+    "interval": 2,
+    "on-click": "radio-atlas toggle",
+    "on-click-middle": "radio-atlas random",
+    "on-click-right": "radio-atlas stop-resume",
+    "on-scroll-up": "radio-atlas volume-up",
+    "on-scroll-down": "radio-atlas volume-down"
   },
   "custom/power": {
     "format": " ",

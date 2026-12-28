@@ -109,7 +109,6 @@ settings: {
     grim
     slurp
     swappy
-    waybar
     niflveil # from /pkgs/
     hypridle
     hyprlock

@@ -389,3 +389,12 @@ tooltip label {
     padding: 0px 0px 0px 2px;
     color: @active-bg;
 }
+
+#custom-radio {
+  background: @tray;
+  padding: 0 8px;
+}
+#custom-radio:hover,
+#custom-radio.playing {
+  color: @hover-fg;
+}

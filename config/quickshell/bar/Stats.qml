@@ -7,7 +7,7 @@ import Quickshell.Io
 Singleton {
   id: root
 
-  readonly property string scripts: Quickshell.env("HOME") + "/.config/waybar/scripts/"
+  readonly property string scripts: Quickshell.env("HOME") + "/.config/quickshell/bar/scripts/"
   property string disk: "--"
   property string diskTip: ""
   // Null while the bluetooth service is stopped. Polled, not Quickshell.Bluetooth: that
@@ -120,12 +120,11 @@ Singleton {
     command: ["bash", "-c", "d=$(pactl get-default-sink); pactl -f json list sinks | jq -r --arg d \"$d\" '.[]|select(.name==$d)|.active_port'"]
     onParsed: function(out) { root.headphones = /headphone|headset/i.test(out) }
   }
-  // Waybar's mpd server and port first (.mpd.sh switches them), then the local default.
+  // The mpd server .mpd.sh switched to first, then the local one.
   Poll {
     interval: 1000
-    command: ["bash", "-c", "c=$HOME/.config/waybar/config.jsonc; " +
-      "h=$(sed -n 's/.*\"server\": *\"\\([^\"]*\\)\".*/\\1/p' $c); p=$(sed -n 's/.*\"port\": *\"\\([0-9]*\\)\".*/\\1/p' $c); " +
-      "for a in \"-h ${h:-127.0.0.1} -p ${p:-6600}\" '-p 6600'; do " +
+    command: ["bash", "-c", "h=$(cat $HOME/.config/dots/.mpd_host 2>/dev/null); " +
+      "for a in \"-h ${h:-127.0.0.1} -p 6600\" '-p 6600'; do " +
       "s=$(mpc $a status '%state%\\t%currenttime%/%totaltime%\\t%repeat% %random% %single% %consume%' 2>/dev/null) || continue; " +
       "printf '%s\\n' \"$s\"; mpc $a current -f '%title%\\n%album%\\n%artist%'; break; done"]
     onParsed: function(out) {
