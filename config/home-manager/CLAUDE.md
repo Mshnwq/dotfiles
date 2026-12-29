@@ -64,6 +64,8 @@ README §2.14 has the full table of targets and the recipe for theming a new app
 - unset/false (default): `secrets/dummy.yaml`, encrypted with the `dummy` age key in `.sops.yaml` — safe placeholder values, lets the flake evaluate/build without the real key.
 - `ENABLE_SOPS=true`: `secrets/primary.yaml`, encrypted with the `primary` age key — the real secrets, requires the actual age key file on disk.
 
+**Add, change or remove entries only through `sops`** (`sops secrets/primary.yaml`, and the same key in `secrets/dummy.yaml`). Deleting lines in a plain editor breaks the file's MAC: the build still passes, but `sops-nix` fails at activation and the switch stops before installing packages. If it happened, re-seal it after checking that the diff holds only the change you meant (`sops rotate` cannot: it has no `--ignore-mac`): `sops -d --ignore-mac <file> | sops -e --filename-override <file> --input-type yaml --output-type yaml /dev/stdin > <file>.new && mv <file>.new <file>`, with `set -o pipefail` and `SOPS_AGE_KEY_FILE` set to that file's key.
+
 Individual modules declare their own `sops.secrets.<name>` (e.g. `programs/hypr/default.nix` for keyboard layout config, `programs/keyboard.nix` for the kmonad device id, `programs/obsidian/default.nix` for the notebook-navigator config) and read them back via `config.sops.secrets.<name>.path`, generally guarding with `builtins.pathExists` for the dummy-secrets case where a file may not actually exist yet.
 
 ## Open work (`TASK.md`)

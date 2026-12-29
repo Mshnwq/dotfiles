@@ -173,7 +173,6 @@ in
         news
         pass
         auto
-        # virt
         anki
         music
         infra
@@ -211,14 +210,6 @@ in
           wechat.enable = true;
         })
         # waydroid
-        (distrobox {
-          # Firefox behind its own Tailscale exit node; see programs/distrobox.nix
-          vpnbox = {
-            enable = false;
-            whichKey = "b";
-          };
-        })
-        # omarchy-vm
         # email.aerc
         # email.thunderbird
         # keyboard.vial

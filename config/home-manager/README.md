@@ -282,7 +282,7 @@ flowchart LR
 |---|---|
 | `minimal` | `default` `pywal` `qt` `greetd` `hypr` `mime` `vim` `git` `zsh` `tmux` `yazi`: a working Hyprland and terminal desktop |
 | `full` | adds `mpv` `daw` `news` `pass` `auto` `anki` `music` `infra` `zapzap` `claude` `neovim` `devenv` `firefox` `nixpak` `distrobox` `obsidian` |
-| disabled (commented out in `user.nix`) | `virt` `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` |
+| disabled (commented out in `user.nix`) | `email.aerc` `email.thunderbird` `keyboard.vial` `keyboard.kmonad` |
 
 `pywal` is not optional: it runs the first pywal render, which every themed file starts from
 ([§2.14](#214-pywal-themes-waltargets)).
@@ -723,7 +723,6 @@ home-manager follows the `flake.nix` symlink, `hm.sh` doesn't need `--flake`.
 | [`TACK.md`](TACK.md) | plan: move the flake inputs to tack, with groups updated together (trial-tested, not done) |
 | [`programs/waydroid.nix`](programs/waydroid.nix) | its header explains the split: Waydroid's root side is in the NixBootc image, the launchers are here |
 | [`programs/distrobox.nix`](programs/distrobox.nix) | distrobox from Nix, driving the image's podman; why `pkgs.podman` is refused |
-| [`programs/omarchy-vm.nix`](programs/omarchy-vm.nix) | an Omarchy VM on plain qemu (`omarchy-vm install`); how to keep its disk small, and why not microvm.nix or quickemu |
 | [`programs/mpv/ondemand.lua`](programs/mpv/ondemand.lua) | how mpvacious and videoclip load on demand |
 | [`../../README.md`](../../README.md) | the whole dotfiles repo: install, Hyprland, theming, keybindings |
 

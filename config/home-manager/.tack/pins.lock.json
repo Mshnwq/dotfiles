@@ -8,6 +8,7 @@
     "nixpak": "github:nixpak/nixpak?rev=376c73874660103037949f72718a0aa0b66c9eaf",
     "nur": "github:nix-community/NUR?rev=18626f33652a713bd4be27c446c31d53183e650d",
     "nvchad-starter": "github:Mshnwq/nvchad",
+    "radio-atlas": "github:AksharP5/omarchy-radio-atlas/52424ddc7afec15e2ff97e325a62bf5556dde60b",
     "skillshare": "github:runkids/skillshare?rev=f9af9ffdfb70c550afe5d438afb53d0aa9fb79b8",
     "yazi": "github:sxyazi/yazi?rev=8dd895c695a5950330c2623eb43debf323b60654"
   },
@@ -45,9 +46,9 @@
     "type": "github",
     "owner": "Mshnwq",
     "repo": "nix-packages",
-    "rev": "368aa0c31f049e6305e2e3f93273c1ddcf7786c1",
-    "narHash": "sha256-YuyDuHahe4iBDrk5Byg+CzEUZX9mnpQqYN4DlhLO5H0=",
-    "lastModified": 1798301304,
+    "rev": "891693ef847b75a80dc00ae55bb0b169a18ca1e6",
+    "narHash": "sha256-t/TXyoizxroQXKew7ASwgnbXxRUCVXYs98fOqgH9IZM=",
+    "lastModified": 1798486653,
     "public": true
   },
   "nix4nvchad": {
@@ -99,6 +100,19 @@
     "archive": {
       "hash": "sha256-41Z2ijBHqm3OmX76oA5fXB/UFp8FgPa3beZ9L6H+Tak=",
       "outHash": "sha256-ZNJFymsDZiUjoCtIKk2+J911laIfo3sub0cbQQGHA6A="
+    },
+    "public": true
+  },
+  "radio-atlas": {
+    "type": "github",
+    "owner": "AksharP5",
+    "repo": "omarchy-radio-atlas",
+    "rev": "52424ddc7afec15e2ff97e325a62bf5556dde60b",
+    "narHash": "sha256-/PaEBffAclK3RTQCZYKElc5qyqwvzCUeOlFWkR9tQio=",
+    "lastModified": 1797447739,
+    "archive": {
+      "hash": "sha256-ZZ7oZZ2JWjPkNMGEB1nr+nu3kJzxOJEcguXfBA8orpQ=",
+      "outHash": "sha256-QoPTgBov+WJ5oAASSxVdDO0yIOeNz1jjqM/ns00blPY="
     },
     "public": true
   },

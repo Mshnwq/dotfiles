@@ -19,16 +19,4 @@ case $1 in
 --tailscaled | --bluetooth)
   { "_$action" "$app"; }
   ;;
---virtd)
-  _virtd() {
-    local action && action="$1"
-    sudo systemctl "$action" libvirtd.service
-    for drv in log lock qemu interface network nodedev nwfilter secret storage; do
-      sudo systemctl "$action" virt${drv}d.service
-      sudo systemctl "$action" virt${drv}d{,-ro,-admin}.socket
-    done
-    [[ $action == "${actions[1]}" ]] && virsh net-start default
-  }
-  [[ $action =~ ^(${actions[0]}|${actions[1]})$ ]] && _virtd "$action"
-  ;;
 esac

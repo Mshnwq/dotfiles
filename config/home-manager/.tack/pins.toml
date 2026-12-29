@@ -119,3 +119,10 @@ frozen = true
 url    = "github:sxyazi/yazi"
 tag    = "v{version}"
 frozen = true
+
+# ── widgets ──────────────────────────────────────────────────────────────
+# Third-party Omarchy plugins run under programs/quickshell. Pinned to a reviewed
+# commit: change it here only after reading the diff.
+[inputs.widgets.radio-atlas]
+url = "github:AksharP5/omarchy-radio-atlas/52424ddc7afec15e2ff97e325a62bf5556dde60b"
+type = "fetch"
