@@ -6,8 +6,7 @@ final: _prev:
   shyfox = final.callPackage ./shyfox.nix { };
   guitar = final.callPackage ./guitar.nix { };
   fff-mcp = final.callPackage ./fff-mcp.nix { };
-  terminal-browser = final.callPackage ./terminal-browser.nix { };
-  agenttrail = final.callPackage ./agenttrail.nix { };
+  caveman = final.callPackage ./caveman.nix { };
   workmux = final.callPackage ./workmux.nix { };
   wal-telegram = final.callPackage ./wal-telegram.nix { };
 }
