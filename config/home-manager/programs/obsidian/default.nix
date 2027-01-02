@@ -50,9 +50,9 @@ let
     preInstall = (old.preInstall or "") + ''
       asar extract resources/obsidian.asar obsidian-src
       substituteInPlace obsidian-src/main.js \
-        --replace-fail 'minHeight:150,backgroundColor:F||"#00000000",' \
+        --replace-fail 'minHeight:150,backgroundColor:k||"#00000000",' \
                        'minHeight:150,transparent:!0,backgroundColor:"#00000000",' \
-        --replace-fail 'y.setBackgroundColor(/^#[0-9a-f]{6}$/i.test(He)?He:"#00000000")' \
+        --replace-fail 'y.setBackgroundColor(/^#[0-9a-f]{6}$/i.test(Ge)?Ge:"#00000000")' \
                        'y.setBackgroundColor("#00000000")'
       asar pack obsidian-src resources/obsidian.asar
     '';

@@ -20,4 +20,5 @@ inputs: [
   )
   (import ./lmms.nix)
   (import ./yt-dlp.nix)
+  (import ./fixes.nix)
 ]

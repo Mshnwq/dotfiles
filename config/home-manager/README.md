@@ -185,7 +185,8 @@ flowchart BT
   o2 --> o3["NUR (tack pin)<br/>adds pkgs.nur (Firefox add-ons)"]
   o3 --> o4["overlays/lmms.nix"]
   o4 --> o5["overlays/yt-dlp.nix"]
-  o5 --> final["pkgs<br/>what every module gets"]
+  o5 --> o6["overlays/fixes.nix<br/>packages broken in nixpkgs"]
+  o6 --> final["pkgs<br/>what every module gets"]
 ```
 
 - **New package:** `pkgs/<name>.nix` plus a `callPackage` line in `pkgs/overlays.nix`.

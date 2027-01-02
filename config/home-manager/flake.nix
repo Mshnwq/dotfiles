@@ -32,9 +32,7 @@
 
   inputs = {
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
-    # Held at 2026-12-16: on the 2026-12-24 one anki, pywalfox-native, buku, devenv and
-    # wechat fail to build (2026-12-26). To try again, drop the commit.
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
     nixpkgs.follows = "nixpkgs-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
