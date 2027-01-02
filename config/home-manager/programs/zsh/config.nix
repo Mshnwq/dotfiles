@@ -182,7 +182,12 @@ let
             (( ''${#lines} )) && print -ru2 -- "''${(@F)lines}"
             return $rc
           fi
-          command devenv --nix-option always-allow-substitutes false "$@"
+          # HISTFILE: `devenv shell` goes through an interactive bash, which saves its own lines to
+          # ~/.bash_history before exec'ing zsh
+          # --no-reload: with auto-reload devenv re-draws the shell through its own terminal emulator, which
+          # drops kitty graphics (serie, yazi previews): cachix/devenv#3130
+          [[ $1 == shell ]] && set -- shell --no-reload "''${@:2}"
+          HISTFILE=/dev/null command devenv --nix-option always-allow-substitutes false "$@"
         }
         # PERF step 02b: devenv only treats a directory as a project when it or an
         # ancestor contains devenv.yaml (verified against devenv 2.1.2: devenv.nix,
@@ -206,6 +211,8 @@ let
           _devenv_hook_orig
         }
       fi
+      # in a devenv shell HISTFILE comes in exported (above); keep it out of child shells
+      typeset +x HISTFILE
       # devenv: also switch between a project and one inside it (Infrastructure: root > 3.Cluster > an app).
       # Without this the hook does nothing while a devenv shell is active. Goes after the other devenv lines.
       if (( ''${+functions[_devenv_hook]} )); then
