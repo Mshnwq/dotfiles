@@ -44,9 +44,6 @@
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    claude-desktop = {
-      url = "github:patrickjaja/claude-desktop-bin";
-    };
     sops-nix = {
       url = "github:mic92/sops-nix";
     };

@@ -142,7 +142,6 @@ flowchart LR
     dv["devenv v2.3.1<br/>devenv.cachix.org"]
     yz["yazi v26.9.1<br/>yazi.cachix.org"]
     sn["sops-nix"]
-    cd["claude-desktop<br/>(only in comments)"]
   end
 ```
 
@@ -547,8 +546,8 @@ target is listed as `manual`. Move it into Nix once it works, then delete the fi
 | `zathura` | `programs/default.nix` | `zathura.wal.enable` | `zathura/zathurarc` | none (Ctrl+r in zathura) |
 
 When a toggle is off, a target with `files` becomes `off` (its files link straight to
-`~/.cache/wal`); one without `files` is removed. Still written in wal.sh itself, both archived
-(commented out of `auto`): `anki` and `claude`. Album covers are a wallpaper source, not a target:
+`~/.cache/wal`); one without `files` is removed. Still written in wal.sh itself, archived
+(commented out of `auto`): `anki`. Album covers are a wallpaper source, not a target:
 `executer/album.sh` (Executer → album) sets the cover as the wallpaper and runs
 `wal.sh --all --wait`. Some configs still link straight to
 `~/.cache/wal`, so `--wallpaper` and `--pin` don't reach them: serie (`programs/default.nix`) and anki's theme JSON. **none** in the hook column

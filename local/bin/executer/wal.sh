@@ -383,11 +383,8 @@ _kitty_sockets() {
   done
 }
 
-_claude() { python3 "$HOME/Documents/.dotfiles/config/home-manager/programs/claude/gen-theme.py" "$HOME/.cache/wal/colors.json" "$CFG_HOME/Claude/claude-desktop-bin.jsonc"; }
-
 auto=(
   #"anki" # archived: its closewindow call needs porting to the Lua dispatcher
-  #"claude"
 )
 
 manual=(
