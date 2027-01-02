@@ -7,10 +7,6 @@
 
 worktree_dir: "../"
 agent: claude
-agents:
-  oc-worker:
-    command: oc-worker
-    type: opencode
 auto_update_check: false
 base_branch: auto
 merge_strategy: rebase
