@@ -1,0 +1,1 @@
+{ "name": "model-scope", "version": "0.1.0", "description": "/model and /effort never change the global default: Enter is for the session, s is for the project" }
