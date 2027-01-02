@@ -88,8 +88,8 @@ in
     TERM = "xterm-256color";
     TERMINFO = "/usr/share/terminfo/";
     DISABLE_AUTO_TITLE = "true";
-    # https://wiki.archlinux.org/title/XDG_Base_Directory
     YDOTOOL_SOCKET = "$XDG_RUNTIME_DIR/ydotool_socket";
+    # https://wiki.archlinux.org/title/XDG_Base_Directory
     FFMPEG_DATADIR = "${config.xdg.configHome}/ffmpeg";
     GTK2_RC_FILES = "${config.xdg.configHome}/gtk-2.0/gtkrc-2.0";
     WGETRC = "${config.xdg.configHome}/wget/wgetrc";
@@ -99,13 +99,6 @@ in
     CARGO_HOME = "${config.xdg.dataHome}/cargo";
     NPM_CONFIG_PREFIX = "${config.xdg.dataHome}";
     NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
-    # CLAUDE_CONFIG_DIR = "${config.xdg.configHome}/claude";
-    # GOPATH = "${config.xdg.dataHome}/go";
-    # GOBIN = "${GOPATH}/bin";
-    # GOMODCACHE = "${config.xdg.cacheHome}/go/mod";
-    # XINITRC = "${config.xdg.configHome}/x11/xinitrc";
-    # XPROFILE = "${config.xdg.configHome}/x11/xprofile";
-    # XRESOURCES = "${config.xdg.configHome}/x11/xresources";
   };
 
   imports =
@@ -179,19 +172,41 @@ in
         zapzap
         tailscale
         (claude {
-          # lead + OpenCode workers in workmux worktrees, terminal-browser, agenttrail;
-          # see programs/claude/agentic.nix and .claude/AGENTIC-WORKFLOW.md
-          agentic.enable = true;
-          # worktree + tmux window per agent; see programs/claude/workmux.nix
+          dash.enable = false; # claude-dash, prefix+u in tmux
+          folders.enable = true; # only where Claude is started, plus the list in permissions.nix
+          box.enable = false; # claude-box: the same, enforced by the kernel
           workmux.enable = true;
+          hooks = {
+            rtk.enable = true;
+            readGuard.enable = true;
+          };
+          plugins = {
+            mercat.enable = true;
+            caveman.enable = false;
+            turn-tokens.enable = true;
+            model-scope.enable = true; # /model, /effort: Enter = session, s = project
+            status-toggles.enable = true;
+          };
+          # enable: for Claude on this laptop; share: into the agents' vault (`vault-skills`)
+          skills = {
+            devenv-setup = {
+              enable = true;
+              share = true;
+            };
+            grill.enable = true;
+            caveman.enable = false;
+            diagnosing-bugs.enable = true;
+          };
+          agents = {
+            code-finder.enable = true;
+            test-checker.enable = true;
+          };
         })
         neovim
         devenv
         (firefox {
-          # own memory-capped cgroup, killed before the desktop starves; see .claude/OOMD.md
           cgroup.enable = true;
         })
-        # GUI apps in NixPak sandboxes
         (nixpak {
           qbittorrent = {
             enable = true;
