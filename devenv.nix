@@ -5,11 +5,14 @@
 #   deadnix              unused Nix bindings and arguments
 # Run them by hand with `prek run` (staged files) or `prek run -a`.
 # It also gives Neovim completion and go-to-definition for config/home-manager (nixd).
+# And it gives Claude Code the MCP servers `nixos` (packages, NixOS and home-manager options)
+# and `devenv` (devenv options and packages).
 # core.hooksPath must stay unset: devenv installs into `git rev-parse --git-path hooks`.
 {
   pkgs,
   lib,
   config,
+  inputs,
   ...
 }:
 let
@@ -225,7 +228,32 @@ let
   '';
 in
 {
-  packages = [ nvimHm pkgs.tack ];
+  packages = [
+    nvimHm
+    pkgs.tack
+  ];
+
+  cachix.pull = [ "mshnwq" ]; # the tools from devenv-init, built by its CI
+
+  # Writes .mcp.json and .claude/settings.json (read-only links, both ignored by git);
+  # your own settings go in .claude/settings.local.json. No tokens here.
+  claude.code = {
+    enable = true;
+    mcpServers.nixos = {
+      type = "stdio";
+      command =
+        lib.getExe
+          inputs.devenv-init.packages.${pkgs.stdenv.hostPlatform.system}.dev-mcp-nixos;
+      # args = [ "--idle" "5m" "--memory" "500M" ];
+    };
+    # devenv options and packages; hosted by devenv, because the local `devenv mcp` takes 3 GB
+    mcpServers.devenv = {
+      type = "http";
+      url = "https://mcp.devenv.sh";
+    };
+    # devenv's default: `prek run` after every edit of Claude's. Hooks run at commit only.
+    hooks.git-hooks-run.enable = lib.mkForce false;
+  };
 
   git-hooks.hooks = {
     zwc = {

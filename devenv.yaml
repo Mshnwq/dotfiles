@@ -6,3 +6,6 @@ inputs:
     inputs:
       nixpkgs:
         follows: nixpkgs
+  # dev-mcp-nixos. No nixpkgs follows: it would miss the cache and compile grpcio for 20 minutes.
+  devenv-init:
+    url: github:mshnwq/devenv-init

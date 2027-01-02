@@ -1,6 +1,8 @@
 # Devenv
 .devenv*
 devenv.local.nix
+# written by devenv (claude.code.mcpServers)
+.mcp.json
 
 # direnv
 .direnv
