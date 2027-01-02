@@ -1,0 +1,1 @@
+{ "name": "status-toggles", "version": "0.5.0", "description": "A status line with hover details and /bars", "types": "./types/index.d.ts" }
