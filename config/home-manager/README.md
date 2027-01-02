@@ -146,9 +146,9 @@ flowchart LR
   end
 ```
 
-Some sources come from [tack](.claude/TACK.md) instead of flake inputs (`.tack/pins.toml`); the ones built
-from source there (`claude-code`, `skillshare`) use our nixpkgs through `callPackage`. `hyprland` and `yazi`
-in the diagram are frozen tack pins that keep their own nixpkgs.
+Some sources come from [tack](.claude/TACK.md) instead of flake inputs (`.tack/pins.toml`). `claude-code` comes
+from `llm-agents`, built against its own nixpkgs. `hyprland` and `yazi` in the diagram are frozen tack pins
+that keep their own nixpkgs.
 
 **Don't add `inputs.nixpkgs.follows` to hyprland, devenv or yazi.** For devenv that was
 measured: following ours compiled 933 derivations, while its own nixpkgs needed no builds and

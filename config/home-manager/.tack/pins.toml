@@ -61,18 +61,16 @@
 url = "github:Mshnwq/nix-packages"
 
 # ── ai: update with `tack update ai` (with the editor: `tack update ai ide`) ─
-# Only the sources: each package.nix is built with our nixpkgs (overlays/default.nix).
+# Claude Code release binary (overlays/default.nix). A flake pin with no
+# follows: its packages are used as built against its own nixpkgs.
+[inputs.ai.llm-agents]
+url = "github:numtide/llm-agents.nix"
 
-# Upstream build of Claude Code; nixpkgs' lags.
-[inputs.ai.claude-code]
-url  = "github:sadjow/claude-code-nix"
-tag  = "v{version}"
-type = "fetch"
-
-# skillshare CLI (tb-window's `skills` dashboard in programs/claude/agentic.nix).
-# Built from source (Go): a bump compiles locally.
-[inputs.ai.skillshare]
-url  = "github:runkids/skillshare"
+# ── skills: update with `tack update skills` ─────────────────────────────
+# Agent skills from the projects' own repositories (programs/claude/skills.nix).
+# They can contain scripts: read the diff after an update.
+[inputs.skills.mattpocock-skills]
+url  = "github:mattpocock/skills"
 tag  = "v{version}"
 type = "fetch"
 

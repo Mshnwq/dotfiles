@@ -8,18 +8,16 @@ inputs: [
       pkgs = prev;
     };
   })
-  # pkgs.claude-code and pkgs.skillshare, from the `ai` pins (.tack/pins.toml)
+  # pkgs.claude-code, from the `ai` pin (.tack/pins.toml)
   (
     final: _prev:
     let
       pins = import ../.tack { };
     in
     {
-      claude-code = final.callPackage "${pins.claude-code}/package.nix" { };
-      skillshare = final.callPackage "${pins.skillshare}/nix/package.nix" { };
+      inherit (pins.llm-agents.packages.${final.stdenv.hostPlatform.system}) claude-code;
     }
   )
-  # inputs.claude-desktop.overlays.default
   (import ./lmms.nix)
   (import ./yt-dlp.nix)
 ]
