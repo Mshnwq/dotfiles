@@ -1,0 +1,224 @@
+#!/usr/bin/env nix
+#!nix shell --impure --expr ``with (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; [ bitwarden-cli (python3.withPackages (p: [ p.pykeepass ])) ]`` --command python3
+"""vault-sync: three-way sync of pass, KeePassXC and Vaultwarden.
+
+usage: vault-sync DATABASE.kdbx [--dry-run] [--delete]
+
+  --dry-run  show what would happen, write nothing
+  --delete   carry deletions over too (without it they are only listed)
+
+An entry added or changed in one place is written to the other two. If it was changed
+differently in two places it is a conflict: it is named and left alone. The KeePassXC
+group "local" is never read into the others.
+
+It asks for the Vaultwarden and the KeePassXC master password. Log in to Vaultwarden once
+before: bw config server URL; bw login. Full notes: config/home-manager/.claude/PASS.md
+
+How it knows who changed: the last agreed state is kept in
+~/.local/state/vault-sync/state.gpg, encrypted to the pass key.
+"""
+import base64, getpass, json, os, pathlib, re, shutil, subprocess, sys
+from urllib.parse import parse_qs, quote, urlsplit
+
+args = [a for a in sys.argv[1:] if not a.startswith("-")]
+flags = {a for a in sys.argv[1:] if a.startswith("-")}
+if flags & {"-h", "--help"} or len(args) != 1 or flags - {"--dry-run", "--delete"}:
+    print(__doc__.strip())
+    sys.exit(0 if flags & {"-h", "--help"} else 2)
+
+from pykeepass import PyKeePass
+from pykeepass.exceptions import CredentialsError
+
+HOME = pathlib.Path.home()
+STORE = pathlib.Path(os.environ.get("PASSWORD_STORE_DIR", HOME / ".password-store"))
+STATE = pathlib.Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "vault-sync/state.gpg"
+KDBX = pathlib.Path(args[0]).resolve()
+DRY, DELETE = "--dry-run" in flags, "--delete" in flags
+F = ("password", "username", "url", "totp", "notes")
+
+def run(*a, inp=None):
+    r = subprocess.run(a, input=inp, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"stopped, nothing more is written: {a[0]} {a[1]}: {r.stderr.strip()[:160]}")
+    return r.stdout
+
+def bw(*a, data=None):
+    return run("bw", "--nointeraction", *a, inp=None if data is None else base64.b64encode(json.dumps(data).encode()).decode())
+
+def totp(t):  # plain secret when the settings are the usual ones, else the full address
+    t = (t or "").strip()
+    if t.startswith("otpauth://"):
+        q = {k.lower(): v[0] for k, v in parse_qs(urlsplit(t).query).items()}
+        if (q.get("digits", "6"), q.get("period", "30"), q.get("algorithm", "SHA1").upper()) != ("6", "30", "SHA1"):
+            return t
+        t = q.get("secret", "")
+    return t if "://" in t else t.replace(" ", "").upper()
+
+def uri(key, t):
+    return t if not t or "://" in t else f"otpauth://totp/{quote(key, safe='')}?secret={t}"
+
+def render(key, r):
+    out = [r["password"]]
+    out += [f"user: {r['username']}"] if r["username"] else []
+    out += [f"url: {r['url']}"] if r["url"] else []
+    out += [uri(key, r["totp"])] if r["totp"] else []
+    return "\n".join(out + ([r["notes"]] if r["notes"] else [])) + "\n"
+
+def parse(text):
+    first, _, rest = text.replace("\r\n", "\n").partition("\n")
+    r, notes = dict.fromkeys(F, ""), []
+    r["password"] = first
+    for l in rest.split("\n"):
+        m = re.match(r"(user|username|login|url):\s*(\S.*)$", l, re.I)
+        f = m and ("url" if m[1].lower() == "url" else "username")
+        if f and not r[f]: r[f] = m[2].strip()
+        elif l.startswith("otpauth://") and not r["totp"]: r["totp"] = totp(l)
+        else: notes.append(l)
+    r["notes"] = "\n".join(notes).strip("\n")
+    return r
+
+def rec(key, **v):  # the same normal form for every store
+    v = {f: (v.get(f) or "").replace("\r\n", "\n") for f in F}
+    v["totp"] = totp(v["totp"])
+    return parse(render(key, v))
+
+def clean(p):  # also keeps names from the vault inside the pass folder
+    return "/".join(s for s in (x.strip().lstrip(".") for x in p.split("/")) if s) or "unnamed"
+
+def unique(key, user, taken):
+    k, n = key, 2
+    if k in taken and user: k = f"{key} ({user.replace('/', '_')})"
+    while k in taken: k, n = f"{key} ({n})", n + 1
+    return k
+
+class Pass:
+    name = "pass"
+    def read(s):
+        return {(k := str(f.relative_to(STORE))[:-4]): rec(k, **parse(run("pass", "show", k))) for f in sorted(STORE.rglob("*.gpg"))}
+    def put(s, k, r): run("pass", "insert", "-m", "-f", k, inp=render(k, r))
+    def drop(s, k): run("pass", "rm", "-f", k)
+    def done(s): pass
+
+class Vault:
+    name = "vaultwarden"
+    def read(s):
+        bw("sync")
+        s.folders = {f["name"]: f["id"] for f in json.loads(bw("list", "folders")) if f["id"]}
+        names = {v: k for k, v in s.folders.items()}
+        items = json.loads(bw("list", "items"))
+        s.other = sum(i["type"] != 1 for i in items)
+        s.items, out = {}, {}
+        for i in sorted((i for i in items if i["type"] == 1), key=lambda i: i["creationDate"]):
+            l = i["login"]
+            raw = "/".join(x for x in (names.get(i.get("folderId")), i["name"]) if x)
+            k = unique(clean(raw), l.get("username") or "", out)
+            s.items[k] = i
+            out[k] = rec(k, password=l.get("password"), username=l.get("username"), totp=l.get("totp"),
+                         url=((l.get("uris") or [{}])[0]).get("uri"), notes=i.get("notes"))
+            if k != raw and not DRY: s.put(k, out[k])  # give it the unique name there too
+        return out
+    def put(s, k, r):
+        folder, _, name = k.rpartition("/")
+        if folder and folder not in s.folders:
+            s.folders[folder] = json.loads(bw("create", "folder", data={"name": folder}))["id"]
+        old = s.items.get(k)
+        i = old or dict(type=1, login={})
+        l = i["login"]
+        i.update(name=name, folderId=s.folders.get(folder), notes=r["notes"] or None)
+        l.update(password=r["password"] or None, username=r["username"] or None, totp=r["totp"] or None)
+        more = (l.get("uris") or [])[1:]
+        l["uris"] = ([{**((l.get("uris") or [{"match": None}])[0]), "uri": r["url"]}] if r["url"] else []) + more
+        s.items[k] = json.loads(bw("edit", "item", old["id"], data=i) if old else bw("create", "item", data=i))
+    def drop(s, k): bw("delete", "item", s.items[k]["id"])  # trash
+    def done(s): pass
+
+class Keepass:
+    name = "keepassxc"
+    def read(s):
+        s.mtime = KDBX.stat().st_mtime_ns
+        try: s.kp = PyKeePass(str(KDBX), password=kdbx_password)
+        except CredentialsError: sys.exit("stopped: wrong KeePassXC password")
+        s.e, out, s.dirty = {}, {}, False
+        bin_ = s.kp.recyclebin_group
+        for e in s.kp.entries:
+            p = e.path
+            if p[0] == "local" or (bin_ is not None and p[0] == bin_.name): continue
+            c = clean("/".join(x or "" for x in p))
+            k = unique(c, e.username or "", out)
+            if k != c: e.title, s.dirty = (e.title or "") + k[len(c):], True  # keep the unique name
+            s.e[k] = e
+            out[k] = rec(k, password=e.password, username=e.username, url=e.url, totp=e.otp, notes=e.notes)
+        return out
+    def put(s, k, r):
+        s.dirty = True
+        *groups, title = k.split("/")
+        g = s.kp.root_group
+        for n in groups:
+            g = next((x for x in g.subgroups if x.name == n), None) or s.kp.add_group(g, n)
+        e = s.e.get(k)
+        if e is None: e = s.e[k] = s.kp.add_entry(g, title, "", "", force_creation=True)
+        else: e.save_history()
+        e.password, e.username, e.url, e.notes = r["password"], r["username"], r["url"], r["notes"]
+        if r["totp"] or e.otp: e.otp = uri(k, r["totp"])
+    def drop(s, k): s.dirty = True; s.kp.trash_entry(s.e[k])
+    def done(s):
+        if s.dirty:
+            # KDBX 3.1 keeps a checksum of the old header, which pykeepass leaves stale
+            for h in s.kp.tree.xpath("/KeePassFile/Meta/HeaderHash"): h.getparent().remove(h)
+            tmp = KDBX.with_suffix(".new.kdbx")
+            s.kp.save(str(tmp)); os.chmod(tmp, 0o600)
+            # KeePassXC itself must be able to open it before it replaces the real one
+            run("keepassxc-cli", "ls", "-q", str(tmp), inp=kdbx_password + "\n")
+            if KDBX.stat().st_mtime_ns != s.mtime:
+                tmp.unlink(); sys.exit("stopped: the KeePassXC file changed meanwhile, run it again")
+            shutil.copy2(KDBX, KDBX.with_suffix(".bak.kdbx")); os.replace(tmp, KDBX)
+
+def keepassxc_open():
+    names = (p.read_text().strip() for p in pathlib.Path("/proc").glob("[0-9]*/comm") if p.exists())
+    return any(n in ("keepassxc", ".keepassxc-wrap", ".keepassxc-wra") for n in names)
+
+if not KDBX.is_file(): sys.exit(f"stopped: no such file: {KDBX}")
+if not (STORE / ".gpg-id").is_file(): sys.exit(f"stopped: no pass store in {STORE}")
+if keepassxc_open(): sys.exit("stopped: KeePassXC is running, quit it first")
+
+unlocked = False
+if "BW_SESSION" not in os.environ:
+    if json.loads(run("bw", "status"))["status"] == "unauthenticated":
+        sys.exit("stopped: log in to Vaultwarden once: bw config server URL; bw login")
+    pw = getpass.getpass("Vaultwarden master password: ")
+    r = subprocess.run(["bw", "unlock", "--raw", "--passwordenv", "VS_PW"], capture_output=True, text=True, env={**os.environ, "VS_PW": pw})
+    if r.returncode or not r.stdout.strip(): sys.exit("stopped: Vaultwarden did not unlock")
+    os.environ["BW_SESSION"], unlocked = r.stdout.strip(), True
+kdbx_password = os.environ.pop("KDBX_PASSWORD", None) or getpass.getpass("KeePassXC master password: ")
+
+stores = [Pass(), Keepass(), Vault()]
+try:
+    now = {s.name: s.read() for s in stores}  # any failure here stops before a write
+    base = json.loads(run("gpg", "--quiet", "-d", str(STATE))) if STATE.exists() else {}
+    new = dict(base)
+    for k in sorted(set(base).union(*now.values())):
+        b, have = base.get(k), {n: v.get(k) for n, v in now.items()}
+        changed = {n: v for n, v in have.items() if v != b}
+        if not changed: continue
+        vals = [v for i, v in enumerate(changed.values()) if v not in list(changed.values())[:i]]
+        if len(vals) > 1:
+            print(f"  CONFLICT {k}: differs in {', '.join(changed)}, left alone"); continue
+        v, src = vals[0], ", ".join(changed)
+        if v is None and not DELETE:
+            print(f"  deleted in {src}: {k} (kept elsewhere, use --delete)"); continue
+        for s in stores:
+            if have[s.name] != v and not DRY:
+                s.drop(k) if v is None else s.put(k, v)
+        print(f"  {'deleted' if v is None else 'new' if b is None else 'changed'} in {src}: {k}")
+        if v is None: new.pop(k, None)
+        else: new[k] = v
+    if not DRY:
+        for s in stores: s.done()
+    if new != base and not DRY:
+        STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp = STATE.with_suffix(".new")
+        run("gpg", "--batch", "--yes", "--quiet", "--trust-model", "always", "-e", "-r", (STORE / ".gpg-id").read_text().split()[0], "-o", str(tmp), inp=json.dumps(new))
+        os.replace(tmp, STATE)
+    print(f"  {'would be ' if DRY else ''}in step: {len(new)}; only in Vaultwarden (cards, secure notes): {stores[2].other}")
+finally:
+    if unlocked: subprocess.run(["bw", "lock"], capture_output=True)

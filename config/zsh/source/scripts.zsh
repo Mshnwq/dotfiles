@@ -1,18 +1,21 @@
-colormap() {
-  for i in {0..255}; do 
-    print -Pn "%K{$i}  %k%F{$i}${(l:3::0:)i}%f " ${${(M)$((i%6)):#3}:+$'\n'}
-  done
-}
-
 # get date
 today() { bash -c "printf 'Today is %(%A %d in %B of %Y (%r))T\n'"; }
 
 # file into clipboard Wayland
-wcat() { cat "$1" | wl-copy; }
+wcat() { cat "$@" | wl-copy; }
+
+# `pass ci/github` prints only the password; `pass show ci/github` prints the notes too
+pass() {
+  if [[ $# -eq 1 && -f ${PASSWORD_STORE_DIR:-$HOME/.password-store}/$1.gpg ]]; then
+    command pass show "$1" | head -n 1
+    return $pipestatus[1]
+  fi
+  command pass "$@"
+}
 
 gitd() {
   eval $(ssh-agent)
-  nix run nixpkgs#expect -- "$HOME/.config/zsh/source/scripts/add_ssh.expect" "$(pass show mshnwq/github-ssh-pass)"
+  nix run nixpkgs#expect -- "$HOME/.config/zsh/source/scripts/add_ssh.expect" "$(pass mshnwq/github-ssh-pass)"
 }
 
 vv() {
@@ -22,13 +25,6 @@ vv() {
   config=$(echo "$configs" | fzf --prompt="Neovim Configs > " --height=50% --layout=reverse --border --exit-0)
   [[ -z "$config" ]] && echo "No config selected" && return
   NVIM_APPNAME="${config##*/}" nvim "$@"
-}
-
-# https://sw.kovidgoyal.net/kitty/kittens/ssh/
-ssh() {
-  [[ $TERM = "xterm-kitty" ]] && {
-    kitten ssh "$@"
-  } || command ssh "$@"
 }
 
 # return last dir, doesnt work as alias
