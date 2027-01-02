@@ -46,7 +46,12 @@ let
   # window with the theme's opaque background at startup. Patch both, so the
   # transparent-editor snippet decides what shows the desktop. The names are
   # minified: on an Obsidian bump --replace-fail breaks the build, not the look.
+  # So the version is pinned apart from nixpkgs: `tack update obsidian`, then
+  # update the names here.
+  obsidian-lock = (lib.importJSON ../../.tack/pins.lock.json).obsidian;
   obsidian = pkgs.obsidian.overrideAttrs (old: {
+    inherit (obsidian-lock) version;
+    src = pkgs.fetchurl { inherit (obsidian-lock) url sha256; };
     preInstall = (old.preInstall or "") + ''
       asar extract resources/obsidian.asar obsidian-src
       substituteInPlace obsidian-src/main.js \

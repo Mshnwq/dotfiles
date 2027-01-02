@@ -99,6 +99,15 @@ unpack = "file"
 url = "github:nixpak/nixpak"
 type = "fetch"
 
+# Release tarball; programs/obsidian reads version, url and hash from the lock. Frozen: that
+# file patches minified code. Move it with `tack update obsidian`, then fix the patterns there.
+[inputs.apps.obsidian]
+type   = "fixed"
+url    = "https://github.com/obsidianmd/obsidian-releases/releases/download/v{version}/obsidian-{version}.tar.gz"
+tag    = "v{version}"
+unpack = "file"
+frozen = true
+
 # ── firefox: update with `tack update firefox` ───────────────────────────
 # Only its overlay (pkgs.nur), for rycee's add-ons. A source pin: it takes our pkgs.
 [inputs.firefox.nur]

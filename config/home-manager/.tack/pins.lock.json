@@ -9,6 +9,7 @@
     "nixpak": "github:nixpak/nixpak?rev=376c73874660103037949f72718a0aa0b66c9eaf",
     "nur": "github:nix-community/NUR?rev=18626f33652a713bd4be27c446c31d53183e650d",
     "nvchad-starter": "github:Mshnwq/nvchad",
+    "obsidian": "https://github.com/obsidianmd/obsidian-releases/releases/download/v{version}/obsidian-{version}.tar.gz",
     "radio-atlas": "github:AksharP5/omarchy-radio-atlas/52424ddc7afec15e2ff97e325a62bf5556dde60b",
     "tailscale-nixpkgs": "github:NixOS/nixpkgs/nixos-unstable-small",
     "yazi": "github:sxyazi/yazi?rev=8dd895c695a5950330c2623eb43debf323b60654"
@@ -114,6 +115,14 @@
       "outHash": "sha256-j6flprqY5uK+cNresysiAYA1EsuFSzaiO5tW2JovNy4="
     },
     "public": true
+  },
+  "obsidian": {
+    "type": "fixed",
+    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/obsidian-1.16.2.tar.gz",
+    "sha256": "sha256-Isn7J0fOfJYOAwCHzD1vwqHkQCoJ/bguwTFIWjSFJ70=",
+    "unpack": "file",
+    "tag": "v1.16.2",
+    "version": "1.16.2"
   },
   "radio-atlas": {
     "type": "github",
